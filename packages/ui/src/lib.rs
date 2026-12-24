@@ -30,6 +30,7 @@ pub struct Palette {
     pub faint: Color,
     pub dim: Color,
     pub accent: Color,
+    pub accent_hover: Color,
     pub accent_bright: Color,
     pub accent_ink: Color,
     pub accent_soft: Color,
@@ -43,7 +44,8 @@ pub struct Palette {
 
 impl Palette {
     pub fn dark() -> Self {
-        let accent = c("#56cf94");
+        let accent = c("#3d508a");
+        let accent_bright = c("#a7b8ea");
         Palette {
             bg: c("#0b0d10"),
             bg_deep: c("#08090b"),
@@ -62,10 +64,11 @@ impl Palette {
             faint: c("#647081"),
             dim: c("#414b59"),
             accent,
-            accent_bright: c("#78e2ad"),
-            accent_ink: c("#06140d"),
-            accent_soft: accent.alpha(0.12),
-            accent_line: accent.alpha(0.32),
+            accent_hover: c("#4a61a3"),
+            accent_bright,
+            accent_ink: c("#f5f7fc"),
+            accent_soft: accent.alpha(0.28),
+            accent_line: accent_bright.alpha(0.30),
             amber: c("#e3b566"),
             red: c("#e2666d"),
             red_soft: c("#f08a90"),
@@ -76,7 +79,7 @@ impl Palette {
 
     pub fn log_color(&self, level: LogLevel) -> Color {
         match level {
-            LogLevel::Info => self.accent,
+            LogLevel::Info => self.accent_bright,
             LogLevel::Warn => self.amber,
             LogLevel::Error => self.red_soft,
         }
@@ -85,10 +88,10 @@ impl Palette {
     /// Muted hue associated with a mod loader, used for tiles and card art strips.
     pub fn loader_color(&self, loader: Loader) -> Color {
         match loader {
-            Loader::Vanilla => self.accent,
+            Loader::Vanilla => self.accent_bright,
             Loader::Fabric => c("#d9b777"),
-            Loader::Forge => c("#86a9d8"),
-            Loader::NeoForge => c("#d89280"),
+            Loader::Forge => c("#d9917f"),
+            Loader::NeoForge => c("#b79ae0"),
         }
     }
 }
@@ -276,7 +279,7 @@ fn build_button<S: 'static>(
     on_press: impl Fn(&mut S, &mut Tx) + 'static,
 ) -> El {
     let (fill, hover, press, fg, border) = match kind {
-        ButtonKind::Primary => (p.accent, p.accent_bright, p.accent, p.accent_ink, Color::TRANSPARENT),
+        ButtonKind::Primary => (p.accent, p.accent_hover, p.accent, p.accent_ink, Color::TRANSPARENT),
         ButtonKind::Secondary => (p.raised, p.raised_2, p.line, p.text, p.line),
         ButtonKind::Ghost => (Color::TRANSPARENT, p.raised, p.raised_2, p.muted, Color::TRANSPARENT),
         ButtonKind::Danger => (p.red, p.red_soft, p.red, p.text_strong, Color::TRANSPARENT),

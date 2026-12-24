@@ -90,7 +90,7 @@ fn hero(s: &LessState, p: &Palette) -> El {
                 .justify_end()
                 .items_center()
                 .pr(48.0)
-                .child(watermark(Icon::Box, 320.0, p.accent.alpha(0.05))),
+                .child(watermark(Icon::Box, 320.0, p.accent_bright.alpha(0.05))),
         )
         .child(
             col()
@@ -154,7 +154,7 @@ fn feed_card(s: &LessState, p: &Palette) -> El {
                     row()
                         .center_y()
                         .gap(8.0)
-                        .child(icon(Icon::Newspaper, 15.0, p.accent))
+                        .child(icon(Icon::Newspaper, 15.0, p.accent_bright))
                         .child(text("Cập nhật & ghi chú").font(text_style::BODY_SEMIBOLD).color(p.text_strong)),
                 )
                 .child(
@@ -182,7 +182,7 @@ fn feed_card(s: &LessState, p: &Palette) -> El {
                         .child(
                             text(item.tag)
                                 .font(text_style::CAPTION)
-                                .color(if is_new { p.accent } else { p.faint }),
+                                .color(if is_new { p.accent_bright } else { p.faint }),
                         ),
                 )
                 .child(
@@ -216,8 +216,8 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
                 .child(
                     text("Xem tất cả")
                         .font(text_style::SMALL_MED)
-                        .color(p.accent)
-                        .hover(p.accent_bright)
+                        .color(p.accent_bright)
+                        .hover(p.text_strong)
                         .on_press(|s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Instances)),
                 ),
         );
@@ -283,7 +283,7 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
                         ),
                 )
                 .child(if selected {
-                    dot(p.accent, 6.0)
+                    dot(p.accent_bright, 6.0)
                 } else {
                     icon(Icon::ChevronRight, 14.0, p.dim)
                 }),

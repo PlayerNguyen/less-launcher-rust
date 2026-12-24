@@ -13,8 +13,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     let inst = s.selected_instance();
     let ram_value = inst.ram_gb;
     let mut kit = rune_kit::Kit::neutral(true);
-    kit.c.bg_accent = p.accent;
-    kit.c.border_focus = p.accent;
+    kit.c.bg_accent = p.accent_hover;
+    kit.c.border_focus = p.accent_bright;
 
     let ram_slider = rune_kit::Slider::new("ram-slider", ram_value as f32)
         .range(less_core::MIN_RAM_GB as f32..=less_core::MAX_RAM_GB as f32)
@@ -173,7 +173,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .radius(9.0)
                         .fill(p.field)
                         .border(1.0, p.line)
-                        .focus_border(p.accent)
+                        .focus_border(p.accent_bright)
                         .on_edit(|s: &mut LessState| &mut s.jvm_args),
                 ),
         );
@@ -317,7 +317,7 @@ fn res_field<S: 'static>(
                         .radius(9.0)
                         .fill(p.field)
                         .border(1.0, p.line)
-                        .focus_border(p.accent)
+                        .focus_border(p.accent_bright)
                         .align_y(Align::Center)
                         .on_edit(lens),
                 )

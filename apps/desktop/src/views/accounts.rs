@@ -74,7 +74,7 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
         row()
             .center_y()
             .gap(7.0)
-            .child(dot(p.accent, 6.0))
+            .child(dot(p.accent_bright, 6.0))
             .child(text("Đang dùng").font(text_style::SMALL_MED).color(p.accent_bright))
     } else {
         row().child(text("Chọn").font(text_style::SMALL).color(p.faint))

@@ -103,7 +103,7 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
                                 ),
                         ),
                 )
-                .children(selected.then(|| icon(Icon::Check, 15.0, p.accent))),
+                .children(selected.then(|| icon(Icon::Check, 15.0, p.accent_bright))),
         );
     }
     vec![scrim, menu]
@@ -405,7 +405,7 @@ pub fn toasts(s: &LessState, p: &Palette) -> El {
     for toast in &s.toasts {
         let color = match toast.kind {
             ToastKind::Info => p.cyan,
-            ToastKind::Success => p.accent,
+            ToastKind::Success => p.accent_bright,
             ToastKind::Warning => p.amber,
         };
         layer = layer.child(

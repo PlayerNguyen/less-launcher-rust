@@ -67,7 +67,7 @@ fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
     let selected = inst.id == s.selected_instance;
     let hue = p.loader_color(inst.loader);
     let id = inst.id.clone();
-    let border = if selected { p.accent.alpha(0.55) } else { p.line_soft };
+    let border = if selected { p.accent_bright.alpha(0.45) } else { p.line_soft };
 
     col()
         .key(format!("instance-card-{}", inst.id))
@@ -145,7 +145,7 @@ fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
                             row()
                                 .center_y()
                                 .gap(6.0)
-                                .child(dot(p.accent, 6.0))
+                                .child(dot(p.accent_bright, 6.0))
                                 .child(text("Đang chọn").font(text_style::SMALL_MED).color(p.accent_bright))
                         } else {
                             row().child(text("Chọn").font(text_style::SMALL).color(p.faint))

@@ -34,8 +34,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             row()
                 .center_y()
                 .gap(10.0)
-                .child(el().w(22.0).h(1.0).fill(p.accent).a11y_hidden())
-                .child(text("Thiết lập hồ sơ").font(text_style::SMALL_MED).color(p.accent)),
+                .child(el().w(22.0).h(1.0).fill(p.accent_bright).a11y_hidden())
+                .child(text("Thiết lập hồ sơ").font(text_style::SMALL_MED).color(p.accent_bright)),
         )
         .child(
             col()
@@ -74,7 +74,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .items_end()
                 .pr(12.0)
                 .pb(4.0)
-                .child(watermark(Icon::Box, 380.0, p.accent.alpha(0.045))),
+                .child(watermark(Icon::Box, 380.0, p.accent_bright.alpha(0.05))),
         )
         .child(
             col()
@@ -139,7 +139,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .radius(10.0)
         .fill(p.field)
         .border(1.0, if has_error { p.red } else { p.line })
-        .focus_border(if has_error { p.red } else { p.accent })
+        .focus_border(if has_error { p.red } else { p.accent_bright })
         .align_y(Align::Center)
         .autofocus()
         .on_edit(|s: &mut LessState| &mut s.draft_username)
@@ -183,8 +183,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .gap(8.0)
         .radius(10.0)
         .fill(p.accent)
-        .hover(p.accent_bright)
-        .press(p.accent_bright)
+        .hover(p.accent_hover)
+        .press(p.accent_hover)
         .motion(rune::tok::motion::SNAPPY)
         .on_press(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx))
         .child(

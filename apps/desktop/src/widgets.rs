@@ -31,7 +31,7 @@ pub fn nav_item<S: 'static>(
     on_press: impl Fn(&mut S, &mut Tx) + 'static,
 ) -> El {
     let fg = if active { p.text_strong } else { p.muted };
-    let icon_color = if active { p.accent } else { p.faint };
+    let icon_color = if active { p.accent_bright } else { p.faint };
     let fill = if active { p.raised } else { Color::TRANSPARENT };
     let mut item = row()
         .key(format!("nav-{key}"))
@@ -133,6 +133,6 @@ pub fn status_ready(p: &Palette) -> El {
     row()
         .center_y()
         .gap(6.0)
-        .child(dot(p.accent, 6.0))
+        .child(dot(p.accent_bright, 6.0))
         .child(text("Sẵn sàng").font(text_style::CAPTION).color(p.muted))
 }

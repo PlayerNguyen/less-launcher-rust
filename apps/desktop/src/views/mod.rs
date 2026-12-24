@@ -237,7 +237,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
                 .fill(p.raised)
                 .border(1.0, p.line_soft)
                 .shrink()
-                .child(icon(Icon::Package, 17.0, p.accent)),
+                .child(icon(Icon::Package, 17.0, p.accent_bright)),
         )
         .child(
             col()
@@ -262,7 +262,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
     } else if busy {
         (p.accent.alpha(0.22), p.accent.alpha(0.22), p.accent_bright, Icon::Play, Color::TRANSPARENT)
     } else {
-        (p.accent, p.accent_bright, p.accent_ink, Icon::Play, p.accent.alpha(0.18))
+        (p.accent, p.accent_hover, p.accent_ink, Icon::Play, p.accent.alpha(0.22))
     };
     let play = row()
         .key("play-btn")
@@ -340,7 +340,7 @@ pub fn text_field<S: 'static>(
         .radius(9.0)
         .fill(p.field)
         .border(1.0, p.line)
-        .focus_border(p.accent)
+        .focus_border(p.accent_bright)
         .align_y(Align::Center)
         .on_edit(lens)
 }
