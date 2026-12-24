@@ -4,6 +4,7 @@ pub fn get(key: Key) -> &'static str {
     match key {
         Key::WinMinimize => "Thu nhỏ",
         Key::WinMaximize => "Phóng to",
+        Key::WinRestore => "Khôi phục",
         Key::WinClose => "Đóng",
         Key::ToastMinimized => "Đã thu nhỏ cửa sổ (mô phỏng)",
         Key::ToastCloseBlocked => "Đã chặn đóng cửa sổ trong chế độ Skeleton",

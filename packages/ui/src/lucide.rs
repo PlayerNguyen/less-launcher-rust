@@ -66,6 +66,12 @@ pub(super) static PLAY: Glyph = Glyph {
 pub(super) static SQUARE: Glyph = Glyph {
     name: "square",
     view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></g>"#,
+};
+
+pub(super) static STOP: Glyph = Glyph {
+    name: "square",
+    view: 24.0,
     body: r#"<g fill="currentColor" stroke="none"><rect width="18" height="18" x="3" y="3" rx="2"/></g>"#,
 };
 
@@ -79,6 +85,12 @@ pub(super) static X: Glyph = Glyph {
     name: "x",
     view: 24.0,
     body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>"#,
+};
+
+pub(super) static COPY: Glyph = Glyph {
+    name: "copy",
+    view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g>"#,
 };
 
 pub(super) static ZAP: Glyph = Glyph {

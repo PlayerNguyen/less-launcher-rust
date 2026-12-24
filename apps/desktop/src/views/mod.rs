@@ -18,7 +18,7 @@ use rune::{Align, Color, Cx, El, ScrollSpec, TextStyle, Tx, col, el, row, text, 
 use crate::state::LessState;
 use crate::widgets::{logo_mark, nav_item, status_ready, titlebar_icon_button};
 
-pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
+pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let p = Palette::dark();
     let lang = s.lang;
     if !s.onboarded {
@@ -38,7 +38,7 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
         .w_full()
         .h_full()
         .fill(p.bg)
-        .child(titlebar(&p, lang))
+        .child(titlebar(&p, lang, cx.is_maximized()))
         .child(el().w_full().h(1.0).fill(p.line_soft))
         .child(
             row()
@@ -88,7 +88,7 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
         .children(overlays)
 }
 
-fn titlebar(p: &Palette, lang: Lang) -> El {
+fn titlebar(p: &Palette, lang: Lang, maximized: bool) -> El {
     row()
         .key("titlebar")
         .w_full()
@@ -129,9 +129,16 @@ fn titlebar(p: &Palette, lang: Lang) -> El {
                     s.toast(i18n::tr(s.lang, Key::ToastMinimized), crate::state::ToastKind::Info);
                     s.arm_timers(tx);
                 }))
-                .child(titlebar_icon_button(p, "win-max", i18n::tr(lang, Key::WinMaximize), Icon::Square, false, |_s: &mut LessState, tx: &mut Tx| {
-                    tx.toggle_maximized();
-                }))
+                .child(titlebar_icon_button(
+                    p,
+                    "win-max",
+                    i18n::tr(lang, if maximized { Key::WinRestore } else { Key::WinMaximize }),
+                    if maximized { Icon::Copy } else { Icon::Square },
+                    false,
+                    |_s: &mut LessState, tx: &mut Tx| {
+                        tx.toggle_maximized();
+                    },
+                ))
                 .child(titlebar_icon_button(p, "win-close", i18n::tr(lang, Key::WinClose), Icon::X, true, |s: &mut LessState, tx: &mut Tx| {
                     s.toast(i18n::tr(s.lang, Key::ToastCloseBlocked), crate::state::ToastKind::Warning);
                     s.arm_timers(tx);
@@ -315,7 +322,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
     let running = phase.is_running();
     let busy = phase.is_busy();
     let (bg, hover, fg, glyph, shadow) = if running {
-        (p.red, p.red_soft, p.bg_deep, Icon::Square, p.red.alpha(0.16))
+        (p.red, p.red_soft, p.bg_deep, Icon::Stop, p.red.alpha(0.16))
     } else if busy {
         (p.accent.alpha(0.22), p.accent.alpha(0.22), p.accent_bright, Icon::Play, Color::TRANSPARENT)
     } else {
