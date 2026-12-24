@@ -9,6 +9,7 @@ apps/
   desktop/        Rune desktop app (window, state, views, widgets)
 packages/
   core/           Pure domain model: instances, modpacks, accounts, logs, seed data
+  error/          Shared error type (less-error)
   i18n/           Language catalogs (vi/en), localized labels and seed content
   launch/         Timed launch state machine (preparing → resources → JVM → running)
   minecraft/      Vanilla Minecraft API resolver: manifest, version JSON, rules, libraries, assets, launch args

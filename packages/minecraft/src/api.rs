@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 
 use crate::endpoints;
-use crate::error::{Error, Result};
+use less_error::{Error, Result};
 use crate::resolve::{resolve_inheritance, resolve_version};
 use crate::types::{
     AssetIndex, MinecraftApi, Platform, ResolvedVersion, VersionDetails, VersionManifest,
@@ -60,14 +60,14 @@ impl MinecraftApi {
 
     /// Looks up `id` in the manifest and fetches its version detail JSON.
     ///
-    /// Returns [`Error::VersionNotFound`] when the id is not listed in the manifest.
+    /// Returns [`Error::NotFound`] when the id is not listed in the manifest.
     pub fn fetch_version(&self, id: &str) -> Result<VersionDetails> {
         let manifest = self.fetch_manifest()?;
         let entry = manifest
             .versions
             .iter()
             .find(|v| v.id == id)
-            .ok_or_else(|| Error::VersionNotFound(id.to_string()))?;
+            .ok_or_else(|| Error::NotFound(format!("minecraft version {id}")))?;
         self.fetch_version_url(&entry.url)
     }
 
@@ -83,14 +83,14 @@ impl MinecraftApi {
             .versions
             .iter()
             .find(|v| v.id == id)
-            .ok_or_else(|| Error::VersionNotFound(id.to_string()))?;
+            .ok_or_else(|| Error::NotFound(format!("minecraft version {id}")))?;
         let root = self.fetch_version_url(&root_entry.url)?;
         resolve_inheritance(root, |parent_id| {
             let entry = manifest
                 .versions
                 .iter()
                 .find(|v| v.id == parent_id)
-                .ok_or_else(|| Error::VersionNotFound(parent_id.to_string()))?;
+                .ok_or_else(|| Error::NotFound(format!("minecraft version {parent_id}")))?;
             self.fetch_version_url(&entry.url)
         })
     }

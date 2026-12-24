@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::error::{Error, Result};
+use less_error::{Error, Result};
 use crate::rules::allows;
 use crate::types::{Argument, Os, Platform, ResolvedVersion};
 

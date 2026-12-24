@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use crate::assets::asset_index_task;
 use crate::endpoints::LIBRARIES_BASE_URL;
-use crate::error::{Error, Result};
+use less_error::{Error, Result};
 use crate::rules::allows;
 use crate::types::{
     Arguments, DownloadInfo, Library, MavenCoordinate, Platform, VersionDetails, VersionDownloads,
@@ -168,7 +168,9 @@ where
             break;
         };
         if !seen.insert(parent_id.clone()) {
-            return Err(Error::InheritanceCycle(parent_id));
+            return Err(Error::InvalidInput(format!(
+                "cyclic inheritance at version: {parent_id}"
+            )));
         }
         let parent = fetch_parent(&parent_id)?;
         let mut parent = parent;
@@ -454,7 +456,7 @@ mod tests {
             if id == "1.21.4" {
                 Ok(parent.clone())
             } else {
-                Err(Error::VersionNotFound(id.to_string()))
+                Err(Error::NotFound(format!("minecraft version {id}")))
             }
         })
         .unwrap();
@@ -483,6 +485,6 @@ mod tests {
         let err = resolve_inheritance(root, |id| {
             serde_json::from_value(serde_json::json!({ "id": id, "inheritsFrom": "a" })).map_err(Into::into)
         });
-        assert!(matches!(err, Err(Error::InheritanceCycle(_))));
+        assert!(matches!(err, Err(Error::InvalidInput(_))));
     }
 }

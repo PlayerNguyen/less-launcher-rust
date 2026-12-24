@@ -3,13 +3,13 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::error::{Error, Result};
+use less_error::{Error, Result};
 pub use crate::types::MavenCoordinate;
 
 impl MavenCoordinate {
     /// Parses `group:artifact:version[:classifier][@extension]`.
     ///
-    /// Returns [`Error::InvalidCoordinate`] when the string has fewer than 3 or more than 4
+    /// Returns [`Error::InvalidInput`] when the string has fewer than 3 or more than 4
     /// colon-separated non-empty parts.
     pub fn parse(value: &str) -> Result<Self> {
         let (coords, extension) = match value.split_once('@') {
@@ -18,7 +18,7 @@ impl MavenCoordinate {
         };
         let parts: Vec<&str> = coords.split(':').collect();
         if parts.len() < 3 || parts.len() > 4 || parts.iter().any(|p| p.is_empty()) {
-            return Err(Error::InvalidCoordinate(value.to_string()));
+            return Err(Error::InvalidInput(format!("maven coordinate: {value}")));
         }
         Ok(MavenCoordinate {
             group: parts[0].to_string(),
@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn rejects_invalid_coordinates() {
-        assert!(matches!(MavenCoordinate::parse("bad"), Err(Error::InvalidCoordinate(_))));
-        assert!(matches!(MavenCoordinate::parse("a:b:c:d:e"), Err(Error::InvalidCoordinate(_))));
+        assert!(matches!(MavenCoordinate::parse("bad"), Err(Error::InvalidInput(_))));
+        assert!(matches!(MavenCoordinate::parse("a:b:c:d:e"), Err(Error::InvalidInput(_))));
     }
 }

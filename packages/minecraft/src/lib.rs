@@ -14,8 +14,8 @@
 //! All network access goes through [`MinecraftApi`]. Pure resolution functions are available
 //! without any I/O for tests and offline tooling.
 //!
-//! Data types (structs, enums and aliases) live in [`types`]; behaviour lives in the domain
-//! modules listed below.
+//! Data types (structs, enums and aliases) live in [`types`]; errors come from the shared
+//! `less-error` crate and behaviour lives in the domain modules listed below.
 
 /// Synchronous HTTP client for Mojang's vanilla launcher metadata APIs.
 pub mod api;
@@ -23,8 +23,6 @@ pub mod api;
 pub mod assets;
 /// Well-known Mojang endpoints.
 pub mod endpoints;
-/// Error trait implementations and [`Result`] alias.
-pub mod error;
 /// Launch command builder and placeholder substitution.
 pub mod launch;
 /// Maven coordinate parsing.
@@ -39,7 +37,7 @@ pub mod rules;
 pub mod types;
 
 pub use assets::{asset_object_url, asset_tasks};
-pub use error::{Error, Result};
 pub use launch::build_launch_command;
+pub use less_error::{Error, Result};
 pub use resolve::resolve_version;
 pub use types::*;

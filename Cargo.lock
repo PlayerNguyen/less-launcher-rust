@@ -207,6 +207,13 @@ name = "less-core"
 version = "0.1.0"
 
 [[package]]
+name = "less-error"
+version = "0.4.2"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "less-i18n"
 version = "0.4.2"
 dependencies = [
@@ -237,6 +244,7 @@ dependencies = [
 name = "less-minecraft"
 version = "0.4.2"
 dependencies = [
+ "less-error",
  "serde",
  "serde_json",
  "ureq",
