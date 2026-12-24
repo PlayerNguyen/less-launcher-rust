@@ -17,7 +17,7 @@ impl ProfileStore {
     /// Creates a store at `<app data>/LessLauncher/profile.json`.
     pub fn app_default() -> Result<Self> {
         let dir = less_config::ensure_app_data_dir()?;
-        Ok(Self::new(dir.join(crate::app_data::PROFILE_FILE_NAME)))
+        Ok(Self::new(dir.join(crate::paths::PROFILE_FILE_NAME)))
     }
 
     /// Config file path.
