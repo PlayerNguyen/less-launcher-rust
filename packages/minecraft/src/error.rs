@@ -1,13 +1,23 @@
+//! Error types returned by the resolver and HTTP client.
+
 use std::fmt;
 
+/// Errors returned by `less-minecraft`.
 #[derive(Debug)]
 pub enum Error {
+    /// Filesystem I/O failure.
     Io(std::io::Error),
+    /// JSON parsing or serialization failure.
     Json(serde_json::Error),
+    /// HTTP/network failure or timeout.
     Http(String),
+    /// Requested version id is not present in the manifest.
     VersionNotFound(String),
+    /// `inheritsFrom` chain loops back to an already visited version.
     InheritanceCycle(String),
+    /// Library name is not a valid Maven coordinate.
     InvalidCoordinate(String),
+    /// A required launch field (e.g. `mainClass`) is missing or empty.
     MissingField(String),
 }
 
@@ -39,4 +49,5 @@ impl From<serde_json::Error> for Error {
     }
 }
 
+/// Convenience alias for results returned by this crate.
 pub type Result<T> = std::result::Result<T, Error>;

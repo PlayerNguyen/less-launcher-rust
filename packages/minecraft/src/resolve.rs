@@ -1,3 +1,5 @@
+//! Version resolution: evaluates rules, resolves libraries/natives and creates download tasks.
+
 use std::collections::HashSet;
 
 use crate::assets::asset_index_task;
@@ -11,44 +13,69 @@ use crate::rules::allows;
 /// A file to download, with a path relative to the Minecraft root (`.minecraft`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DownloadTask {
+    /// Destination path relative to the Minecraft root.
     pub path: String,
+    /// Source URL.
     pub url: String,
+    /// Expected SHA1 hex digest, used for checksum verification when present.
     pub sha1: Option<String>,
+    /// Expected file size in bytes when known.
     pub size: Option<u64>,
 }
 
+/// Role of a resolved library entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LibraryKind {
     /// Java classpath entry.
     Artifact,
     /// Native library jar that gets extracted into the natives directory.
-    Native { classifier: String },
+    Native {
+        /// Maven classifier of the native jar (e.g. `natives-windows`).
+        classifier: String,
+    },
 }
 
+/// A library selected for the target platform after rule evaluation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolvedLibrary {
+    /// Original Maven coordinate from the version JSON.
     pub name: String,
     /// Path relative to the Minecraft root, e.g. `libraries/org/lwjgl/...`.
     pub relative_path: String,
+    /// Download URL.
     pub url: String,
+    /// Expected SHA1 hex digest when available.
     pub sha1: Option<String>,
+    /// Expected file size in bytes when available.
     pub size: Option<u64>,
+    /// Whether this jar belongs on the classpath or is a native archive.
     pub kind: LibraryKind,
+    /// Paths to skip when extracting this native jar (`extract.exclude`).
     pub extract_excludes: Vec<String>,
 }
 
+/// Fully resolved vanilla version ready for downloading and launching.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResolvedVersion {
     /// Version being resolved (vanilla Minecraft version id).
     pub id: String,
+    /// Version kind (`release`, `snapshot`, ...).
     pub kind: String,
+    /// Main Java class to launch.
     pub main_class: String,
+    /// Required Java major version (`8` when the manifest does not specify one).
     pub java_major: u32,
+    /// Asset index name from `assets` (defaults to `legacy`).
     pub assets: String,
+    /// Asset index metadata (URL, sha1, size).
     pub asset_index: Option<AssetIndexRef>,
+    /// Client jar download task, if the version has one.
     pub client: Option<DownloadTask>,
+    /// Resolved libraries (classpath artifacts and native jars).
     pub libraries: Vec<ResolvedLibrary>,
+    /// Modern launch arguments (`game` + `jvm`), if present.
     pub arguments: Option<Arguments>,
+    /// Legacy `minecraftArguments` template, if present.
     pub minecraft_arguments: Option<String>,
 }
 
@@ -60,12 +87,14 @@ impl ResolvedVersion {
             .filter(|lib| matches!(lib.kind, LibraryKind::Artifact))
     }
 
+    /// Native library jars that need to be extracted into the natives directory.
     pub fn native_libraries(&self) -> impl Iterator<Item = &ResolvedLibrary> {
         self.libraries
             .iter()
             .filter(|lib| matches!(lib.kind, LibraryKind::Native { .. }))
     }
 
+    /// Asset index id used for `--assetIndex` (falls back to `assets`).
     pub fn asset_index_id(&self) -> &str {
         self.asset_index
             .as_ref()
@@ -73,7 +102,10 @@ impl ResolvedVersion {
             .unwrap_or(&self.assets)
     }
 
-    /// Download tasks for the client jar, libraries and asset index file.
+    /// Download tasks for the client jar, all resolved libraries and the asset index file.
+    ///
+    /// Asset objects are not included; fetch the index and call [`crate::assets::asset_tasks`]
+    /// for those.
     pub fn download_tasks(&self) -> Vec<DownloadTask> {
         let mut tasks = Vec::new();
         if let Some(client) = &self.client {
@@ -94,10 +126,13 @@ impl ResolvedVersion {
     }
 }
 
-/// Merges a child version (e.g. Fabric/Forge profile) with its parent (vanilla).
+/// Merges a child version with its parent base version.
 ///
-/// Child libraries win over parent libraries with the same `group:artifact:classifier`.
-/// Arguments are concatenated parent-first then child, matching the official launcher.
+/// - Child fields such as `main_class`, `assets`, `asset_index` and downloads override the parent.
+/// - Child libraries win over parent libraries with the same `group:artifact:classifier`;
+///   remaining parent libraries are appended.
+/// - Arguments are concatenated parent-first then child.
+/// - `inherits_from` is cleared and the inherited client jar id is recorded.
 pub fn merge_child_with_parent(parent: &VersionDetails, child: &VersionDetails) -> VersionDetails {
     let mut libraries = child.libraries.clone();
     for parent_lib in &parent.libraries {
@@ -217,6 +252,10 @@ where
 }
 
 /// Resolves libraries, natives, downloads and launch metadata for a platform.
+///
+/// Libraries failing [`crate::rules::allows`] are skipped. Native classifier templates replace
+/// `${arch}` with the platform bit width (`32` or `64`) and each resolved jar path is deduplicated.
+/// Client jar and asset index download tasks are also prepared here.
 pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<ResolvedVersion> {
     let mut libraries = Vec::new();
     let mut seen = HashSet::new();

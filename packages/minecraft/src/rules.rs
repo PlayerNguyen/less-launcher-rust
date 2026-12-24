@@ -1,7 +1,10 @@
+//! Evaluation of Mojang `rules` against a [`Platform`].
+
 use crate::model::{Rule, RuleAction};
 use crate::platform::Platform;
 
 impl Rule {
+    /// Returns `true` when this rule's OS, arch, version and feature constraints all match.
     pub fn matches(&self, platform: &Platform) -> bool {
         if let Some(os) = &self.os {
             if let Some(name) = &os.name
@@ -32,8 +35,10 @@ impl Rule {
     }
 }
 
-/// Evaluates a Mojang rule list. No rules means allowed. With rules, the last matching rule wins
-/// and the default is disallowed.
+/// Evaluates a Mojang rule list.
+///
+/// No rules (`None` or empty) means allowed. With rules, the last matching rule wins and the
+/// default is disallowed when no rule matches.
 pub fn allows(rules: Option<&[Rule]>, platform: &Platform) -> bool {
     let Some(rules) = rules else {
         return true;

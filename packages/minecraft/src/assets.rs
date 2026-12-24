@@ -1,3 +1,5 @@
+//! Asset index utilities: hashed object URLs and download task planning.
+
 use std::collections::HashSet;
 
 use crate::endpoints::RESOURCES_BASE_URL;
@@ -11,6 +13,8 @@ pub fn asset_object_url(hash: &str) -> String {
 }
 
 /// Download tasks for every object in an asset index, with deduplicated hashes and stable order.
+///
+/// Paths are relative to the Minecraft root (`assets/objects/<first2>/<hash>`).
 pub fn asset_tasks(index: &AssetIndex) -> Vec<DownloadTask> {
     let mut seen = HashSet::new();
     let mut tasks = Vec::new();

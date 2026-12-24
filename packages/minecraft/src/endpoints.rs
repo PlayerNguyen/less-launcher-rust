@@ -1,4 +1,4 @@
-//! Well-known Mojang and mod-loader endpoints.
+//! Well-known Mojang endpoints used for vanilla Minecraft metadata.
 
 /// Mojang's launcher metadata: latest versions + list of every version manifest URL.
 pub const VERSION_MANIFEST_URL: &str =

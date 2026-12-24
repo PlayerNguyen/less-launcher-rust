@@ -1,3 +1,5 @@
+//! Launch command builder: resolves classpath, JVM/game arguments and `${...}` placeholders.
+
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -7,17 +9,25 @@ use crate::platform::{Os, Platform};
 use crate::resolve::ResolvedVersion;
 use crate::rules::allows;
 
+/// Account/session fields substituted into launch arguments.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AuthInfo {
+    /// Player name (`${auth_player_name}`).
     pub username: String,
+    /// Player UUID (`${auth_uuid}`).
     pub uuid: String,
+    /// Session token (`${auth_access_token}`).
     pub access_token: String,
+    /// `legacy`, `mojang` or `msa` (`${user_type}`).
     pub user_type: String,
+    /// OAuth client id (`${clientid}`), may be empty.
     pub client_id: String,
+    /// Xbox user id (`${auth_xuid}`), may be empty.
     pub xuid: String,
 }
 
 impl AuthInfo {
+    /// Builds an offline-mode auth block with token `0` and `user_type = "legacy"`.
     pub fn offline(username: impl Into<String>, uuid: impl Into<String>) -> Self {
         AuthInfo {
             username: username.into(),
@@ -29,6 +39,7 @@ impl AuthInfo {
         }
     }
 
+    /// Builds a Microsoft auth block with `user_type = "msa"`.
     pub fn microsoft(
         username: impl Into<String>,
         uuid: impl Into<String>,
@@ -59,6 +70,7 @@ pub struct LaunchPaths {
 }
 
 impl LaunchPaths {
+    /// Creates paths with `<root>/natives` as the default natives directory.
     pub fn new(java: impl Into<PathBuf>, root: impl Into<PathBuf>, game_dir: impl Into<PathBuf>) -> Self {
         let root = root.into();
         LaunchPaths {
@@ -69,34 +81,48 @@ impl LaunchPaths {
         }
     }
 
+    /// Overrides the natives extraction directory.
     pub fn with_natives_dir(mut self, natives_dir: impl Into<PathBuf>) -> Self {
         self.natives_dir = natives_dir.into();
         self
     }
 
+    /// `<root>/libraries`.
     pub fn libraries_dir(&self) -> PathBuf {
         self.root.join("libraries")
     }
 
+    /// `<root>/assets`.
     pub fn assets_dir(&self) -> PathBuf {
         self.root.join("assets")
     }
 }
 
+/// Per-launch options used to assemble the Java command line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaunchOptions {
+    /// Version name used for `${version_name}` (falls back to resolved id when empty).
     pub version_name: String,
+    /// Version type used for `${version_type}` (`release`, `snapshot`, ...).
     pub version_type: String,
+    /// Filesystem layout (java executable, root, game dir, natives dir).
     pub paths: LaunchPaths,
+    /// Account/session information.
     pub auth: AuthInfo,
+    /// Target platform used for conditional args/features.
     pub platform: Platform,
+    /// Optional `-Xmx{ram_mb}M` heap limit inserted at the start of JVM args.
     pub ram_mb: Option<u32>,
+    /// Optional custom game resolution; also enables `has_custom_resolution`.
     pub resolution: Option<(u32, u32)>,
+    /// Extra JVM arguments appended before the main class.
     pub extra_jvm_args: Vec<String>,
+    /// Extra game arguments appended at the end.
     pub extra_game_args: Vec<String>,
 }
 
 impl LaunchOptions {
+    /// Creates default options (`release`, current platform, no extra args) for a version.
     pub fn new(version_name: impl Into<String>, paths: LaunchPaths) -> Self {
         LaunchOptions {
             version_name: version_name.into(),
@@ -111,34 +137,43 @@ impl LaunchOptions {
         }
     }
 
+    /// Replaces the default (empty) auth information.
     pub fn with_auth(mut self, auth: AuthInfo) -> Self {
         self.auth = auth;
         self
     }
 
+    /// Sets the target platform for rule and feature evaluation.
     pub fn with_platform(mut self, platform: Platform) -> Self {
         self.platform = platform;
         self
     }
 
+    /// Sets `-Xmx{ram_mb}M` for the JVM.
     pub fn with_ram_mb(mut self, ram_mb: u32) -> Self {
         self.ram_mb = Some(ram_mb);
         self
     }
 
+    /// Enables custom resolution (`${resolution_width}` / `${resolution_height}` substitution).
     pub fn with_resolution(mut self, width: u32, height: u32) -> Self {
         self.resolution = Some((width, height));
         self
     }
 }
 
+/// Fully assembled launch command. Use [`LaunchCommand::argv`] to spawn Java.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaunchCommand {
+    /// Java executable path.
     pub java: PathBuf,
     /// Arguments between the java executable and `main_class` (includes `-cp` for modern versions).
     pub jvm_args: Vec<String>,
+    /// Fully qualified main class to run.
     pub main_class: String,
+    /// Arguments passed to the game after the main class.
     pub game_args: Vec<String>,
+    /// Absolute (root-joined) classpath entries in order: artifact libraries then client jar.
     pub classpath: Vec<PathBuf>,
 }
 
@@ -155,6 +190,14 @@ impl LaunchCommand {
 }
 
 /// Builds a ready-to-spawn launch command from a resolved version and launch options.
+///
+/// Supports modern `arguments.game` / `arguments.jvm` and legacy `minecraftArguments`. Conditional
+/// arguments are filtered by rules against `options.platform` (with `has_custom_resolution`
+/// enabled when `resolution` is set). All `${...}` placeholders documented on [`LaunchOptions`]
+/// are substituted. For versions without JVM arguments, `-Djava.library.path=... -cp <classpath>`
+/// is added automatically.
+///
+/// Returns [`Error::MissingField`] when the resolved version has no `main_class`.
 pub fn build_launch_command(
     resolved: &ResolvedVersion,
     options: &LaunchOptions,
