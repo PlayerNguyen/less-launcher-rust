@@ -11,6 +11,7 @@
     "**/*.md",
     "**/.tmp/**",
     "**/core/src/seed.rs",
-    "**/i18n/src/seed_en.rs"
+    "**/i18n/src/seed_en.rs",
+    "**/ui/src/lucide.rs"
   ]
 }
