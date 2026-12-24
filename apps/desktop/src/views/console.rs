@@ -2,26 +2,26 @@
 
 use less_core::LogFilter;
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette};
-use rune::{El, ScrollSpec, Tx, col, row, text, el};
+use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
+use rune::{Color, El, ScrollSpec, Tx, col, el, row, text};
 
 use crate::state::LessState;
 use crate::widgets::{action_button, section_header};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let mut segmented = row()
-        .padding(2.0)
+        .padding(3.0)
         .gap(2.0)
-        .radius(8.0)
-        .fill(p.surface_800)
-        .border(1.0, p.surface_700);
+        .radius(10.0)
+        .fill(p.field)
+        .border(1.0, p.line);
     for filter in LogFilter::ALL {
         let active = s.log_filter == filter;
-        let color = match filter {
-            LogFilter::All => p.text,
-            LogFilter::Info => p.accent_hover,
+        let active_color = match filter {
+            LogFilter::All => p.text_strong,
+            LogFilter::Info => p.accent_bright,
             LogFilter::Warn => p.amber,
-            LogFilter::Error => p.rose_soft,
+            LogFilter::Error => p.red_soft,
         };
         segmented = segmented.child(
             el()
@@ -30,10 +30,10 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .label(format!("Lọc {}", filter.label()))
                 .focusable(true)
                 .px(10.0)
-                .py(4.0)
-                .radius(6.0)
-                .fill(if active { p.surface_700 } else { rune::Color::TRANSPARENT })
-                .hover(p.surface_700.alpha(0.6))
+                .py(5.0)
+                .radius(7.0)
+                .fill(if active { p.raised } else { Color::TRANSPARENT })
+                .hover(p.raised)
                 .on_press(move |s: &mut LessState, tx: &mut Tx| {
                     s.log_filter = filter;
                     s.arm_timers(tx);
@@ -41,66 +41,108 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .child(
                     text(filter.label())
                         .font(text_style::mono(11.0, 600.0))
-                        .color(if active { color } else { p.text_muted })
+                        .color(if active { active_color } else { p.faint })
                         .a11y_hidden(),
                 ),
         );
     }
 
+    let logs: Vec<_> = s.visible_logs().collect();
     let mut output = col()
         .key("console-output")
         .w_full()
-        .h(400.0)
+        .grow(1.0)
+        .min_h(0.0)
         .padding(16.0)
-        .gap(6.0)
-        .radius(12.0)
-        .fill(p.surface_950)
-        .border(1.0, p.border_soft)
+        .gap(7.0)
         .scroll(ScrollSpec::stick_bottom());
 
-    let logs: Vec<_> = s.visible_logs().collect();
     if logs.is_empty() {
         output = output.child(
-            text("Không có dòng nhật ký nào khớp bộ lọc.")
-                .font(text_style::mono(12.0, 400.0))
-                .color(p.text_dim),
+            el()
+                .w_full()
+                .grow(1.0)
+                .center()
+                .child(
+                    col()
+                        .center()
+                        .gap(8.0)
+                        .child(icon(Icon::Terminal, 20.0, p.dim))
+                        .child(
+                            text("Không có dòng nhật ký nào khớp bộ lọc.")
+                                .font(text_style::SMALL)
+                                .color(p.faint),
+                        ),
+                ),
         );
     } else {
-        for (i, entry) in logs.into_iter().enumerate() {
+        for (i, entry) in logs.iter().enumerate() {
             output = output.child(
                 row()
                     .key(format!("log-{i}"))
                     .w_full()
                     .items_start()
-                    .gap(8.0)
+                    .gap(10.0)
                     .child(
                         text(format!("[{}]", entry.time))
                             .font(text_style::mono(11.0, 400.0))
-                            .color(p.text_dim)
+                            .color(p.dim)
                             .shrink(),
                     )
                     .child(
-                        text(format!("[{}]", entry.level.label()))
-                            .font(text_style::mono(11.0, 700.0))
-                            .color(p.log_color(entry.level))
-                            .shrink(),
+                        el().w(44.0).shrink().child(
+                            text(entry.level.label())
+                                .font(text_style::mono(11.0, 600.0))
+                                .color(p.log_color(entry.level)),
+                        ),
                     )
                     .child(
                         text(entry.message.clone())
                             .grow(1.0)
                             .min_w(0.0)
                             .wrap()
-                            .font(text_style::mono(11.0, 400.0))
+                            .font(text_style::mono(11.5, 400.0).lh(18.0))
                             .color(p.text),
                     ),
             );
         }
     }
 
+    let log_panel = col()
+        .key("console-card")
+        .w_full()
+        .h(440.0)
+        .radius(14.0)
+        .fill(p.bg_deep)
+        .border(1.0, p.line_soft)
+        .clip_rounded(14.0)
+        .child(
+            row()
+                .w_full()
+                .h(38.0)
+                .px(16.0)
+                .center_y()
+                .justify_between()
+                .border_sides([0.0, 0.0, 1.0, 0.0], p.line_soft)
+                .child(
+                    row()
+                        .center_y()
+                        .gap(8.0)
+                        .child(icon(Icon::Terminal, 13.0, p.faint))
+                        .child(text("client.log").font(text_style::mono(11.5, 500.0)).color(p.muted)),
+                )
+                .child(
+                    text(format!("{} dòng", logs.len()))
+                        .font(text_style::CAPTION)
+                        .color(p.faint),
+                ),
+        )
+        .child(output);
+
     col()
         .key("view-console")
         .w_full()
-        .gap(14.0)
+        .gap(16.0)
         .child(
             row()
                 .w_full()
@@ -109,7 +151,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .gap(12.0)
                 .child(section_header(
                     p,
-                    "Nhật ký (Console)",
+                    "Nhật ký",
                     "Đầu ra terminal thời gian thực từ JVM và Minecraft client.",
                 ))
                 .child(
@@ -122,7 +164,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                             "console-clear",
                             "Xóa",
                             Some(Icon::Trash),
-                            ButtonKind::Secondary,
+                            ButtonKind::Ghost,
                             ButtonSize::Small,
                             |s: &mut LessState, tx: &mut Tx| {
                                 s.clear_logs();
@@ -131,5 +173,5 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         )),
                 ),
         )
-        .child(output)
+        .child(log_panel)
 }

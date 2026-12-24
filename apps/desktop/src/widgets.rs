@@ -2,7 +2,7 @@
 
 use less_ui::text_style;
 use less_ui::{
-    ButtonKind, ButtonSize, Icon, Palette, badge, button, button_with_icon, icon,
+    ButtonKind, ButtonSize, Icon, Palette, button, button_with_icon, dot, icon,
 };
 use rune::{Color, El, Tx, col, el, row, text};
 
@@ -30,41 +30,33 @@ pub fn nav_item<S: 'static>(
     badge: Option<usize>,
     on_press: impl Fn(&mut S, &mut Tx) + 'static,
 ) -> El {
-    let fg = if active { p.accent_hover } else { p.text_muted };
-    let fill = if active { p.accent_soft } else { Color::TRANSPARENT };
-    let border = if active { p.accent.alpha(0.22) } else { Color::TRANSPARENT };
+    let fg = if active { p.text_strong } else { p.muted };
+    let icon_color = if active { p.accent } else { p.faint };
+    let fill = if active { p.raised } else { Color::TRANSPARENT };
     let mut item = row()
         .key(format!("nav-{key}"))
         .role("button")
         .label(label)
         .focusable(true)
         .w_full()
-        .h(40.0)
-        .px(12.0)
-        .gap(12.0)
+        .h(38.0)
+        .px(10.0)
+        .gap(11.0)
         .center_y()
-        .radius(8.0)
+        .radius(9.0)
         .fill(fill)
-        .border(1.0, border)
-        .hover(p.surface_700.alpha(0.6))
-        .press(p.surface_700)
+        .hover(p.card_hover)
+        .press(p.raised)
         .motion(rune::tok::motion::SNAPPY)
         .on_press(on_press)
-        .child(icon(glyph, 16.0, fg))
-        .child(text(label).font(text_style::SMALL_SEMIBOLD).color(fg).grow(1.0).truncate().a11y_hidden());
+        .child(icon(glyph, 16.0, icon_color))
+        .child(text(label).font(text_style::SMALL_MED).color(fg).grow(1.0).truncate().a11y_hidden());
     if let Some(count) = badge {
         item = item.child(
-            el()
-                .px(6.0)
-                .py(1.0)
-                .radius(5.0)
-                .fill(if active { p.accent.alpha(0.2) } else { p.surface_700 })
-                .child(
-                    text(count.to_string())
-                        .font(text_style::mono(10.0, 600.0))
-                        .color(if active { p.accent_hover } else { p.text_muted })
-                        .a11y_hidden(),
-                ),
+            text(count.to_string())
+                .font(text_style::mono(10.0, 500.0))
+                .color(if active { p.muted } else { p.faint })
+                .a11y_hidden(),
         );
     }
     item
@@ -83,65 +75,64 @@ pub fn titlebar_icon_button<S: 'static>(
         .role("button")
         .label(label)
         .focusable(true)
-        .size(30.0, 26.0)
+        .size(28.0, 26.0)
         .center()
         .radius(6.0)
         .fill(Color::TRANSPARENT)
-        .hover(if danger_hover { p.rose } else { p.surface_700 })
-        .press(if danger_hover { p.rose_soft } else { p.surface_600 })
+        .hover(if danger_hover { p.red } else { p.raised })
+        .press(if danger_hover { p.red_soft } else { p.line })
         .on_press(on_press)
-        .child(icon(glyph, 14.0, p.text_muted))
-}
-
-pub fn version_badge(p: &Palette) -> El {
-    badge(p, "v0.4.2-alpha", p.accent_hover, p.surface_700, p.accent.alpha(0.25))
-}
-
-pub fn status_badge(p: &Palette) -> El {
-    row()
-        .h(22.0)
-        .px(8.0)
-        .gap(6.0)
-        .center_y()
-        .radius(6.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border)
-        .child(less_ui::dot(p.accent, 6.0))
-        .child(text("API: Sẵn sàng").font(text_style::mono(10.0, 500.0)).color(p.text_muted))
+        .child(icon(glyph, 14.0, if danger_hover { p.muted } else { p.muted }))
 }
 
 pub fn logo_mark(p: &Palette, size: f32) -> El {
     el()
         .size(size, size)
-        .radius(size * 0.22)
+        .radius(size * 0.24)
         .fill(p.accent)
         .center()
-        .child(icon(Icon::Box, size * 0.68, p.surface_950))
+        .child(icon(Icon::Box, size * 0.62, p.accent_ink))
 }
 
 pub fn caption_mono(value: impl Into<String>, color: Color) -> El {
     let value = value.into();
-    text(value).font(text_style::mono(10.0, 500.0)).color(color)
+    text(value).font(text_style::mono(10.5, 500.0)).color(color)
 }
 
 pub fn section_header(p: &Palette, title: &str, subtitle: &str) -> El {
     col()
-        .gap(2.0)
+        .gap(3.0)
         .child(text(title).font(text_style::HEADING).color(p.text_strong))
-        .child(text(subtitle).font(text_style::SMALL).color(p.text_muted))
+        .child(text(subtitle).font(text_style::SMALL.lh(18.0)).color(p.muted))
 }
 
 pub fn placeholder_text(p: &Palette, message: &str) -> El {
     el()
+        .key("empty-state")
         .w_full()
-        .py(36.0)
+        .py(44.0)
         .center()
-        .radius(12.0)
-        .fill(p.surface_850)
-        .border(1.0, p.border_soft)
-        .child(text(message).font(text_style::SMALL).color(p.text_faint))
+        .radius(14.0)
+        .fill(p.panel)
+        .border(1.0, p.line)
+        .border_dash(5.0, 5.0)
+        .child(
+            col()
+                .center()
+                .gap(8.0)
+                .child(icon(Icon::Sparkle, 18.0, p.faint))
+                .child(text(message).font(text_style::SMALL).color(p.muted)),
+        )
 }
 
 pub fn divider(p: &Palette) -> El {
-    el().w_full().h(1.0).fill(p.border_soft)
+    el().w_full().h(1.0).fill(p.line_soft).a11y_hidden()
+}
+
+pub fn status_ready(p: &Palette) -> El {
+    row()
+        .center_y()
+        .gap(6.0)
+        .child(dot(p.accent, 6.0))
+        .child(text("Sẵn sàng").font(text_style::CAPTION).color(p.muted))
 }

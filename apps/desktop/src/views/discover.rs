@@ -2,8 +2,8 @@
 
 use less_core::ModpackFilter;
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Palette};
-use rune::{El, Tx, col, el, row, text};
+use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
+use rune::{Color, El, TextStyle, Tx, col, el, row, text};
 
 use crate::state::LessState;
 use crate::views::{grid_rows, search_field};
@@ -21,10 +21,15 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         col().w_full().gap(16.0).children(cells)
     };
 
-    let mut pills = row().w_full().gap(8.0);
+    let mut segmented = row()
+        .padding(3.0)
+        .gap(2.0)
+        .radius(10.0)
+        .fill(p.field)
+        .border(1.0, p.line);
     for filter in ModpackFilter::ALL {
         let active = s.modpack_filter == filter;
-        pills = pills.child(
+        segmented = segmented.child(
             el()
                 .key(format!("filter-{}", filter.label()))
                 .role("button")
@@ -32,18 +37,17 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .focusable(true)
                 .px(12.0)
                 .py(6.0)
-                .radius(9999.0)
-                .fill(if active { p.accent.alpha(0.15) } else { p.surface_800 })
-                .border(1.0, if active { p.accent.alpha(0.3) } else { p.surface_700 })
-                .hover(p.surface_700)
+                .radius(7.0)
+                .fill(if active { p.raised } else { Color::TRANSPARENT })
+                .hover(p.raised)
                 .on_press(move |s: &mut LessState, tx: &mut Tx| {
                     s.modpack_filter = filter;
                     s.arm_timers(tx);
                 })
                 .child(
                     text(filter.label())
-                        .font(text_style::mono(12.0, 500.0))
-                        .color(if active { p.accent_hover } else { p.text_muted })
+                        .font(text_style::SMALL_MED)
+                        .color(if active { p.text_strong } else { p.muted })
                         .a11y_hidden(),
                 ),
         );
@@ -70,27 +74,28 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     "modpack-search",
                     "Tìm Modpack",
                     "Tìm Modpack, Fabric, RPG...",
-                    280.0,
+                    270.0,
                     |s: &mut LessState| &mut s.modpack_query,
                 )),
         )
-        .child(pills)
+        .child(row().w_full().child(segmented))
         .child(body)
 }
 
 fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpack) -> El {
+    let hue = p.loader_color(pack.loader);
     let installed = s.installed(&pack.name);
     let footer_button: El = if installed {
         row()
-            .px(12.0)
+            .px(10.0)
             .h(30.0)
             .center_y()
             .gap(6.0)
             .radius(8.0)
-            .fill(p.accent.alpha(0.12))
-            .border(1.0, p.accent.alpha(0.3))
-            .child(less_ui::icon(less_ui::Icon::Check, 13.0, p.accent_hover))
-            .child(text("Đã thêm").font(text_style::SMALL_SEMIBOLD).color(p.accent_hover))
+            .fill(p.accent_soft)
+            .border(1.0, p.accent_line)
+            .child(icon(Icon::Check, 13.0, p.accent_bright))
+            .child(text("Đã thêm").font(text_style::SMALL_SEMIBOLD).color(p.accent_bright))
     } else {
         action_button(
             p,
@@ -106,18 +111,18 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
     col()
         .key(format!("modpack-{}", pack.name))
         .w_full()
-        .min_h(168.0)
+        .min_h(182.0)
         .padding(16.0)
         .gap(8.0)
         .justify_between()
-        .radius(12.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border_soft)
-        .hover(p.surface_700.alpha(0.35))
+        .radius(14.0)
+        .fill(p.card)
+        .border(1.0, p.line_soft)
+        .hover(p.card_hover)
         .child(
             col()
                 .w_full()
-                .gap(6.0)
+                .gap(7.0)
                 .child(
                     row()
                         .w_full()
@@ -125,41 +130,50 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
                         .justify_between()
                         .child(
                             row()
-                                .px(8.0)
-                                .py(2.0)
-                                .radius(6.0)
-                                .fill(p.cyan.alpha(0.10))
-                                .border(1.0, p.cyan.alpha(0.25))
+                                .center_y()
+                                .gap(8.0)
                                 .child(
-                                    text(pack.loader.label())
-                                        .font(text_style::mono(10.0, 600.0))
-                                        .color(p.cyan),
-                                ),
+                                    el()
+                                        .size(28.0, 28.0)
+                                        .radius(8.0)
+                                        .center()
+                                        .fill(hue.alpha(0.13))
+                                        .child(icon(Icon::Box, 14.0, hue)),
+                                )
+                                .child(text(pack.loader.label()).font(text_style::SMALL_MED).color(hue)),
                         )
                         .child(
                             text(format!("{} lượt tải", pack.downloads))
-                                .font(text_style::mono(10.0, 500.0))
-                                .color(p.text_muted),
+                                .font(text_style::CAPTION)
+                                .color(p.faint),
                         ),
                 )
-                .child(text(pack.name.clone()).font(text_style::BODY_SEMIBOLD).color(p.text))
+                .child(
+                    text(pack.name.clone())
+                        .font(TextStyle::new(15.0, 600.0))
+                        .color(p.text_strong),
+                )
                 .child(
                     text(pack.description.clone())
                         .w_full()
                         .wrap()
                         .max_lines(2)
-                        .font(text_style::SMALL)
-                        .color(p.text_muted),
+                        .font(text_style::SMALL.lh(18.0))
+                        .color(p.muted),
                 ),
         )
-        .child(el().w_full().h(1.0).fill(p.border_soft))
         .child(
             row()
                 .w_full()
                 .center_y()
                 .justify_between()
-                .child(text(format!("MC {}", pack.version)).font(text_style::mono(11.0, 500.0)).color(p.text_faint))
+                .pt(12.0)
+                .border_sides([1.0, 0.0, 0.0, 0.0], p.line_soft)
+                .child(
+                    text(format!("MC {}", pack.version))
+                        .font(text_style::CAPTION)
+                        .color(p.faint),
+                )
                 .child(footer_button),
         )
 }
-

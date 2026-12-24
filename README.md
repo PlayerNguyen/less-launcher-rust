@@ -17,7 +17,8 @@ No JavaScript, HTML, CSS or webview runtime is shipped. The UI is built from Run
 
 ## MVP features
 
-- First-run **Onboarding** screen: enter a username, live profile preview with initials, validation (3–16 letters, digits, underscores), creates the local Offline profile and enters the app
+- First-run **Onboarding** screen: editorial split layout, enter a username, live profile preview with initials, validation (3–16 letters, digits, underscores), creates the local Offline profile and enters the app
+- Quiet graphite theme with a single meadow-green accent, hairline separators, vector icons/watermarks and refined typography
 - Custom title bar, sidebar navigation and active-account mini card
 - **Play**: hero banner for the selected instance, technical stats, release feed, quick switcher
 - **Instances**: search, card grid, create-instance dialog with validation, loader cycling and selection
@@ -40,7 +41,7 @@ Headless snapshot (works without a display server):
 cargo run -p less-launcher -- --scene default --snap .tmp/home.png --size 1360x860
 ```
 
-Scenes: `default` / `onboarding`, `onboarding-error`, `instances`, `discover`, `accounts`, `console`,
+Scenes: `default` / `onboarding`, `onboarding-error`, `home`, `instances`, `discover`, `accounts`, `console`,
 `settings`, `create-dialog`, `add-account-dialog`, `launching`, `running`, `menu-open`, `empty-console`.
 `--scene default` shows onboarding; the other scenes start with the demo profile already created.
 

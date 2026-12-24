@@ -2,37 +2,112 @@
 
 use less_core::initials_of;
 use less_ui::text_style;
-use less_ui::{Icon, Palette, icon};
+use less_ui::{Icon, Palette, dot, icon, watermark};
 use rune::{Align, El, TextStyle, Tx, col, el, row, text, text_input};
 
 use crate::state::LessState;
-use crate::widgets::{logo_mark, version_badge};
+use crate::widgets::logo_mark;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let typed = s.draft_username.text.trim();
     let preview_name = if typed.is_empty() { "Chưa đặt tên".to_string() } else { typed.to_string() };
     let initials = if typed.is_empty() { "?".to_string() } else { initials_of(typed) };
+    let has_error = s.onboarding_error.is_some();
 
+    // --- Left editorial panel ---
+    let brand = row()
+        .center_y()
+        .gap(9.0)
+        .child(logo_mark(p, 24.0))
+        .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
+        .child(
+            text("v0.4.2-alpha")
+                .font(text_style::mono(10.5, 500.0))
+                .color(p.faint)
+                .ml(2.0),
+        );
+
+    let intro = col()
+        .gap(16.0)
+        .max_w(520.0)
+        .child(
+            row()
+                .center_y()
+                .gap(10.0)
+                .child(el().w(22.0).h(1.0).fill(p.accent).a11y_hidden())
+                .child(text("Thiết lập hồ sơ").font(text_style::SMALL_MED).color(p.accent)),
+        )
+        .child(
+            col()
+                .gap(0.0)
+                .child(text("Một cái tên.").font(text_style::DISPLAY).color(p.text_strong))
+                .child(text("Một thế giới mới.").font(text_style::DISPLAY).color(p.accent_bright)),
+        )
+        .child(
+            text("Chọn username để tạo hồ sơ người chơi. Bạn có thể thêm tài khoản Microsoft hoặc đổi phiên bản bất cứ lúc nào.")
+                .w_full()
+                .max_w(430.0)
+                .wrap()
+                .font(TextStyle::new(14.0, 400.0).lh(22.0))
+                .color(p.muted),
+        );
+
+    let footer = row()
+        .center_y()
+        .gap(10.0)
+        .child(text("Less Launcher").font(text_style::CAPTION).color(p.faint))
+        .child(dot(p.dim, 3.0))
+        .child(text("Viết bằng Rust · Rune UI").font(text_style::CAPTION).color(p.faint));
+
+    let left = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .h_full()
+        .fill(p.bg)
+        .clip_rounded(0.0)
+        .child(
+            row()
+                .absolute(0.0, 0.0)
+                .w_full()
+                .h_full()
+                .justify_end()
+                .items_end()
+                .pr(12.0)
+                .pb(4.0)
+                .child(watermark(Icon::Box, 380.0, p.accent.alpha(0.045))),
+        )
+        .child(
+            col()
+                .w_full()
+                .h_full()
+                .padding(52.0)
+                .justify_between()
+                .child(brand)
+                .child(intro)
+                .child(footer),
+        );
+
+    // --- Right form panel ---
     let preview = row()
         .w_full()
         .padding(14.0)
         .center_y()
         .gap(12.0)
         .radius(12.0)
-        .fill(p.surface_850)
-        .border(1.0, p.border_soft)
+        .fill(p.card)
+        .border(1.0, p.line_soft)
         .child(
             el()
-                .size(48.0, 48.0)
-                .radius(10.0)
+                .size(46.0, 46.0)
+                .radius(12.0)
                 .center()
-                .fill(p.accent.alpha(0.18))
-                .border(1.0, p.accent.alpha(0.35))
+                .fill(p.accent_soft)
+                .border(1.0, p.accent_line)
                 .shrink()
                 .child(
                     text(initials)
-                        .font(text_style::mono(16.0, 700.0))
-                        .color(p.accent_hover),
+                        .font(text_style::mono(15.0, 700.0))
+                        .color(p.accent_bright),
                 ),
         )
         .child(
@@ -42,29 +117,29 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .gap(2.0)
                 .child(
                     text(preview_name)
-                        .font(text_style::BODY_SEMIBOLD)
-                        .color(p.text)
+                        .font(TextStyle::new(15.0, 600.0))
+                        .color(if typed.is_empty() { p.muted } else { p.text_strong })
                         .truncate(),
                 )
                 .child(
-                    text("Hồ sơ Offline • Lưu cục bộ trên máy này")
-                        .font(text_style::mono(10.0, 500.0))
-                        .color(p.text_faint),
+                    text("Hồ sơ Offline  ·  Lưu trên máy này")
+                        .font(text_style::CAPTION)
+                        .color(p.faint),
                 ),
         );
 
-    let mut input = text_input(&s.draft_username, TextStyle::new(13.0, 500.0))
+    let mut input = text_input(&s.draft_username, TextStyle::new(14.0, 500.0))
         .key("onboarding-username")
         .label("Username")
-        .placeholder("Ví dụ: Steve_VN", p.text_faint)
-        .color(p.text)
+        .placeholder("Ví dụ: Steve_VN", p.faint)
+        .color(p.text_strong)
         .w_full()
-        .h(42.0)
+        .h(44.0)
         .px(12.0)
-        .radius(8.0)
-        .fill(p.surface_900)
-        .border(1.0, if s.onboarding_error.is_some() { p.rose } else { p.border })
-        .focus_border(if s.onboarding_error.is_some() { p.rose } else { p.accent })
+        .radius(10.0)
+        .fill(p.field)
+        .border(1.0, if has_error { p.red } else { p.line })
+        .focus_border(if has_error { p.red } else { p.accent })
         .align_y(Align::Center)
         .autofocus()
         .on_edit(|s: &mut LessState| &mut s.draft_username)
@@ -74,26 +149,26 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             }
         })
         .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx));
-    if s.onboarding_error.is_some() {
+    if has_error {
         input = input.invalid(true).described_by("onboarding-error");
     }
 
     let mut fields = col()
         .w_full()
-        .gap(6.0)
-        .child(text("Username").font(text_style::SMALL_SEMIBOLD).color(p.text))
+        .gap(7.0)
+        .child(text("Username").font(text_style::SMALL_MED).color(p.text))
         .child(input)
         .child(
             text("3–16 ký tự, chỉ gồm chữ cái, chữ số và dấu gạch dưới.")
                 .font(text_style::CAPTION)
-                .color(p.text_faint),
+                .color(p.faint),
         );
     if let Some(error) = &s.onboarding_error {
         fields = fields.child(
             text(error.clone())
                 .key("onboarding-error")
-                .font(text_style::SMALL_SEMIBOLD)
-                .color(p.rose_soft),
+                .font(text_style::SMALL_MED)
+                .color(p.red_soft),
         );
     }
 
@@ -108,107 +183,63 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .gap(8.0)
         .radius(10.0)
         .fill(p.accent)
-        .hover(p.accent_hover)
-        .press(p.accent_hover)
+        .hover(p.accent_bright)
+        .press(p.accent_bright)
         .motion(rune::tok::motion::SNAPPY)
-        .shadow(8.0, 20.0, p.accent.alpha(0.22))
         .on_press(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx))
-        .child(icon(Icon::Play, 15.0, p.surface_950))
         .child(
             text("Tạo hồ sơ & bắt đầu")
-                .font(text_style::mono(13.0, 700.0))
-                .color(p.surface_950)
+                .font(TextStyle::new(13.5, 700.0))
+                .color(p.accent_ink)
                 .a11y_hidden(),
-        );
+        )
+        .child(icon(Icon::ArrowRight, 15.0, p.accent_ink));
 
-    let card = col()
+    let form = col()
         .key("onboarding-card")
-        .w(560.0)
-        .padding(28.0)
-        .gap(18.0)
-        .radius(16.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border)
-        .shadow(16.0, 48.0, rune::Color::BLACK.alpha(0.45))
+        .w_full()
+        .max_w(396.0)
+        .gap(22.0)
         .child(
-            row()
-                .w_full()
-                .center_y()
-                .justify_between()
+            col()
+                .gap(6.0)
                 .child(
-                    row()
-                        .center_y()
-                        .gap(8.0)
-                        .child(
-                            el()
-                                .px(8.0)
-                                .py(2.0)
-                                .radius(9999.0)
-                                .fill(p.accent.alpha(0.15))
-                                .border(1.0, p.accent.alpha(0.3))
-                                .child(
-                                    text("HỒ SƠ ĐẦU TIÊN")
-                                        .font(text_style::mono(10.0, 600.0))
-                                        .color(p.accent_hover),
-                                ),
-                        )
-                        .child(
-                            text("Bạn có thể thêm tài khoản Microsoft sau.")
-                                .font(text_style::CAPTION)
-                                .color(p.text_faint),
-                        ),
+                    text("Tạo hồ sơ")
+                        .font(TextStyle::new(26.0, 600.0).tracking(-0.6))
+                        .color(p.text_strong),
+                )
+                .child(
+                    text("Nhập username của bạn để bắt đầu.")
+                        .font(text_style::SMALL)
+                        .color(p.muted),
                 ),
         )
         .child(preview)
         .child(fields)
-        .child(submit);
-
-    let brand = row()
-        .center_y()
-        .gap(10.0)
-        .child(logo_mark(p, 28.0))
-        .child(text("LESS LAUNCHER").font(text_style::BRAND).color(p.text_strong))
-        .child(version_badge(p));
-
-    let header = col()
-        .items_center()
-        .gap(8.0)
-        .child(brand)
-        .child(text("Chào mừng đến Less Launcher").font(text_style::HERO).color(p.text_strong).align(Align::Center))
+        .child(submit)
+        .child(el().w_full().h(1.0).fill(p.line_soft).a11y_hidden())
         .child(
-            text("Tạo hồ sơ người chơi để bắt đầu chơi Minecraft.")
-                .font(text_style::BODY)
-                .color(p.text_muted)
-                .align(Align::Center),
+            text("Bạn có thể thêm tài khoản Microsoft trong mục Tài khoản sau khi vào ứng dụng.")
+                .w_full()
+                .wrap()
+                .font(text_style::CAPTION.lh(18.0))
+                .color(p.faint),
         );
 
-    el()
+    let right = col()
+        .w(510.0)
+        .h_full()
+        .fill(p.panel)
+        .border_sides([0.0, 0.0, 0.0, 1.0], p.line_soft)
+        .center()
+        .padding(48.0)
+        .child(form);
+
+    row()
         .key("onboarding")
         .w_full()
         .h_full()
-        .center()
-        .fill(p.surface_900)
-        .clip_rounded(0.0)
-        .child(
-            row()
-                .absolute(0.0, 0.0)
-                .w_full()
-                .h_full()
-                .inert()
-                .a11y_hidden()
-                .child(el().size(420.0, 420.0).radius(210.0).fill(p.accent.alpha(0.08)).absolute(-120.0, -140.0))
-                .child(el().size(360.0, 360.0).radius(180.0).fill(p.cyan.alpha(0.07)).absolute(1040.0, 560.0)),
-        )
-        .child(
-            col()
-                .items_center()
-                .gap(26.0)
-                .child(header)
-                .child(card)
-                .child(
-                    text("Thông tin hồ sơ được lưu trên thiết bị của bạn.")
-                        .font(text_style::CAPTION)
-                        .color(p.text_faint),
-                ),
-        )
+        .fill(p.bg)
+        .child(left)
+        .child(right)
 }

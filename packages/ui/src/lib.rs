@@ -1,13 +1,11 @@
 //! Design tokens and reusable Rune widgets for Less Launcher.
 //!
-//! Colours mirror the original Tailwind skeleton: `surface.*` greys, emerald accent,
-//! cyan secondary, plus the amber/rose/purple status hues.
+//! Visual direction: quiet graphite surfaces, a single restrained meadow-green accent,
+//! hairline separators instead of boxed-in rows, and typography doing most of the hierarchy.
 
-use less_core::LogLevel;
+use less_core::{Loader, LogLevel};
 use rune::tok::{TextStyle, type_};
-use rune::{
-    Color, El, LineCap, Shape, Tx, canvas, col, el, row, text,
-};
+use rune::{Color, El, LineCap, Shape, Tx, canvas, col, el, row, text};
 
 fn c(hex: &str) -> Color {
     rune::hex(hex).expect("valid palette hex")
@@ -15,79 +13,103 @@ fn c(hex: &str) -> Color {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
-    pub surface_950: Color,
-    pub surface_900: Color,
-    pub surface_850: Color,
-    pub surface_800: Color,
-    pub surface_700: Color,
-    pub surface_600: Color,
-    pub border: Color,
-    pub border_soft: Color,
+    pub bg: Color,
+    pub bg_deep: Color,
+    pub panel: Color,
+    pub card: Color,
+    pub card_hover: Color,
+    pub raised: Color,
+    pub raised_2: Color,
+    pub field: Color,
+    pub line: Color,
+    pub line_soft: Color,
+    pub line_strong: Color,
     pub text_strong: Color,
     pub text: Color,
-    pub text_muted: Color,
-    pub text_faint: Color,
-    pub text_dim: Color,
+    pub muted: Color,
+    pub faint: Color,
+    pub dim: Color,
     pub accent: Color,
-    pub accent_hover: Color,
+    pub accent_bright: Color,
+    pub accent_ink: Color,
     pub accent_soft: Color,
-    pub cyan: Color,
+    pub accent_line: Color,
     pub amber: Color,
-    pub rose: Color,
-    pub rose_soft: Color,
+    pub red: Color,
+    pub red_soft: Color,
+    pub cyan: Color,
     pub purple: Color,
 }
 
 impl Palette {
     pub fn dark() -> Self {
+        let accent = c("#56cf94");
         Palette {
-            surface_950: c("#0a0c10"),
-            surface_900: c("#0f1115"),
-            surface_850: c("#13161c"),
-            surface_800: c("#161920"),
-            surface_700: c("#1f242e"),
-            surface_600: c("#2a313e"),
-            border: c("#2a313e"),
-            border_soft: c("#1f242e"),
-            text_strong: c("#ffffff"),
-            text: c("#e2e8f0"),
-            text_muted: c("#94a3b8"),
-            text_faint: c("#64748b"),
-            text_dim: c("#475569"),
-            accent: c("#10b981"),
-            accent_hover: c("#34d399"),
-            accent_soft: c("#10b981").alpha(0.15),
-            cyan: c("#06b6d4"),
-            amber: c("#fbbf24"),
-            rose: c("#f43f5e"),
-            rose_soft: c("#fb7185"),
-            purple: c("#c084fc"),
+            bg: c("#0b0d10"),
+            bg_deep: c("#08090b"),
+            panel: c("#0e1116"),
+            card: c("#13171d"),
+            card_hover: c("#171c23"),
+            raised: c("#1a2028"),
+            raised_2: c("#212832"),
+            field: c("#0a0d11"),
+            line: c("#232a34"),
+            line_soft: c("#1a2029"),
+            line_strong: c("#303a47"),
+            text_strong: c("#f2f4f7"),
+            text: c("#d5dbe3"),
+            muted: c("#8f9aa9"),
+            faint: c("#647081"),
+            dim: c("#414b59"),
+            accent,
+            accent_bright: c("#78e2ad"),
+            accent_ink: c("#06140d"),
+            accent_soft: accent.alpha(0.12),
+            accent_line: accent.alpha(0.32),
+            amber: c("#e3b566"),
+            red: c("#e2666d"),
+            red_soft: c("#f08a90"),
+            cyan: c("#6fb9c8"),
+            purple: c("#b79ae0"),
         }
     }
 
     pub fn log_color(&self, level: LogLevel) -> Color {
         match level {
-            LogLevel::Info => self.accent_hover,
+            LogLevel::Info => self.accent,
             LogLevel::Warn => self.amber,
-            LogLevel::Error => self.rose_soft,
+            LogLevel::Error => self.red_soft,
+        }
+    }
+
+    /// Muted hue associated with a mod loader, used for tiles and card art strips.
+    pub fn loader_color(&self, loader: Loader) -> Color {
+        match loader {
+            Loader::Vanilla => self.accent,
+            Loader::Fabric => c("#d9b777"),
+            Loader::Forge => c("#86a9d8"),
+            Loader::NeoForge => c("#d89280"),
         }
     }
 }
 
-/// Tailwind-like text styles used across the skeleton.
+/// Tailwind-like text styles used across the app.
 pub mod text_style {
     use super::{TextStyle, type_};
 
-    pub const TINY: TextStyle = TextStyle::new(10.0, 500.0);
-    pub const TINY_BOLD: TextStyle = TextStyle::new(10.0, 600.0);
-    pub const CAPTION: TextStyle = TextStyle::new(11.0, 500.0);
-    pub const SMALL: TextStyle = TextStyle::new(12.0, 500.0);
-    pub const SMALL_SEMIBOLD: TextStyle = TextStyle::new(12.0, 600.0);
+    pub const TINY: TextStyle = TextStyle::new(10.5, 500.0);
+    pub const CAPTION: TextStyle = TextStyle::new(11.5, 500.0);
+    pub const SMALL: TextStyle = TextStyle::new(12.5, 400.0);
+    pub const SMALL_MED: TextStyle = TextStyle::new(12.5, 500.0);
+    pub const SMALL_SEMIBOLD: TextStyle = TextStyle::new(12.5, 600.0);
     pub const BODY: TextStyle = type_::BODY;
-    pub const BODY_SEMIBOLD: TextStyle = TextStyle::new(13.0, 600.0);
-    pub const HEADING: TextStyle = TextStyle::new(20.0, 700.0);
-    pub const HERO: TextStyle = TextStyle::new(30.0, 700.0);
-    pub const BRAND: TextStyle = TextStyle::new(12.0, 600.0);
+    pub const BODY_MED: TextStyle = TextStyle::new(13.5, 500.0);
+    pub const BODY_SEMIBOLD: TextStyle = TextStyle::new(14.0, 600.0);
+    pub const TITLE: TextStyle = TextStyle::new(16.0, 600.0).tracking(-0.2);
+    pub const HEADING: TextStyle = TextStyle::new(22.0, 700.0).tracking(-0.4);
+    pub const HERO: TextStyle = TextStyle::new(34.0, 700.0).tracking(-0.8);
+    pub const DISPLAY: TextStyle = TextStyle::new(44.0, 700.0).tracking(-1.3).lh(50.0);
+    pub const BRAND: TextStyle = TextStyle::new(13.5, 600.0).tracking(-0.1);
 
     pub const fn mono(size: f32, weight: f32) -> TextStyle {
         TextStyle::new(size, weight).mono()
@@ -123,6 +145,8 @@ pub enum Icon {
     Cpu,
     User,
     Alert,
+    ArrowRight,
+    Sparkle,
 }
 
 impl Icon {
@@ -137,8 +161,8 @@ impl Icon {
             Icon::Settings => "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
             Icon::FolderOpen => "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
             Icon::Sliders => "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4",
-            Icon::Play => "m6 3 14 9-14 9z",
-            Icon::Square => "M5 5h14v14H5z",
+            Icon::Play => "M7 4.5 19 12 7 19.5z",
+            Icon::Square => "M6 6h12v12H6z",
             Icon::Minus => "M5 12h14",
             Icon::X => "M18 6 6 18 M6 6l12 12",
             Icon::Zap => "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
@@ -155,6 +179,8 @@ impl Icon {
             Icon::Cpu => "M4 4h16v16H4z M9 9h6v6H9z M9 1v3 M15 1v3 M9 20v3 M15 20v3 M20 9h3 M20 14h3 M1 9h3 M1 14h3",
             Icon::User => "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
             Icon::Alert => "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01",
+            Icon::ArrowRight => "M5 12h14 M13 6l6 6-6 6",
+            Icon::Sparkle => "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
         }
     }
 
@@ -169,25 +195,22 @@ pub fn icon(kind: Icon, size: f32, color: Color) -> El {
     shape = if kind.filled() {
         shape.fill_svg(kind.path(), color)
     } else {
-        shape.stroke_svg(kind.path(), 2.0, LineCap::Round, color)
+        shape.stroke_svg(kind.path(), 1.8, LineCap::Round, color)
     };
     canvas(shape.view_box(24.0, 24.0)).size(size, size).shrink().a11y_hidden()
 }
 
-/// Base card: surface-800, rounded 12, hairline border.
-pub fn card(p: &Palette) -> El {
-    col()
-        .radius(12.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border_soft)
+/// Large decorative watermark of the app mark.
+pub fn watermark(kind: Icon, size: f32, color: Color) -> El {
+    let shape = Shape::new()
+        .stroke_svg(kind.path(), 0.7, LineCap::Round, color)
+        .view_box(24.0, 24.0);
+    canvas(shape).size(size, size).shrink().a11y_hidden().inert()
 }
 
-/// Subtle nested panel: surface-850.
-pub fn inner_card(p: &Palette) -> El {
-    col()
-        .radius(8.0)
-        .fill(p.surface_850)
-        .border(1.0, p.border_soft)
+/// Base card: elevated graphite, rounded 14, hairline border.
+pub fn card(p: &Palette) -> El {
+    col().radius(14.0).fill(p.card).border(1.0, p.line_soft)
 }
 
 /// Rounded badge/chip.
@@ -201,7 +224,7 @@ pub fn badge(p: &Palette, label: impl Into<String>, fg: Color, bg: Color, border
         .fill(bg)
         .border(1.0, border)
         .items_center()
-        .child(text(label).font(text_style::mono(11.0, 500.0)).color(fg).a11y_hidden())
+        .child(text(label).font(text_style::CAPTION).color(fg).a11y_hidden())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -218,7 +241,7 @@ pub enum ButtonSize {
     Regular,
 }
 
-/// Standard app button with hover/press feedback.
+/// Standard app button with quiet hover/press feedback.
 pub fn button<S: 'static>(
     p: &Palette,
     key: impl Into<String>,
@@ -252,15 +275,15 @@ fn build_button<S: 'static>(
     size: ButtonSize,
     on_press: impl Fn(&mut S, &mut Tx) + 'static,
 ) -> El {
-    let (fill, hover, fg, border) = match kind {
-        ButtonKind::Primary => (p.accent, p.accent_hover, p.surface_950, p.accent),
-        ButtonKind::Secondary => (p.surface_700, p.surface_600, p.text, p.border),
-        ButtonKind::Ghost => (Color::TRANSPARENT, p.surface_700, p.text_muted, Color::TRANSPARENT),
-        ButtonKind::Danger => (p.rose, p.rose_soft, p.surface_950, p.rose),
+    let (fill, hover, press, fg, border) = match kind {
+        ButtonKind::Primary => (p.accent, p.accent_bright, p.accent, p.accent_ink, Color::TRANSPARENT),
+        ButtonKind::Secondary => (p.raised, p.raised_2, p.line, p.text, p.line),
+        ButtonKind::Ghost => (Color::TRANSPARENT, p.raised, p.raised_2, p.muted, Color::TRANSPARENT),
+        ButtonKind::Danger => (p.red, p.red_soft, p.red, p.text_strong, Color::TRANSPARENT),
     };
     let (h, px, style) = match size {
-        ButtonSize::Small => (30.0, 12.0, text_style::SMALL_SEMIBOLD),
-        ButtonSize::Regular => (34.0, 14.0, text_style::SMALL_SEMIBOLD),
+        ButtonSize::Small => (30.0, 11.0, text_style::SMALL_SEMIBOLD),
+        ButtonSize::Regular => (36.0, 14.0, text_style::SMALL_SEMIBOLD),
     };
     let mut b = el()
         .key(key)
@@ -270,12 +293,12 @@ fn build_button<S: 'static>(
         .h(h)
         .px(px)
         .center_y()
-        .gap(6.0)
-        .radius(8.0)
+        .gap(7.0)
+        .radius(9.0)
         .fill(fill)
         .border(1.0, border)
         .hover(hover)
-        .press(p.surface_600)
+        .press(press)
         .motion(rune::tok::motion::SNAPPY)
         .on_press(on_press);
     if let Some(glyph) = glyph {
@@ -284,62 +307,21 @@ fn build_button<S: 'static>(
     b.child(text(label).font(style).color(fg).a11y_hidden())
 }
 
-/// Icon-only square button used in the title bar and console toolbar.
-pub fn icon_button<S: 'static>(
-    p: &Palette,
-    key: impl Into<String>,
-    label: &'static str,
-    glyph: Icon,
-    on_press: impl Fn(&mut S, &mut Tx) + 'static,
-) -> El {
-    let key = key.into();
-    el()
-        .key(key)
-        .role("button")
-        .label(label)
-        .focusable(true)
-        .size(30.0, 28.0)
-        .center()
-        .radius(6.0)
-        .fill(Color::TRANSPARENT)
-        .hover(p.surface_700)
-        .press(p.surface_600)
-        .on_press(on_press)
-        .child(icon(glyph, 14.0, p.text_muted).a11y_hidden())
-}
-
-/// Thin progress track with an emerald-to-cyan fill.
+/// Thin progress track with a restrained accent fill.
 pub fn progress_bar(p: &Palette, percent: u8, height: f32) -> El {
     let frac = percent.min(100) as f32 / 100.0;
-    let fill = if frac > 0.0 {
-        el().h_full().w_full().radius(height).fill(p.accent)
-    } else {
-        el().h_full().w(0.0)
-    };
-    // Track as a row so the fill gets a share of the width via grow ratios.
-    let mut track = row().w_full().h(height).fill(p.surface_700);
+    let mut track = row().w_full().h(height).fill(p.line_soft);
     if frac <= 0.0 {
         track = track.child(el().w(0.0));
     } else {
         track = track
-            .gap(0.0)
-            .child(el().h_full().grow(frac).radius(height).fill(p.accent))
+            .child(el().h_full().grow(frac).fill(p.accent))
             .child(el().h_full().grow((1.0 - frac).max(0.0001)).fill(Color::TRANSPARENT));
     }
-    let _ = fill;
     track
 }
 
 /// A small coloured status dot.
 pub fn dot(color: Color, size: f32) -> El {
-    el().size(size, size).radius(size).fill(color).shrink()
-}
-
-/// Table-styled section header row.
-pub fn section_title(p: &Palette, glyph: Icon, title: &str, glyph_color: Color) -> El {
-    row()
-        .center_y()
-        .gap(8.0)
-        .child(icon(glyph, 16.0, glyph_color))
-        .child(text(title).font(text_style::BODY_SEMIBOLD).color(p.text))
+    el().size(size, size).radius(size).fill(color).shrink().a11y_hidden()
 }

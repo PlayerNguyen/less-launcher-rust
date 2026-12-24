@@ -15,6 +15,7 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
 pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("default", |s| apply_scene(s, Scene::Default)),
     ("onboarding", |s| apply_scene(s, Scene::Onboarding)),
+    ("home", |s| apply_scene(s, Scene::Home)),
     ("onboarding-error", |s| apply_scene(s, Scene::OnboardingError)),
     ("instances", |s| apply_scene(s, Scene::Instances)),
     ("discover", |s| apply_scene(s, Scene::Discover)),

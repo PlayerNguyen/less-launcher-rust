@@ -14,8 +14,8 @@ use less_ui::text_style;
 use less_ui::{Icon, Palette, icon, progress_bar};
 use rune::{Align, Color, Cx, El, ScrollSpec, TextStyle, Tx, col, el, row, text, text_input};
 
-use crate::state::{LessState, ToastKind};
-use crate::widgets::{caption_mono, logo_mark, nav_item, status_badge, titlebar_icon_button, version_badge};
+use crate::state::LessState;
+use crate::widgets::{logo_mark, nav_item, status_ready, titlebar_icon_button};
 
 pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
     let p = Palette::dark();
@@ -34,9 +34,9 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
         .key("app-window")
         .w_full()
         .h_full()
-        .fill(p.surface_900)
+        .fill(p.bg)
         .child(titlebar(&p))
-        .child(el().w_full().h(1.0).fill(p.border_soft))
+        .child(el().w_full().h(1.0).fill(p.line_soft))
         .child(
             row()
                 .w_full()
@@ -47,18 +47,20 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
                     col()
                         .grow(1.0)
                         .min_h(0.0)
-                        .fill(p.surface_900)
+                        .fill(p.bg)
                         .child(
                             col()
                                 .key("content-scroll")
                                 .grow(1.0)
                                 .min_h(0.0)
                                 .scroll(ScrollSpec::default())
-                                .padding(24.0)
-                                .gap(18.0)
+                                .px(28.0)
+                                .pt(26.0)
+                                .pb(30.0)
+                                .gap(20.0)
                                 .child(content),
                         )
-                        .child(el().w_full().h(1.0).fill(p.border_soft))
+                        .child(el().w_full().h(1.0).fill(p.line_soft))
                         .child(launch_bar(s, &p)),
                 ),
         );
@@ -85,34 +87,48 @@ fn titlebar(p: &Palette) -> El {
     row()
         .key("titlebar")
         .w_full()
-        .h(40.0)
-        .px(12.0)
+        .h(42.0)
+        .px(14.0)
         .center_y()
         .justify_between()
-        .fill(p.surface_850)
+        .fill(p.panel)
         .window_drag()
         .child(
             row()
                 .center_y()
-                .gap(10.0)
-                .child(logo_mark(p, 20.0))
-                .child(text("LESS LAUNCHER").font(text_style::BRAND).color(p.text_strong))
-                .child(version_badge(p))
-                .child(status_badge(p)),
+                .gap(9.0)
+                .child(logo_mark(p, 21.0))
+                .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
+                .child(
+                    el()
+                        .w(1.0)
+                        .h(12.0)
+                        .ml(3.0)
+                        .mr(3.0)
+                        .fill(p.line)
+                        .a11y_hidden(),
+                )
+                .child(
+                    text("v0.4.2-alpha")
+                        .font(text_style::mono(10.5, 500.0))
+                        .color(p.faint),
+                )
+                .child(row().w(8.0).h(1.0))
+                .child(status_ready(p)),
         )
         .child(
             row()
                 .center_y()
-                .gap(4.0)
+                .gap(2.0)
                 .child(titlebar_icon_button(p, "win-min", "Thu nhỏ", Icon::Minus, false, |s: &mut LessState, tx: &mut Tx| {
-                    s.toast("Đã thu nhỏ cửa sổ (mô phỏng)", ToastKind::Info);
+                    s.toast("Đã thu nhỏ cửa sổ (mô phỏng)", crate::state::ToastKind::Info);
                     s.arm_timers(tx);
                 }))
                 .child(titlebar_icon_button(p, "win-max", "Phóng to", Icon::Square, false, |_s: &mut LessState, tx: &mut Tx| {
                     tx.toggle_maximized();
                 }))
                 .child(titlebar_icon_button(p, "win-close", "Đóng", Icon::X, true, |s: &mut LessState, tx: &mut Tx| {
-                    s.toast("Đã chặn đóng cửa sổ trong chế độ Skeleton", ToastKind::Warning);
+                    s.toast("Đã chặn đóng cửa sổ trong chế độ Skeleton", crate::state::ToastKind::Warning);
                     s.arm_timers(tx);
                 })),
         )
@@ -134,22 +150,22 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
         .padding(8.0)
         .gap(10.0)
         .center_y()
-        .radius(8.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border_soft)
-        .hover(p.surface_700)
+        .radius(9.0)
+        .fill(Color::TRANSPARENT)
+        .hover(p.card_hover)
+        .press(p.raised)
         .on_press(|s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Accounts))
         .child(
             el()
-                .size(32.0, 32.0)
-                .radius(6.0)
+                .size(30.0, 30.0)
+                .radius(8.0)
                 .center()
-                .fill(p.accent.alpha(0.2))
-                .border(1.0, p.accent.alpha(0.3))
+                .fill(p.raised)
+                .border(1.0, p.line)
                 .child(
                     text(account.initials())
-                        .font(text_style::mono(11.0, 700.0))
-                        .color(p.accent_hover)
+                        .font(text_style::mono(10.5, 600.0))
+                        .color(p.accent_bright)
                         .a11y_hidden(),
                 ),
         )
@@ -158,24 +174,33 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
                 .grow(1.0)
                 .min_w(0.0)
                 .gap(1.0)
-                .child(text(account.username.clone()).font(text_style::SMALL_SEMIBOLD).color(p.text_strong).truncate().a11y_hidden())
-                .child(text(account.kind.label()).font(text_style::mono(10.0, 500.0)).color(p.accent_hover).truncate().a11y_hidden()),
-        );
+                .child(text(account.username.clone()).font(text_style::SMALL_MED).color(p.text).truncate().a11y_hidden())
+                .child(text(account.kind.label()).font(text_style::CAPTION).color(p.faint).truncate().a11y_hidden()),
+        )
+        .child(icon(Icon::ChevronRight, 14.0, p.dim));
 
     col()
         .key("sidebar")
-        .w(224.0)
+        .w(226.0)
         .h_full()
-        .fill(p.surface_850)
-        .border_sides([0.0, 0.0, 0.0, 1.0], p.border_soft)
+        .fill(p.panel)
+        .border_sides([0.0, 0.0, 0.0, 1.0], p.line_soft)
         .justify_between()
         .child(
             col()
                 .padding(12.0)
-                .gap(4.0)
+                .gap(2.0)
+                .child(
+                    text("Không gian")
+                        .font(text_style::CAPTION)
+                        .color(p.faint)
+                        .px(10.0)
+                        .pt(4.0)
+                        .pb(8.0),
+                )
                 .child(nav("home", "Chơi", Icon::Home, Nav::Home, None))
                 .child(nav("instances", "Phiên bản", Icon::Layers, Nav::Instances, None))
-                .child(nav("discover", "Khám phá Modpack", Icon::Compass, Nav::Discover, None))
+                .child(nav("discover", "Khám phá", Icon::Compass, Nav::Discover, None))
                 .child(nav("accounts", "Tài khoản", Icon::Users, Nav::Accounts, None))
                 .child(nav("console", "Nhật ký", Icon::Terminal, Nav::Console, Some(s.logs.len())))
                 .child(nav("settings", "Cài đặt", Icon::Settings, Nav::Settings, None)),
@@ -183,7 +208,7 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
         .child(
             col()
                 .padding(12.0)
-                .border_sides([1.0, 0.0, 0.0, 0.0], p.border_soft)
+                .border_sides([1.0, 0.0, 0.0, 0.0], p.line_soft)
                 .child(account_card),
         )
 }
@@ -198,68 +223,66 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
         .label("Chọn phiên bản")
         .focusable(true)
         .padding(6.0)
-        .gap(8.0)
+        .gap(10.0)
         .center_y()
-        .radius(8.0)
-        .hover(p.surface_700)
+        .radius(10.0)
+        .hover(p.raised)
+        .press(p.raised_2)
         .on_press(|s: &mut LessState, tx: &mut Tx| s.toggle_instance_menu(tx))
         .child(
-            row()
-                .center_y()
-                .gap(6.0)
-                .child(text(inst.name.clone()).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
-                .child(icon(Icon::ChevronDown, 14.0, p.text_faint)),
-        );
-
-    let left = row()
-        .center_y()
-        .gap(12.0)
-        .min_w(0.0)
-        .child(
             el()
-                .size(40.0, 40.0)
-                .radius(8.0)
+                .size(36.0, 36.0)
+                .radius(9.0)
                 .center()
-                .fill(p.surface_700)
-                .border(1.0, p.surface_600)
+                .fill(p.raised)
+                .border(1.0, p.line_soft)
                 .shrink()
-                .child(icon(Icon::Package, 20.0, p.accent_hover)),
+                .child(icon(Icon::Package, 17.0, p.accent)),
         )
         .child(
             col()
-                .gap(2.0)
+                .gap(1.0)
                 .min_w(0.0)
-                .child(caption_mono("PHIÊN BẢN ĐANG CHỌN", p.text_muted))
-                .child(trigger),
+                .child(text("Phiên bản").font(text_style::CAPTION).color(p.faint))
+                .child(
+                    row()
+                        .center_y()
+                        .gap(5.0)
+                        .child(text(inst.name.clone()).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
+                        .child(icon(Icon::ChevronDown, 14.0, p.faint)),
+                ),
         );
+
+    let left = row().center_y().min_w(0.0).child(trigger);
 
     let running = phase.is_running();
     let busy = phase.is_busy();
-    let (bg, hover, fg, glyph) = if running {
-        (p.rose, p.rose_soft, p.surface_950, Icon::Square)
+    let (bg, hover, fg, glyph, shadow) = if running {
+        (p.red, p.red_soft, p.bg_deep, Icon::Square, p.red.alpha(0.16))
     } else if busy {
-        (p.accent.alpha(0.7), p.accent.alpha(0.7), p.surface_950, Icon::Play)
+        (p.accent.alpha(0.22), p.accent.alpha(0.22), p.accent_bright, Icon::Play, Color::TRANSPARENT)
     } else {
-        (p.accent, p.accent_hover, p.surface_950, Icon::Play)
+        (p.accent, p.accent_bright, p.accent_ink, Icon::Play, p.accent.alpha(0.18))
     };
     let play = row()
         .key("play-btn")
         .role("button")
         .label(phase.button_label())
         .focusable(true)
-        .h(46.0)
-        .px(28.0)
+        .h(44.0)
+        .px(22.0)
         .gap(8.0)
         .center_y()
         .radius(10.0)
         .fill(bg)
+        .border(1.0, if busy { p.accent_line } else { Color::TRANSPARENT })
         .hover(hover)
-        .press(p.accent_hover)
-        .shadow(8.0, 20.0, if running { p.rose.alpha(0.25) } else { p.accent.alpha(0.25) })
+        .press(hover)
+        .shadow(3.0, 8.0, shadow)
         .motion(rune::tok::motion::SNAPPY)
         .on_press(|s: &mut LessState, tx: &mut Tx| s.handle_launch(tx))
-        .child(icon(glyph, 15.0, fg))
-        .child(text(phase.button_label()).font(text_style::mono(13.0, 700.0)).color(fg).a11y_hidden());
+        .child(icon(glyph, 14.0, fg))
+        .child(text(phase.button_label()).font(TextStyle::new(13.5, 700.0)).color(fg).a11y_hidden());
 
     let right = row()
         .center_y()
@@ -268,11 +291,11 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
             col()
                 .items_end()
                 .gap(2.0)
-                .child(text(phase.status_label()).font(text_style::mono(12.0, 500.0)).color(p.text))
+                .child(text(phase.status_label()).font(text_style::SMALL_MED).color(p.text))
                 .child(
-                    text(format!("RAM: {} • JDK 21", inst.ram_label()))
-                        .font(text_style::mono(10.0, 500.0))
-                        .color(p.text_faint),
+                    text(format!("{} RAM  ·  JDK 21", inst.ram_label()))
+                        .font(text_style::CAPTION)
+                        .color(p.faint),
                 ),
         )
         .child(play);
@@ -280,13 +303,13 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
     col()
         .key("launch-bar")
         .w_full()
-        .fill(p.surface_850)
+        .fill(p.panel)
         .child(progress_bar(p, s.launch.progress(), 2.0))
         .child(
             row()
                 .w_full()
                 .h(76.0)
-                .px(24.0)
+                .px(22.0)
                 .center_y()
                 .justify_between()
                 .gap(16.0)
@@ -308,21 +331,21 @@ pub fn text_field<S: 'static>(
     text_input(edit, style)
         .key(key)
         .label(label)
-        .placeholder(placeholder, p.text_faint)
+        .placeholder(placeholder, p.faint)
         .color(p.text)
         .grow(1.0)
         .shrink()
-        .h(36.0)
-        .px(10.0)
-        .radius(8.0)
-        .fill(p.surface_900)
-        .border(1.0, p.border)
+        .h(38.0)
+        .px(11.0)
+        .radius(9.0)
+        .fill(p.field)
+        .border(1.0, p.line)
         .focus_border(p.accent)
         .align_y(Align::Center)
         .on_edit(lens)
 }
 
-/// Search input with a leading icon and outer frame.
+/// Search input with a leading icon and quiet field styling.
 pub fn search_field<S: 'static>(
     p: &Palette,
     edit: &rune::TextEdit,
@@ -338,15 +361,15 @@ pub fn search_field<S: 'static>(
         .px(10.0)
         .gap(8.0)
         .center_y()
-        .radius(8.0)
-        .fill(p.surface_800)
-        .border(1.0, p.surface_700)
-        .child(icon(Icon::Search, 14.0, p.text_faint))
+        .radius(9.0)
+        .fill(p.field)
+        .border(1.0, p.line)
+        .child(icon(Icon::Search, 14.0, p.faint))
         .child(
-            text_input(edit, TextStyle::new(12.0, 400.0))
+            text_input(edit, TextStyle::new(12.5, 400.0))
                 .key(key)
                 .label(label)
-                .placeholder(placeholder, p.text_faint)
+                .placeholder(placeholder, p.faint)
                 .color(p.text)
                 .grow(1.0)
                 .shrink()
@@ -379,4 +402,3 @@ pub fn grid_rows<T>(items: &[T], columns: usize, gap: f32, mut cell: impl FnMut(
 pub fn palette() -> Palette {
     Palette::dark()
 }
-

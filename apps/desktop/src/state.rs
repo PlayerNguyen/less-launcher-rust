@@ -35,6 +35,7 @@ pub enum Dialog {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scene {
     Default,
+    Home,
     Onboarding,
     OnboardingError,
     Instances,
@@ -507,6 +508,10 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
         Scene::OnboardingError => {
             s.draft_username.replace_text("ab");
             s.onboarding_error = Some(less_core::UsernameError::Length.message().to_string());
+        }
+        Scene::Home => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Home;
         }
         Scene::Instances => {
             s.ensure_demo_profile();

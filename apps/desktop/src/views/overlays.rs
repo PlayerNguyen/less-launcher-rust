@@ -24,30 +24,31 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
         .key("instance-menu")
         .role("menu")
         .label("Chọn phiên bản")
-        .w(330.0)
+        .w(340.0)
         .padding(6.0)
-        .gap(2.0)
-        .radius(12.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border)
-        .shadow(12.0, 32.0, Color::BLACK.alpha(0.55))
+        .gap(1.0)
+        .radius(14.0)
+        .fill(p.card)
+        .border(1.0, p.line)
+        .shadow(14.0, 36.0, Color::BLACK.alpha(0.5))
         .anchored("instance-trigger", Side::Top, Align::Start, 8.0)
         .on_escape(|s: &mut LessState, tx: &mut Tx| {
             s.instance_menu_open = false;
             s.arm_timers(tx);
         })
         .child(
-            text("CHỌN PHIÊN BẢN")
-                .font(text_style::mono(10.0, 600.0))
-                .color(p.text_faint)
+            text("Chọn phiên bản")
+                .font(text_style::CAPTION)
+                .color(p.faint)
                 .px(10.0)
-                .pt(6.0)
-                .pb(4.0),
+                .pt(8.0)
+                .pb(5.0),
         );
 
     for inst in &s.instances {
         let selected = inst.id == s.selected_instance;
         let id = inst.id.clone();
+        let hue = p.loader_color(inst.loader);
         menu = menu.child(
             row()
                 .key(format!("menu-instance-{}", inst.id))
@@ -55,33 +56,54 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
                 .label(format!("Chọn {}", inst.name))
                 .focusable(true)
                 .w_full()
-                .padding(10.0)
+                .padding(9.0)
                 .center_y()
                 .justify_between()
-                .gap(8.0)
-                .radius(8.0)
-                .fill(if selected { p.accent.alpha(0.12) } else { Color::TRANSPARENT })
-                .hover(p.surface_700)
+                .gap(10.0)
+                .radius(9.0)
+                .fill(if selected { p.raised } else { Color::TRANSPARENT })
+                .hover(p.card_hover)
                 .on_press(move |s: &mut LessState, tx: &mut Tx| s.select_instance(&id, tx))
                 .child(
-                    col()
+                    row()
+                        .center_y()
+                        .gap(10.0)
                         .grow(1.0)
                         .min_w(0.0)
-                        .gap(2.0)
                         .child(
-                            text(inst.name.clone())
-                                .font(text_style::SMALL_SEMIBOLD)
-                                .color(p.text)
-                                .truncate(),
+                            el()
+                                .size(30.0, 30.0)
+                                .radius(8.0)
+                                .center()
+                                .fill(hue.alpha(0.13))
+                                .shrink()
+                                .child(icon(Icon::Box, 14.0, hue)),
                         )
                         .child(
-                            text(format!("{} • MC {} • {} GB", inst.loader.label(), inst.version, inst.ram_gb))
-                                .font(text_style::mono(10.0, 500.0))
-                                .color(p.text_faint)
-                                .truncate(),
+                            col()
+                                .grow(1.0)
+                                .min_w(0.0)
+                                .gap(1.0)
+                                .child(
+                                    text(inst.name.clone())
+                                        .font(text_style::SMALL_SEMIBOLD)
+                                        .color(if selected { p.text_strong } else { p.text })
+                                        .truncate(),
+                                )
+                                .child(
+                                    text(format!(
+                                        "{}  ·  MC {}  ·  {} GB",
+                                        inst.loader.label(),
+                                        inst.version,
+                                        inst.ram_gb
+                                    ))
+                                    .font(text_style::CAPTION)
+                                    .color(p.faint)
+                                    .truncate(),
+                                ),
                         ),
                 )
-                .children(selected.then(|| icon(Icon::Check, 15.0, p.accent_hover))),
+                .children(selected.then(|| icon(Icon::Check, 15.0, p.accent))),
         );
     }
     vec![scrim, menu]
@@ -102,29 +124,35 @@ fn backdrop(dialog: El) -> El {
         .w_full()
         .h_full()
         .center()
-        .fill(Color::BLACK.alpha(0.45))
+        .fill(Color::BLACK.alpha(0.55))
         .child(dialog)
 }
 
-fn dialog_shell(p: &Palette, key: &'static str, title: &str) -> El {
+fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str) -> El {
     col()
         .key(key)
         .role("dialog")
         .label(title)
         .w(440.0)
         .padding(24.0)
-        .gap(14.0)
-        .radius(14.0)
-        .fill(p.surface_800)
-        .border(1.0, p.border)
-        .shadow(14.0, 40.0, Color::BLACK.alpha(0.6))
+        .gap(18.0)
+        .radius(16.0)
+        .fill(p.card)
+        .border(1.0, p.line)
+        .shadow(18.0, 48.0, Color::BLACK.alpha(0.55))
         .modal(true, |s: &mut LessState| s.close_dialog())
         .child(
             row()
                 .w_full()
-                .center_y()
+                .items_start()
                 .justify_between()
-                .child(text(title).font(TextStyle::new(18.0, 700.0)).color(p.text_strong))
+                .gap(12.0)
+                .child(
+                    col()
+                        .gap(4.0)
+                        .child(text(title).font(TextStyle::new(18.0, 600.0).tracking(-0.3)).color(p.text_strong))
+                        .child(text(subtitle).font(text_style::SMALL.lh(18.0)).color(p.muted)),
+                )
                 .child(
                     el()
                         .key("dialog-close")
@@ -133,20 +161,20 @@ fn dialog_shell(p: &Palette, key: &'static str, title: &str) -> El {
                         .focusable(true)
                         .size(28.0, 28.0)
                         .center()
-                        .radius(6.0)
-                        .hover(p.surface_700)
+                        .radius(7.0)
+                        .hover(p.raised)
                         .on_press(|s: &mut LessState, _tx: &mut Tx| s.close_dialog())
-                        .child(icon(Icon::X, 14.0, p.text_muted)),
+                        .child(icon(Icon::X, 15.0, p.muted)),
                 ),
         )
 }
 
 fn field_label(p: &Palette, label: &str) -> El {
-    text(label).font(text_style::SMALL_SEMIBOLD).color(p.text)
+    text(label).font(text_style::SMALL_MED).color(p.text)
 }
 
 fn caption_label(p: &Palette, label: &str) -> El {
-    text(label).font(text_style::mono(10.0, 600.0)).color(p.text_faint)
+    text(label).font(text_style::CAPTION).color(p.muted)
 }
 
 fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
@@ -156,7 +184,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
         "draft-name",
         "Tên phiên bản",
         "Ví dụ: Survival 1.21",
-        TextStyle::new(12.0, 400.0),
+        TextStyle::new(13.0, 400.0),
         |s: &mut LessState| &mut s.draft_name,
     )
     .w_full()
@@ -169,69 +197,74 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
         "draft-version",
         "Phiên bản Minecraft",
         "1.21.4",
-        TextStyle::new(12.0, 400.0),
+        TextStyle::new(13.0, 400.0),
         |s: &mut LessState| &mut s.draft_version,
     )
     .w_full()
     .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx));
 
-    let mut body = dialog_shell(p, "dialog-create-instance", "Tạo phiên bản mới")
-        .child(col().w_full().gap(6.0).child(field_label(p, "Tên phiên bản")).child(name_input))
-        .child(
-            col()
-                .w_full()
-                .gap(6.0)
-                .child(field_label(p, "Phiên bản Minecraft"))
-                .child(version_input),
-        )
-        .child(
-            row()
-                .w_full()
-                .gap(12.0)
-                .child(
-                    col()
-                        .gap(6.0)
-                        .child(caption_label(p, "MOD LOADER"))
-                        .child(action_button(
-                            p,
-                            "draft-loader",
-                            s.draft_loader.label(),
-                            None,
-                            ButtonKind::Secondary,
-                            ButtonSize::Regular,
-                            |s: &mut LessState, _tx: &mut Tx| s.cycle_draft_loader(),
-                        )),
-                )
-                .child(
-                    col()
-                        .gap(6.0)
-                        .child(caption_label(p, "RAM"))
-                        .child(
-                            row()
-                                .h(34.0)
-                                .px(12.0)
-                                .center_y()
-                                .radius(8.0)
-                                .fill(p.surface_900)
-                                .border(1.0, p.border)
-                                .child(
-                                    text(format!("{} GB (mặc định)", less_core::DEFAULT_RAM_GB))
-                                        .font(text_style::mono(12.0, 500.0))
-                                        .color(p.text_muted),
-                                ),
-                        ),
-                ),
-        )
-        .child(
-            text("Bạn có thể tinh chỉnh RAM và tham số JVM sau khi tạo trong Cài đặt.")
-                .w_full()
-                .wrap()
-                .font(text_style::CAPTION)
-                .color(p.text_faint),
-        );
+    let mut body = dialog_shell(
+        p,
+        "dialog-create-instance",
+        "Tạo phiên bản mới",
+        "Một cấu hình Minecraft độc lập với mod loader và dung lượng riêng.",
+    )
+    .child(col().w_full().gap(6.0).child(field_label(p, "Tên phiên bản")).child(name_input))
+    .child(
+        col()
+            .w_full()
+            .gap(6.0)
+            .child(field_label(p, "Phiên bản Minecraft"))
+            .child(version_input),
+    )
+    .child(
+        row()
+            .w_full()
+            .gap(12.0)
+            .child(
+                col()
+                    .gap(6.0)
+                    .child(caption_label(p, "Mod loader"))
+                    .child(action_button(
+                        p,
+                        "draft-loader",
+                        s.draft_loader.label(),
+                        None,
+                        ButtonKind::Secondary,
+                        ButtonSize::Regular,
+                        |s: &mut LessState, _tx: &mut Tx| s.cycle_draft_loader(),
+                    )),
+            )
+            .child(
+                col()
+                    .gap(6.0)
+                    .child(caption_label(p, "RAM mặc định"))
+                    .child(
+                        row()
+                            .h(36.0)
+                            .px(14.0)
+                            .center_y()
+                            .radius(9.0)
+                            .fill(p.field)
+                            .border(1.0, p.line)
+                            .child(
+                                text(format!("{} GB", less_core::DEFAULT_RAM_GB))
+                                    .font(text_style::SMALL_MED)
+                                    .color(p.muted),
+                            ),
+                    ),
+            ),
+    )
+    .child(
+        text("Bạn có thể tinh chỉnh RAM và tham số JVM sau khi tạo trong Cài đặt.")
+            .w_full()
+            .wrap()
+            .font(text_style::SMALL.lh(18.0))
+            .color(p.faint),
+    );
 
     if let Some(error) = &s.dialog_error {
-        body = body.child(text(error.clone()).font(text_style::SMALL_SEMIBOLD).color(p.rose_soft));
+        body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));
     }
 
     body = body.child(
@@ -244,7 +277,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
                 "dialog-cancel",
                 "Hủy",
                 None,
-                ButtonKind::Secondary,
+                ButtonKind::Ghost,
                 ButtonSize::Regular,
                 |s: &mut LessState, _tx: &mut Tx| s.close_dialog(),
             ))
@@ -268,7 +301,7 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
         "draft-username",
         "Tên tài khoản",
         "Ví dụ: Steve_VN",
-        TextStyle::new(12.0, 400.0),
+        TextStyle::new(13.0, 400.0),
         |s: &mut LessState| &mut s.draft_username,
     )
     .w_full()
@@ -276,43 +309,56 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
     .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx));
 
     let note = match s.draft_account_kind {
-        AccountKind::Offline => "Tài khoản Offline chỉ lưu cục bộ, phù hợp cho môi trường nội bộ.",
-        AccountKind::Microsoft => "Đăng nhập Microsoft (OAuth được mô phỏng trong bản MVP).",
+        AccountKind::Offline => "Hồ sơ Offline chỉ lưu trên thiết bị này.",
+        AccountKind::Microsoft => "Đăng nhập Microsoft sẽ mở luồng OAuth (mô phỏng trong MVP).",
+    };
+    let (kind_color, kind_text) = match s.draft_account_kind {
+        AccountKind::Microsoft => (p.accent_bright, "Microsoft"),
+        AccountKind::Offline => (p.amber, "Offline"),
     };
 
-    let mut body = dialog_shell(p, "dialog-add-account", "Thêm tài khoản")
-        .child(col().w_full().gap(6.0).child(field_label(p, "Tên tài khoản")).child(username_input))
-        .child(
-            col()
-                .w_full()
-                .gap(6.0)
-                .child(caption_label(p, "LOẠI TÀI KHOẢN"))
-                .child(
-                    row()
-                        .center_y()
-                        .gap(10.0)
-                        .child(action_button(
-                            p,
-                            "draft-account-kind",
-                            s.draft_account_kind.label(),
-                            None,
-                            ButtonKind::Secondary,
-                            ButtonSize::Regular,
-                            |s: &mut LessState, _tx: &mut Tx| s.cycle_draft_account_kind(),
-                        ))
-                        .child(
-                            row()
-                                .center_y()
-                                .gap(6.0)
-                                .child(dot(if s.draft_account_kind == AccountKind::Microsoft { p.accent } else { p.amber }, 6.0))
-                                .child(text("Nhấn để chuyển loại tài khoản").font(text_style::CAPTION).color(p.text_faint)),
-                        ),
-                )
-                .child(text(note).w_full().wrap().font(text_style::CAPTION).color(p.text_muted)),
-        );
+    let mut body = dialog_shell(
+        p,
+        "dialog-add-account",
+        "Thêm tài khoản",
+        "Tạo hồ sơ mới hoặc kết nối tài khoản Microsoft.",
+    )
+    .child(col().w_full().gap(6.0).child(field_label(p, "Tên tài khoản")).child(username_input))
+    .child(
+        col()
+            .w_full()
+            .gap(6.0)
+            .child(caption_label(p, "Loại tài khoản"))
+            .child(
+                row()
+                    .center_y()
+                    .gap(10.0)
+                    .child(action_button(
+                        p,
+                        "draft-account-kind",
+                        s.draft_account_kind.label(),
+                        None,
+                        ButtonKind::Secondary,
+                        ButtonSize::Regular,
+                        |s: &mut LessState, _tx: &mut Tx| s.cycle_draft_account_kind(),
+                    ))
+                    .child(
+                        row()
+                            .center_y()
+                            .gap(6.0)
+                            .child(dot(kind_color, 6.0))
+                            .child(
+                                text(format!("{kind_text} · nhấn để chuyển"))
+                                    .font(text_style::CAPTION)
+                                    .color(p.faint),
+                            ),
+                    ),
+            )
+            .child(text(note).w_full().wrap().font(text_style::SMALL.lh(18.0)).color(p.muted)),
+    );
 
     if let Some(error) = &s.dialog_error {
-        body = body.child(text(error.clone()).font(text_style::SMALL_SEMIBOLD).color(p.rose_soft));
+        body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));
     }
 
     body = body.child(
@@ -325,7 +371,7 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
                 "dialog-cancel",
                 "Hủy",
                 None,
-                ButtonKind::Secondary,
+                ButtonKind::Ghost,
                 ButtonSize::Regular,
                 |s: &mut LessState, _tx: &mut Tx| s.close_dialog(),
             ))
@@ -357,27 +403,25 @@ pub fn toasts(s: &LessState, p: &Palette) -> El {
         .inert()
         .a11y_hidden();
     for toast in &s.toasts {
-        let (border, color) = match toast.kind {
-            ToastKind::Info => (p.cyan.alpha(0.4), p.cyan),
-            ToastKind::Success => (p.accent.alpha(0.4), p.accent_hover),
-            ToastKind::Warning => (p.amber.alpha(0.4), p.amber),
+        let color = match toast.kind {
+            ToastKind::Info => p.cyan,
+            ToastKind::Success => p.accent,
+            ToastKind::Warning => p.amber,
         };
         layer = layer.child(
             row()
                 .key(format!("toast-{}", toast.id))
-                .px(16.0)
+                .px(14.0)
                 .py(10.0)
+                .center_y()
+                .gap(9.0)
                 .radius(10.0)
-                .fill(p.surface_850)
-                .border(1.0, border)
+                .fill(p.card)
+                .border(1.0, p.line)
                 .shadow(8.0, 24.0, Color::BLACK.alpha(0.45))
-                .child(
-                    text(toast.message.clone())
-                        .font(text_style::SMALL_SEMIBOLD)
-                        .color(color),
-                ),
+                .child(dot(color, 6.0))
+                .child(text(toast.message.clone()).font(text_style::SMALL_MED).color(p.text_strong)),
         );
     }
     layer
 }
-

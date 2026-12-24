@@ -1,18 +1,41 @@
 //! Accounts view: switch active account and add Offline/Microsoft accounts.
 
+use less_core::AccountKind;
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette};
-use rune::{El, Tx, col, row, text};
+use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot};
+use rune::{El, Tx, col, el, row, text};
 
 use crate::state::{Dialog, LessState};
-use crate::views::grid_rows;
-use crate::widgets::{action_button, section_header};
+use crate::widgets::{action_button, divider, section_header};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
-    let cells = grid_rows(&s.accounts, 2, 16.0, |idx, acc| account_card(s, p, idx, acc));
+    let mut list = col()
+        .key("accounts-card")
+        .w_full()
+        .radius(14.0)
+        .fill(p.card)
+        .border(1.0, p.line_soft)
+        .clip_rounded(14.0);
+    for (idx, acc) in s.accounts.iter().enumerate() {
+        if idx > 0 {
+            list = list.child(divider(p));
+        }
+        list = list.child(account_row(s, p, idx, acc));
+    }
+    if s.accounts.is_empty() {
+        list = list.child(
+            el()
+                .w_full()
+                .padding(24.0)
+                .center()
+                .child(text("Chưa có tài khoản nào.").font(text_style::SMALL).color(p.muted)),
+        );
+    }
+
     col()
         .key("view-accounts")
         .w_full()
+        .max_w(820.0)
         .gap(18.0)
         .child(
             row()
@@ -23,14 +46,14 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .child(section_header(
                     p,
                     "Tài khoản",
-                    "Chuyển đổi giữa tài khoản Microsoft chính thức và Offline (nội bộ).",
+                    "Chuyển đổi giữa tài khoản Microsoft và hồ sơ Offline.",
                 ))
                 .child(action_button(
                     p,
                     "account-add",
                     "Thêm tài khoản",
                     Some(Icon::UserPlus),
-                    ButtonKind::Primary,
+                    ButtonKind::Secondary,
                     ButtonSize::Regular,
                     |s: &mut LessState, tx: &mut Tx| {
                         s.open_dialog(Dialog::AddAccount);
@@ -38,26 +61,23 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     },
                 )),
         )
-        .child(col().w_full().gap(16.0).children(cells))
+        .child(list)
 }
 
-fn account_card(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account) -> El {
+fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account) -> El {
     let active = idx == s.active_account;
-    let border = if active { p.accent.alpha(0.6) } else { p.border_soft };
+    let (hue, tile_fill) = match acc.kind {
+        AccountKind::Microsoft => (p.accent_bright, p.accent_soft),
+        AccountKind::Offline => (p.amber, p.amber.alpha(0.12)),
+    };
     let trailing: El = if active {
         row()
-            .px(8.0)
-            .py(2.0)
-            .radius(9999.0)
-            .fill(p.accent.alpha(0.15))
-            .border(1.0, p.accent.alpha(0.3))
-            .child(
-                text("Đang dùng")
-                    .font(text_style::mono(10.0, 600.0))
-                    .color(p.accent_hover),
-            )
+            .center_y()
+            .gap(7.0)
+            .child(dot(p.accent, 6.0))
+            .child(text("Đang dùng").font(text_style::SMALL_MED).color(p.accent_bright))
     } else {
-        text("Chọn").font(text_style::SMALL).color(p.text_faint)
+        row().child(text("Chọn").font(text_style::SMALL).color(p.faint))
     };
 
     row()
@@ -67,13 +87,13 @@ fn account_card(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account
         .focusable(true)
         .w_full()
         .padding(16.0)
+        .pl(18.0)
+        .pr(18.0)
         .center_y()
         .justify_between()
         .gap(12.0)
-        .radius(12.0)
-        .fill(p.surface_800)
-        .border(1.0, border)
-        .hover(p.surface_700.alpha(0.45))
+        .fill(if active { p.card_hover } else { p.card })
+        .hover(p.card_hover)
         .motion(rune::tok::motion::SNAPPY)
         .on_press(move |s: &mut LessState, tx: &mut Tx| s.switch_account(idx, tx))
         .child(
@@ -83,17 +103,16 @@ fn account_card(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account
                 .grow(1.0)
                 .min_w(0.0)
                 .child(
-                    row()
-                        .size(44.0, 44.0)
+                    el()
+                        .size(40.0, 40.0)
+                        .radius(10.0)
                         .center()
-                        .radius(8.0)
-                        .fill(p.surface_700)
-                        .border(1.0, p.surface_600)
+                        .fill(tile_fill)
                         .shrink()
                         .child(
                             text(acc.initials())
-                                .font(text_style::mono(13.0, 700.0))
-                                .color(p.accent_hover),
+                                .font(text_style::mono(12.0, 600.0))
+                                .color(hue),
                         ),
                 )
                 .child(
@@ -101,15 +120,14 @@ fn account_card(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account
                         .grow(1.0)
                         .min_w(0.0)
                         .gap(2.0)
-                        .child(text(acc.username.clone()).font(text_style::BODY_SEMIBOLD).color(p.text).truncate())
+                        .child(text(acc.username.clone()).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
                         .child(
-                            text(format!("{} • {}", acc.kind.label(), acc.short_uuid()))
-                                .font(text_style::mono(10.0, 500.0))
-                                .color(p.text_muted)
+                            text(format!("{}  ·  {}", acc.kind.label(), acc.short_uuid()))
+                                .font(text_style::SMALL)
+                                .color(p.muted)
                                 .truncate(),
                         ),
                 ),
         )
         .child(trailing)
 }
-

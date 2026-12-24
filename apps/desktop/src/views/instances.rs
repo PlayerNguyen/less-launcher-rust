@@ -1,9 +1,9 @@
 //! Instances view: searchable card grid of installed Minecraft configurations.
 
 use less_core::Instance;
-use less_ui::text_style::{self, mono};
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
-use rune::{El, Tx, col, row, text, el};
+use less_ui::text_style;
+use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon, watermark};
+use rune::{El, Tx, col, el, row, text};
 
 use crate::state::{Dialog, LessState};
 use crate::views::{grid_rows, search_field};
@@ -21,7 +21,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     col()
         .key("view-instances")
         .w_full()
-        .gap(18.0)
+        .gap(20.0)
         .child(
             row()
                 .w_full()
@@ -30,7 +30,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .gap(16.0)
                 .child(section_header(
                     p,
-                    "Phiên bản (Instances)",
+                    "Phiên bản",
                     "Quản lý các cấu hình Minecraft độc lập của bạn.",
                 ))
                 .child(
@@ -65,59 +65,91 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 
 fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
     let selected = inst.id == s.selected_instance;
+    let hue = p.loader_color(inst.loader);
     let id = inst.id.clone();
-    let border = if selected { p.accent.alpha(0.7) } else { p.border_soft };
+    let border = if selected { p.accent.alpha(0.55) } else { p.line_soft };
+
     col()
         .key(format!("instance-card-{}", inst.id))
         .role("button")
         .label(format!("Chọn {}", inst.name))
         .focusable(true)
         .w_full()
-        .padding(16.0)
-        .gap(8.0)
-        .radius(12.0)
-        .fill(p.surface_800)
+        .radius(14.0)
+        .fill(p.card)
         .border(1.0, border)
-        .hover(p.surface_700.alpha(0.45))
+        .clip_rounded(14.0)
+        .hover(p.card_hover)
         .motion(rune::tok::motion::SNAPPY)
         .on_press(move |s: &mut LessState, tx: &mut Tx| s.select_instance(&id, tx))
         .child(
             row()
                 .w_full()
+                .h(70.0)
+                .px(14.0)
                 .center_y()
                 .justify_between()
+                .fill(hue.alpha(0.08))
                 .child(
                     row()
-                        .size(40.0, 40.0)
-                        .center()
-                        .radius(8.0)
-                        .fill(p.surface_700)
-                        .border(1.0, p.surface_600)
-                        .child(icon(Icon::Box, 20.0, p.accent_hover)),
+                        .center_y()
+                        .gap(10.0)
+                        .child(
+                            el()
+                                .size(34.0, 34.0)
+                                .radius(9.0)
+                                .center()
+                                .fill(hue.alpha(0.15))
+                                .child(icon(Icon::Box, 17.0, hue)),
+                        )
+                        .child(
+                            col()
+                                .gap(1.0)
+                                .child(text(inst.loader.label()).font(text_style::SMALL_SEMIBOLD).color(hue))
+                                .child(
+                                    text(format!("Minecraft {}", inst.version))
+                                        .font(text_style::CAPTION)
+                                        .color(p.faint),
+                                ),
+                        ),
+                )
+                .child(watermark(Icon::Box, 56.0, hue.alpha(0.22))),
+        )
+        .child(
+            col()
+                .w_full()
+                .px(16.0)
+                .pt(14.0)
+                .pb(14.0)
+                .gap(5.0)
+                .child(text(inst.name.clone()).font(text_style::TITLE).color(p.text_strong).truncate())
+                .child(
+                    text(format!("{}  ·  {}", inst.ram_label(), inst.playtime_label()))
+                        .font(text_style::SMALL)
+                        .color(p.muted),
                 )
                 .child(
                     row()
-                        .px(8.0)
-                        .py(2.0)
-                        .radius(6.0)
-                        .fill(p.surface_900)
-                        .border(1.0, p.surface_700)
-                        .child(text(inst.loader.label()).font(text_style::mono(10.0, 600.0)).color(p.text)),
+                        .w_full()
+                        .center_y()
+                        .justify_between()
+                        .pt(12.0)
+                        .mt(8.0)
+                        .border_sides([1.0, 0.0, 0.0, 0.0], p.line_soft)
+                        .child(
+                            text(format!("Chơi lần cuối: {}", inst.last_played))
+                                .font(text_style::CAPTION)
+                                .color(p.faint),
+                        )
+                        .child(if selected {
+                            row()
+                                .center_y()
+                                .gap(6.0)
+                                .child(dot(p.accent, 6.0))
+                                .child(text("Đang chọn").font(text_style::SMALL_MED).color(p.accent_bright))
+                        } else {
+                            row().child(text("Chọn").font(text_style::SMALL).color(p.faint))
+                        }),
                 ),
-        )
-        .child(text(inst.name.clone()).font(text_style::BODY_SEMIBOLD).color(p.text).truncate())
-        .child(text(inst.meta_label()).font(mono(11.0, 500.0)).color(p.text_muted))
-        .child(el().w_full().h(1.0).fill(p.border_soft).mt(6.0))
-        .child(
-            row()
-                .w_full()
-                .center_y()
-                .justify_between()
-                .child(text(inst.playtime_label()).font(text_style::mono(11.0, 500.0)).color(p.text_muted))
-                .child(if selected {
-                    text("Đang chọn").font(text_style::SMALL_SEMIBOLD).color(p.accent_hover)
-                } else {
-                    text("Chọn").font(text_style::SMALL).color(p.text_muted)
-                }),
         )
 }

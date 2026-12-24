@@ -31,7 +31,7 @@ impl LaunchPhase {
 
     pub const fn status_label(self) -> &'static str {
         match self {
-            LaunchPhase::Idle => "Sẵn sàng khởi chạy",
+            LaunchPhase::Idle => "Sẵn sàng",
             LaunchPhase::Preparing => "Đang chuẩn bị...",
             LaunchPhase::Resources => "Đang tải tài nguyên...",
             LaunchPhase::StartingJvm => "Đang khởi chạy JVM...",
@@ -41,11 +41,11 @@ impl LaunchPhase {
 
     pub const fn button_label(self) -> &'static str {
         match self {
-            LaunchPhase::Idle => "KHỞI CHẠY",
-            LaunchPhase::Preparing => "ĐANG CHUẨN BỊ...",
-            LaunchPhase::Resources => "ĐANG TẢI...",
-            LaunchPhase::StartingJvm => "ĐANG KHỞI CHẠY...",
-            LaunchPhase::Running => "DỪNG",
+            LaunchPhase::Idle => "Khởi chạy",
+            LaunchPhase::Preparing => "Đang chuẩn bị...",
+            LaunchPhase::Resources => "Đang tải...",
+            LaunchPhase::StartingJvm => "Đang khởi chạy...",
+            LaunchPhase::Running => "Dừng",
         }
     }
 
