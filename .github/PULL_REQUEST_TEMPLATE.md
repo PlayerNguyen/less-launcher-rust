@@ -1,17 +1,16 @@
-## Summary
-<!-- What changed and why, in 1–3 sentences. -->
+<!-- Please write all of this in English otherwise your Pull request or Issue will not be considered -->
 
-## Changes
-<!-- Bullet list grouped by area, e.g. packages/profile, apps/desktop/tests/e2e.rs, .github/workflows/ci.yml. -->
+# Summary
 
--
+## <Area in business>
+- Write in simple, concise words.
 
-## Tests
+# Tests
 <!-- Commands run and results. -->
 
 -
 
-## AI checklist
+# AI checklist
 - [ ] Diff is scoped to the task; no unrelated, speculative, or leftover debug changes.
 - [ ] I reviewed all generated code and comments for accuracy.
 - [ ] No secrets, credentials, or machine-specific paths are included.
