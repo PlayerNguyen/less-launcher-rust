@@ -6,8 +6,6 @@ pub fn get(key: Key) -> &'static str {
         Key::WinMaximize => "Maximize",
         Key::WinRestore => "Restore",
         Key::WinClose => "Close",
-        Key::ToastMinimized => "Window minimized (simulated)",
-        Key::ToastCloseBlocked => "Closing the window is blocked in Skeleton mode",
 
         Key::SidebarWorkspace => "Workspace",
         Key::SidebarCollapse => "Collapse sidebar",

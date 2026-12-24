@@ -6,8 +6,6 @@ pub fn get(key: Key) -> &'static str {
         Key::WinMaximize => "Phóng to",
         Key::WinRestore => "Khôi phục",
         Key::WinClose => "Đóng",
-        Key::ToastMinimized => "Đã thu nhỏ cửa sổ (mô phỏng)",
-        Key::ToastCloseBlocked => "Đã chặn đóng cửa sổ trong chế độ Skeleton",
 
         Key::SidebarWorkspace => "Không gian",
         Key::SidebarCollapse => "Thu gọn thanh bên",
