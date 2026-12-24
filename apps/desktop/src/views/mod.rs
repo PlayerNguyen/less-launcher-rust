@@ -111,7 +111,7 @@ fn titlebar(p: &Palette, lang: Lang) -> El {
                         .a11y_hidden(),
                 )
                 .child(
-                    text("v0.4.2-alpha")
+                    text("v0.0.1-alpha")
                         .font(text_style::mono(10.5, 500.0))
                         .color(p.faint),
                 )

@@ -8,7 +8,7 @@ use rune::{Align, Color, El, Side, TextStyle, Tx, col, el, row, text};
 
 use crate::state::{Dialog, LessState, ToastKind};
 use crate::views::text_field;
-use crate::widgets::action_button;
+use crate::widgets::{action_button, instance_summary};
 
 pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let lang = s.lang;
@@ -66,45 +66,20 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
                 .fill(if selected { p.raised } else { Color::TRANSPARENT })
                 .hover(p.card_hover)
                 .on_press(move |s: &mut LessState, tx: &mut Tx| s.select_instance(&id, tx))
-                .child(
-                    row()
-                        .center_y()
-                        .gap(10.0)
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .child(
-                            el()
-                                .size(30.0, 30.0)
-                                .radius(8.0)
-                                .center()
-                                .fill(hue.alpha(0.13))
-                                .shrink()
-                                .child(icon(Icon::Box, 14.0, hue)),
-                        )
-                        .child(
-                            col()
-                                .grow(1.0)
-                                .min_w(0.0)
-                                .gap(1.0)
-                                .child(
-                                    text(inst.name.clone())
-                                        .font(text_style::SMALL_SEMIBOLD)
-                                        .color(if selected { p.text_strong } else { p.text })
-                                        .truncate(),
-                                )
-                                .child(
-                                    text(format!(
-                                        "{}  ·  MC {}  ·  {} GB",
-                                        i18n::loader_label(lang, inst.loader),
-                                        inst.version,
-                                        inst.ram_gb
-                                    ))
-                                    .font(text_style::CAPTION)
-                                    .color(p.faint)
-                                    .truncate(),
-                                ),
-                        ),
-                )
+                .child(instance_summary(
+                    p,
+                    &inst.name,
+                    &format!(
+                        "{}  ·  MC {}  ·  {} GB",
+                        i18n::loader_label(lang, inst.loader),
+                        inst.version,
+                        inst.ram_gb
+                    ),
+                    selected,
+                    hue,
+                    30.0,
+                    14.0,
+                ))
                 .children(selected.then(|| icon(Icon::Check, 15.0, p.accent_bright))),
         );
     }
@@ -169,6 +144,37 @@ fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lan
                         .child(icon(Icon::X, 15.0, p.muted)),
                 ),
         )
+}
+
+fn dialog_footer(
+    p: &Palette,
+    lang: Lang,
+    submit_key: &'static str,
+    submit_label: &str,
+    on_submit: impl Fn(&mut LessState, &mut Tx) + 'static,
+) -> El {
+    row()
+        .w_full()
+        .justify_end()
+        .gap(8.0)
+        .child(action_button(
+            p,
+            "dialog-cancel",
+            i18n::tr(lang, Key::Cancel),
+            None,
+            ButtonKind::Ghost,
+            ButtonSize::Regular,
+            |s: &mut LessState, _tx: &mut Tx| s.close_dialog(),
+        ))
+        .child(action_button(
+            p,
+            submit_key,
+            submit_label,
+            Some(Icon::Plus),
+            ButtonKind::Primary,
+            ButtonSize::Regular,
+            on_submit,
+        ))
 }
 
 fn field_label(p: &Palette, label: &str) -> El {
@@ -271,30 +277,13 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
         body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));
     }
 
-    body = body.child(
-        row()
-            .w_full()
-            .justify_end()
-            .gap(8.0)
-            .child(action_button(
-                p,
-                "dialog-cancel",
-                i18n::tr(lang, Key::Cancel),
-                None,
-                ButtonKind::Ghost,
-                ButtonSize::Regular,
-                |s: &mut LessState, _tx: &mut Tx| s.close_dialog(),
-            ))
-            .child(action_button(
-                p,
-                "dialog-create",
-                i18n::tr(lang, Key::CreateInstanceSubmit),
-                Some(Icon::Plus),
-                ButtonKind::Primary,
-                ButtonSize::Regular,
-                |s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx),
-            )),
-    );
+    body = body.child(dialog_footer(
+        p,
+        lang,
+        "dialog-create",
+        i18n::tr(lang, Key::CreateInstanceSubmit),
+        |s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx),
+    ));
     backdrop(body)
 }
 
@@ -367,30 +356,13 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
         body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));
     }
 
-    body = body.child(
-        row()
-            .w_full()
-            .justify_end()
-            .gap(8.0)
-            .child(action_button(
-                p,
-                "dialog-cancel",
-                i18n::tr(lang, Key::Cancel),
-                None,
-                ButtonKind::Ghost,
-                ButtonSize::Regular,
-                |s: &mut LessState, _tx: &mut Tx| s.close_dialog(),
-            ))
-            .child(action_button(
-                p,
-                "dialog-add-account-submit",
-                i18n::tr(lang, Key::AccountsAdd),
-                Some(Icon::Plus),
-                ButtonKind::Primary,
-                ButtonSize::Regular,
-                |s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx),
-            )),
-    );
+    body = body.child(dialog_footer(
+        p,
+        lang,
+        "dialog-add-account-submit",
+        i18n::tr(lang, Key::AccountsAdd),
+        |s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx),
+    ));
     backdrop(body)
 }
 

@@ -1,0 +1,11 @@
+[package]
+name = "less-profile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+less-config = { workspace = true }
+less-core = { workspace = true }
+less-error = { workspace = true }
+serde = { version = "1", features = ["derive"] }

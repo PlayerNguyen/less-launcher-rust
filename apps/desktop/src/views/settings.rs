@@ -234,38 +234,13 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
         );
 
     // --- Launch behaviour ---
-    let launch_card = col()
-        .key("settings-console-toggle")
-        .w_full()
-        .radius(14.0)
-        .fill(p.card)
-        .border(1.0, p.line_soft)
-        .child(
-            row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(16.0)
-                .px(18.0)
-                .py(16.0)
-                .child(
-                    col()
-                        .gap(3.0)
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .child(
-                            text(i18n::tr(lang, Key::SettingsAutoConsole))
-                                .font(text_style::BODY_SEMIBOLD)
-                                .color(p.text_strong),
-                        )
-                        .child(
-                            text(i18n::tr(lang, Key::SettingsAutoConsoleHint))
-                                .font(text_style::SMALL)
-                                .color(p.muted),
-                        ),
-                )
-                .child(auto_switch),
-        );
+    let launch_card = setting_card(
+        p,
+        "settings-console-toggle",
+        i18n::tr(lang, Key::SettingsAutoConsole),
+        i18n::tr(lang, Key::SettingsAutoConsoleHint),
+        auto_switch,
+    );
 
     // --- Language ---
     let options: Vec<rune_kit::SelectOption> = Lang::ALL
@@ -288,8 +263,40 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
             s.lang_select_open = false;
         })
         .build(&kit, overlays);
-    let language_card = col()
-        .key("settings-language")
+    let language_card = setting_card(
+        p,
+        "settings-language",
+        i18n::tr(lang, Key::SettingsLanguageTitle),
+        i18n::tr(lang, Key::SettingsLanguageHint),
+        language_select,
+    );
+
+    col()
+        .key("view-settings")
+        .w_full()
+        .max_w(800.0)
+        .gap(22.0)
+        .child(section_header(
+            p,
+            i18n::tr(lang, Key::SettingsTitle),
+            i18n::tr(lang, Key::SettingsSubtitle),
+        ))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupLanguage), language_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupPerformance), ram_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupJava), java_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupDisplay), display_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupLaunch), launch_card))
+}
+
+fn setting_card(
+    p: &Palette,
+    key: &'static str,
+    title: &str,
+    subtitle: &str,
+    control: El,
+) -> El {
+    col()
+        .key(key)
         .w_full()
         .radius(14.0)
         .fill(p.card)
@@ -308,34 +315,18 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .child(
-                            text(i18n::tr(lang, Key::SettingsLanguageTitle))
+                            text(title.to_string())
                                 .font(text_style::BODY_SEMIBOLD)
                                 .color(p.text_strong),
                         )
                         .child(
-                            text(i18n::tr(lang, Key::SettingsLanguageHint))
+                            text(subtitle.to_string())
                                 .font(text_style::SMALL)
                                 .color(p.muted),
                         ),
                 )
-                .child(language_select),
-        );
-
-    col()
-        .key("view-settings")
-        .w_full()
-        .max_w(800.0)
-        .gap(22.0)
-        .child(section_header(
-            p,
-            i18n::tr(lang, Key::SettingsTitle),
-            i18n::tr(lang, Key::SettingsSubtitle),
-        ))
-        .child(group(p, i18n::tr(lang, Key::SettingsGroupLanguage), language_card))
-        .child(group(p, i18n::tr(lang, Key::SettingsGroupPerformance), ram_card))
-        .child(group(p, i18n::tr(lang, Key::SettingsGroupJava), java_card))
-        .child(group(p, i18n::tr(lang, Key::SettingsGroupDisplay), display_card))
-        .child(group(p, i18n::tr(lang, Key::SettingsGroupLaunch), launch_card))
+                .child(control),
+        )
 }
 
 fn group(p: &Palette, title: &str, content: El) -> El {

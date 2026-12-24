@@ -1,2 +1,5 @@
 /target
 /.tmp
+/node_modules
+/.jscpd-report
+/jscpd-report

@@ -43,6 +43,9 @@ pub fn run() {
     if let Err(err) = less_config::ensure_app_config() {
         eprintln!("[LessLauncher] Could not ensure app config: {err}");
     }
+    if let Err(err) = less_profile::ensure_app_profile() {
+        eprintln!("[LessLauncher] Could not ensure app profile: {err}");
+    }
     rune::run(app_spec());
 }
 
@@ -69,6 +72,19 @@ mod tests {
         rt
     }
 
+    fn click(rt: &mut rune::Runtime<LessState>, key: &str) {
+        let (x, y) = rt.find(key).unwrap();
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(0.0);
+    }
+
+    fn submit_onboarding(rt: &mut rune::Runtime<LessState>, username: &str) {
+        rt.update(|s, _| s.draft_username.replace_text(username));
+        rt.frame(0.0);
+        click(rt, "onboarding-submit");
+    }
+
     #[test]
     fn fresh_launch_shows_onboarding_before_the_main_shell() {
         let rt = onboarding_runtime();
@@ -83,12 +99,7 @@ mod tests {
     #[test]
     fn onboarding_rejects_invalid_usernames() {
         let mut rt = onboarding_runtime();
-        rt.update(|s, _| s.draft_username.replace_text("ab"));
-        rt.frame(0.0);
-        let (x, y) = rt.find("onboarding-submit").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(0.0);
+        submit_onboarding(&mut rt, "ab");
         assert!(!rt.state.onboarded);
         assert!(rt.state.accounts.is_empty());
         assert!(rt.state.onboarding_error.is_some());
@@ -96,12 +107,7 @@ mod tests {
         assert!(rt.find("onboarding").is_some());
 
         // Submitting a valid username afterwards succeeds and clears the error.
-        rt.update(|s, _| s.draft_username.replace_text("Miner_01"));
-        rt.frame(0.0);
-        let (x, y) = rt.find("onboarding-submit").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(0.0);
+        submit_onboarding(&mut rt, "Miner_01");
         assert!(rt.state.onboarded);
         assert!(rt.state.onboarding_error.is_none());
         assert_eq!(rt.state.active_account().username, "Miner_01");
@@ -110,12 +116,7 @@ mod tests {
     #[test]
     fn onboarding_creates_a_profile_with_the_entered_username() {
         let mut rt = onboarding_runtime();
-        rt.update(|s, _| s.draft_username.replace_text("  Miner_01  "));
-        rt.frame(0.0);
-        let (x, y) = rt.find("onboarding-submit").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(0.0);
+        submit_onboarding(&mut rt, "  Miner_01  ");
         assert!(rt.state.onboarded);
         assert_eq!(rt.state.accounts.len(), 1);
         assert_eq!(rt.state.active_account().username, "Miner_01");
@@ -124,10 +125,7 @@ mod tests {
         assert!(rt.find("view-home").is_some());
         assert!(rt.state.logs.iter().any(|l| l.message.contains("Created profile Miner_01")));
 
-        let (x, y) = rt.find("nav-accounts").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(0.0);
+        click(&mut rt, "nav-accounts");
         assert!(rt.find("account-card-acc-offline-1").is_some());
     }
 
@@ -182,10 +180,7 @@ mod tests {
     #[test]
     fn launch_runs_steps_and_stops_back_to_idle() {
         let mut rt = runtime();
-        let (x, y) = rt.find("play-btn").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(0.0);
+        click(&mut rt, "play-btn");
         assert_eq!(rt.state.launch.phase(), LaunchPhase::Preparing);
 
         for _ in 0..30 {
@@ -194,10 +189,7 @@ mod tests {
         assert_eq!(rt.state.launch.phase(), LaunchPhase::Running);
         assert!(rt.state.logs.iter().any(|l| l.message.contains("launched successfully")));
 
-        let (x, y) = rt.find("play-btn").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
-        rt.frame(0.0);
+        click(&mut rt, "play-btn");
         assert_eq!(rt.state.launch.phase(), LaunchPhase::Idle);
         assert_eq!(rt.state.launch.progress(), 0);
     }

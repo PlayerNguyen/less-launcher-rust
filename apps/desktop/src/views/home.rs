@@ -7,7 +7,7 @@ use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon, watermark};
 use rune::{Color, El, Tx, col, el, row, text};
 
 use crate::state::{LessState, ToastKind};
-use crate::widgets::{action_button, divider, placeholder_text};
+use crate::widgets::{action_button, divider, instance_summary, placeholder_text};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     col()
@@ -254,42 +254,15 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
                 .radius(0.0)
                 .hover(p.card_hover)
                 .on_press(move |s: &mut LessState, tx: &mut Tx| s.select_instance(&id, tx))
-                .child(
-                    row()
-                        .center_y()
-                        .gap(11.0)
-                        .grow(1.0)
-                        .min_w(0.0)
-                        .child(
-                            el()
-                                .size(32.0, 32.0)
-                                .radius(8.0)
-                                .center()
-                                .fill(hue.alpha(0.12))
-                                .shrink()
-                                .child(icon(Icon::Box, 15.0, hue)),
-                        )
-                        .child(
-                            col()
-                                .grow(1.0)
-                                .min_w(0.0)
-                                .gap(1.0)
-                                .child(
-                                    text(inst.name.clone())
-                                        .font(text_style::SMALL_SEMIBOLD)
-                                        .color(if selected { p.text_strong } else { p.text })
-                                        .truncate()
-                                        .a11y_hidden(),
-                                )
-                                .child(
-                                    text(format!("{}  ·  {}", i18n::loader_label(lang, inst.loader), inst.version))
-                                        .font(text_style::CAPTION)
-                                        .color(p.faint)
-                                        .truncate()
-                                        .a11y_hidden(),
-                                ),
-                        ),
-                )
+                .child(instance_summary(
+                    p,
+                    &inst.name,
+                    &format!("{}  ·  {}", i18n::loader_label(lang, inst.loader), inst.version),
+                    selected,
+                    hue,
+                    32.0,
+                    15.0,
+                ))
                 .child(if selected {
                     dot(p.accent_bright, 6.0)
                 } else {
