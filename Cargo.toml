@@ -2,9 +2,13 @@
 resolver = "3"
 members = [
     "apps/desktop",
+    "packages/config",
     "packages/core",
+    "packages/error",
     "packages/i18n",
+    "packages/instance",
     "packages/launch",
+    "packages/minecraft",
     "packages/ui",
 ]
 
@@ -16,9 +20,13 @@ version = "0.4.2"
 [workspace.dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75" }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75", default-features = false }
+less-config = { path = "packages/config" }
 less-core = { path = "packages/core" }
+less-error = { path = "packages/error" }
 less-i18n = { path = "packages/i18n" }
+less-instance = { path = "packages/instance" }
 less-launch = { path = "packages/launch" }
+less-minecraft = { path = "packages/minecraft" }
 less-ui = { path = "packages/ui" }
 
 [profile.dev]

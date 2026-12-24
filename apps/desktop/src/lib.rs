@@ -40,6 +40,9 @@ pub fn app_spec() -> AppSpec<LessState> {
 }
 
 pub fn run() {
+    if let Err(err) = less_config::ensure_app_config() {
+        eprintln!("[LessLauncher] Could not ensure app config: {err}");
+    }
     rune::run(app_spec());
 }
 
