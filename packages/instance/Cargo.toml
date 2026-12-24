@@ -1,0 +1,13 @@
+[package]
+name = "less-instance"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+less-core = { workspace = true }
+less-error = { workspace = true }
+less-minecraft = { workspace = true }
+
+[dev-dependencies]
+serde_json = "1"

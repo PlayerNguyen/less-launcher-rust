@@ -222,6 +222,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-instance"
+version = "0.4.2"
+dependencies = [
+ "less-core",
+ "less-error",
+ "less-minecraft",
+ "serde_json",
+]
+
+[[package]]
 name = "less-launch"
 version = "0.1.0"
 dependencies = [

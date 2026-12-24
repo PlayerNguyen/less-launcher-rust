@@ -23,6 +23,8 @@ pub enum Error {
     InvalidInput(String),
     /// A required field is missing or empty.
     MissingField(String),
+    /// A feature or loader is recognised but not implemented yet.
+    Unsupported(String),
     /// Any other error not covered by a dedicated variant.
     Other(String),
 }
@@ -36,6 +38,7 @@ impl fmt::Display for Error {
             Error::NotFound(message) => write!(f, "not found: {message}"),
             Error::InvalidInput(message) => write!(f, "invalid input: {message}"),
             Error::MissingField(field) => write!(f, "missing required field: {field}"),
+            Error::Unsupported(message) => write!(f, "unsupported: {message}"),
             Error::Other(message) => write!(f, "{message}"),
         }
     }
@@ -86,5 +89,9 @@ mod tests {
         let other: Error = "custom".into();
         assert_eq!(other.to_string(), "custom");
         assert_eq!(Error::NotFound("version".into()).to_string(), "not found: version");
+        assert_eq!(
+            Error::Unsupported("fabric".into()).to_string(),
+            "unsupported: fabric"
+        );
     }
 }
