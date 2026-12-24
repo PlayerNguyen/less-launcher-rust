@@ -1,6 +1,7 @@
 //! Discover view: searchable, filterable modpack catalogue with mock installs.
 
 use less_core::ModpackFilter;
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
 use rune::{Color, El, TextStyle, Tx, col, el, row, text};
@@ -10,9 +11,10 @@ use crate::views::{grid_rows, search_field};
 use crate::widgets::{action_button, placeholder_text, section_header};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let filtered = s.filtered_modpacks();
     let body: El = if filtered.is_empty() {
-        placeholder_text(p, "Không tìm thấy modpack nào khớp bộ lọc hiện tại.")
+        placeholder_text(p, i18n::tr(lang, Key::DiscoverEmpty))
     } else {
         let cells = grid_rows(&filtered, 3, 16.0, |_, item| {
             let (idx, pack) = *item;
@@ -29,11 +31,12 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .border(1.0, p.line);
     for filter in ModpackFilter::ALL {
         let active = s.modpack_filter == filter;
+        let filter_label = i18n::modpack_filter_label(lang, filter);
         segmented = segmented.child(
             el()
-                .key(format!("filter-{}", filter.label()))
+                .key(format!("filter-{}", filter_label))
                 .role("button")
-                .label(filter.label())
+                .label(filter_label)
                 .focusable(true)
                 .px(12.0)
                 .py(6.0)
@@ -45,7 +48,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     s.arm_timers(tx);
                 })
                 .child(
-                    text(filter.label())
+                    text(filter_label)
                         .font(text_style::SMALL_MED)
                         .color(if active { p.text_strong } else { p.muted })
                         .a11y_hidden(),
@@ -65,15 +68,15 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .gap(16.0)
                 .child(section_header(
                     p,
-                    "Khám phá Modpack",
-                    "Tìm kiếm và cài đặt trực tiếp từ Modrinth & CurseForge.",
+                    i18n::tr(lang, Key::DiscoverTitle),
+                    i18n::tr(lang, Key::DiscoverSubtitle),
                 ))
                 .child(search_field(
                     p,
                     &s.modpack_query,
                     "modpack-search",
-                    "Tìm Modpack",
-                    "Tìm Modpack, Fabric, RPG...",
+                    i18n::tr(lang, Key::DiscoverSearchLabel),
+                    i18n::tr(lang, Key::DiscoverSearchPlaceholder),
                     270.0,
                     |s: &mut LessState| &mut s.modpack_query,
                 )),
@@ -83,6 +86,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 }
 
 fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpack) -> El {
+    let lang = s.lang;
     let hue = p.loader_color(pack.loader);
     let installed = s.installed(&pack.name);
     let footer_button: El = if installed {
@@ -95,12 +99,12 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
             .fill(p.accent_soft)
             .border(1.0, p.accent_line)
             .child(icon(Icon::Check, 13.0, p.accent_bright))
-            .child(text("Đã thêm").font(text_style::SMALL_SEMIBOLD).color(p.accent_bright))
+            .child(text(i18n::tr(lang, Key::DiscoverInstalled)).font(text_style::SMALL_SEMIBOLD).color(p.accent_bright))
     } else {
         action_button(
             p,
             format!("install-{}", pack.name),
-            "Cài đặt",
+            i18n::tr(lang, Key::DiscoverInstall),
             None,
             ButtonKind::Secondary,
             ButtonSize::Small,
@@ -140,10 +144,10 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
                                         .fill(hue.alpha(0.13))
                                         .child(icon(Icon::Box, 14.0, hue)),
                                 )
-                                .child(text(pack.loader.label()).font(text_style::SMALL_MED).color(hue)),
+                                .child(text(i18n::loader_label(lang, pack.loader)).font(text_style::SMALL_MED).color(hue)),
                         )
                         .child(
-                            text(format!("{} lượt tải", pack.downloads))
+                            text(i18n::tf(lang, Key::DiscoverDownloads, &[("count", &pack.downloads)]))
                                 .font(text_style::CAPTION)
                                 .color(p.faint),
                         ),

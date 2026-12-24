@@ -1,6 +1,7 @@
 //! Overlays: instance picker popup, modal dialogs and toast stack.
 
 use less_core::AccountKind;
+use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon};
 use rune::{Align, Color, El, Side, TextStyle, Tx, col, el, row, text};
@@ -10,6 +11,7 @@ use crate::views::text_field;
 use crate::widgets::action_button;
 
 pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
+    let lang = s.lang;
     let scrim = el()
         .key("menu-scrim")
         .absolute(0.0, 0.0)
@@ -23,7 +25,7 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let mut menu = col()
         .key("instance-menu")
         .role("menu")
-        .label("Chọn phiên bản")
+        .label(i18n::tr(lang, Key::LaunchSelectInstance))
         .w(340.0)
         .padding(6.0)
         .gap(1.0)
@@ -37,7 +39,7 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
             s.arm_timers(tx);
         })
         .child(
-            text("Chọn phiên bản")
+            text(i18n::tr(lang, Key::LaunchSelectInstance))
                 .font(text_style::CAPTION)
                 .color(p.faint)
                 .px(10.0)
@@ -53,7 +55,7 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
             row()
                 .key(format!("menu-instance-{}", inst.id))
                 .role("button")
-                .label(format!("Chọn {}", inst.name))
+                .label(i18n::tf(lang, Key::SelectInstanceLabel, &[("name", &inst.name)]))
                 .focusable(true)
                 .w_full()
                 .padding(9.0)
@@ -93,7 +95,7 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
                                 .child(
                                     text(format!(
                                         "{}  ·  MC {}  ·  {} GB",
-                                        inst.loader.label(),
+                                        i18n::loader_label(lang, inst.loader),
                                         inst.version,
                                         inst.ram_gb
                                     ))
@@ -128,7 +130,7 @@ fn backdrop(dialog: El) -> El {
         .child(dialog)
 }
 
-fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str) -> El {
+fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
     col()
         .key(key)
         .role("dialog")
@@ -157,7 +159,7 @@ fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str) -> 
                     el()
                         .key("dialog-close")
                         .role("button")
-                        .label("Đóng")
+                        .label(i18n::tr(lang, Key::DialogClose))
                         .focusable(true)
                         .size(28.0, 28.0)
                         .center()
@@ -178,12 +180,13 @@ fn caption_label(p: &Palette, label: &str) -> El {
 }
 
 fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let name_input = text_field(
         p,
         &s.draft_name,
         "draft-name",
-        "Tên phiên bản",
-        "Ví dụ: Survival 1.21",
+        i18n::tr(lang, Key::FieldInstanceName),
+        i18n::tr(lang, Key::PlaceholderInstanceName),
         TextStyle::new(13.0, 400.0),
         |s: &mut LessState| &mut s.draft_name,
     )
@@ -195,7 +198,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
         p,
         &s.draft_version,
         "draft-version",
-        "Phiên bản Minecraft",
+        i18n::tr(lang, Key::FieldMcVersion),
         "1.21.4",
         TextStyle::new(13.0, 400.0),
         |s: &mut LessState| &mut s.draft_version,
@@ -206,15 +209,16 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
     let mut body = dialog_shell(
         p,
         "dialog-create-instance",
-        "Tạo phiên bản mới",
-        "Một cấu hình Minecraft độc lập với mod loader và dung lượng riêng.",
+        i18n::tr(lang, Key::CreateInstanceTitle),
+        i18n::tr(lang, Key::CreateInstanceSubtitle),
+        lang,
     )
-    .child(col().w_full().gap(6.0).child(field_label(p, "Tên phiên bản")).child(name_input))
+    .child(col().w_full().gap(6.0).child(field_label(p, i18n::tr(lang, Key::FieldInstanceName))).child(name_input))
     .child(
         col()
             .w_full()
             .gap(6.0)
-            .child(field_label(p, "Phiên bản Minecraft"))
+            .child(field_label(p, i18n::tr(lang, Key::FieldMcVersion)))
             .child(version_input),
     )
     .child(
@@ -224,11 +228,11 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
             .child(
                 col()
                     .gap(6.0)
-                    .child(caption_label(p, "Mod loader"))
+                    .child(caption_label(p, i18n::tr(lang, Key::FieldModLoader)))
                     .child(action_button(
                         p,
                         "draft-loader",
-                        s.draft_loader.label(),
+                        i18n::loader_label(lang, s.draft_loader),
                         None,
                         ButtonKind::Secondary,
                         ButtonSize::Regular,
@@ -238,7 +242,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
             .child(
                 col()
                     .gap(6.0)
-                    .child(caption_label(p, "RAM mặc định"))
+                    .child(caption_label(p, i18n::tr(lang, Key::FieldDefaultRam)))
                     .child(
                         row()
                             .h(36.0)
@@ -256,7 +260,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
             ),
     )
     .child(
-        text("Bạn có thể tinh chỉnh RAM và tham số JVM sau khi tạo trong Cài đặt.")
+        text(i18n::tr(lang, Key::CreateInstanceNote))
             .w_full()
             .wrap()
             .font(text_style::SMALL.lh(18.0))
@@ -275,7 +279,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
             .child(action_button(
                 p,
                 "dialog-cancel",
-                "Hủy",
+                i18n::tr(lang, Key::Cancel),
                 None,
                 ButtonKind::Ghost,
                 ButtonSize::Regular,
@@ -284,7 +288,7 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
             .child(action_button(
                 p,
                 "dialog-create",
-                "Tạo phiên bản",
+                i18n::tr(lang, Key::CreateInstanceSubmit),
                 Some(Icon::Plus),
                 ButtonKind::Primary,
                 ButtonSize::Regular,
@@ -295,12 +299,13 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
 }
 
 fn add_account_dialog(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let username_input = text_field(
         p,
         &s.draft_username,
         "draft-username",
-        "Tên tài khoản",
-        "Ví dụ: Steve_VN",
+        i18n::tr(lang, Key::FieldUsername),
+        i18n::tr(lang, Key::PlaceholderUsername),
         TextStyle::new(13.0, 400.0),
         |s: &mut LessState| &mut s.draft_username,
     )
@@ -309,26 +314,27 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
     .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx));
 
     let note = match s.draft_account_kind {
-        AccountKind::Offline => "Hồ sơ Offline chỉ lưu trên thiết bị này.",
-        AccountKind::Microsoft => "Đăng nhập Microsoft sẽ mở luồng OAuth (mô phỏng trong MVP).",
+        AccountKind::Offline => i18n::tr(lang, Key::AddAccountNoteOffline),
+        AccountKind::Microsoft => i18n::tr(lang, Key::AddAccountNoteMicrosoft),
     };
     let (kind_color, kind_text) = match s.draft_account_kind {
-        AccountKind::Microsoft => (p.accent_bright, "Microsoft"),
-        AccountKind::Offline => (p.amber, "Offline"),
+        AccountKind::Microsoft => (p.accent_bright, i18n::account_kind_label(lang, AccountKind::Microsoft)),
+        AccountKind::Offline => (p.amber, i18n::account_kind_label(lang, AccountKind::Offline)),
     };
 
     let mut body = dialog_shell(
         p,
         "dialog-add-account",
-        "Thêm tài khoản",
-        "Tạo hồ sơ mới hoặc kết nối tài khoản Microsoft.",
+        i18n::tr(lang, Key::AddAccountTitle),
+        i18n::tr(lang, Key::AddAccountSubtitle),
+        lang,
     )
-    .child(col().w_full().gap(6.0).child(field_label(p, "Tên tài khoản")).child(username_input))
+    .child(col().w_full().gap(6.0).child(field_label(p, i18n::tr(lang, Key::FieldUsername))).child(username_input))
     .child(
         col()
             .w_full()
             .gap(6.0)
-            .child(caption_label(p, "Loại tài khoản"))
+            .child(caption_label(p, i18n::tr(lang, Key::FieldAccountKind)))
             .child(
                 row()
                     .center_y()
@@ -336,7 +342,7 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
                     .child(action_button(
                         p,
                         "draft-account-kind",
-                        s.draft_account_kind.label(),
+                        i18n::account_kind_label(lang, s.draft_account_kind),
                         None,
                         ButtonKind::Secondary,
                         ButtonSize::Regular,
@@ -348,7 +354,7 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
                             .gap(6.0)
                             .child(dot(kind_color, 6.0))
                             .child(
-                                text(format!("{kind_text} · nhấn để chuyển"))
+                                text(i18n::tf(lang, Key::AccountKindSwitchHint, &[("kind", kind_text)]))
                                     .font(text_style::CAPTION)
                                     .color(p.faint),
                             ),
@@ -369,7 +375,7 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
             .child(action_button(
                 p,
                 "dialog-cancel",
-                "Hủy",
+                i18n::tr(lang, Key::Cancel),
                 None,
                 ButtonKind::Ghost,
                 ButtonSize::Regular,
@@ -378,7 +384,7 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
             .child(action_button(
                 p,
                 "dialog-add-account-submit",
-                "Thêm tài khoản",
+                i18n::tr(lang, Key::AccountsAdd),
                 Some(Icon::Plus),
                 ButtonKind::Primary,
                 ButtonSize::Regular,

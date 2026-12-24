@@ -10,6 +10,7 @@ mod overlays;
 mod settings;
 
 use less_core::Nav;
+use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
 use less_ui::{Icon, Palette, icon, progress_bar};
 use rune::{Align, Color, Cx, El, ScrollSpec, TextStyle, Tx, col, el, row, text, text_input};
@@ -19,23 +20,25 @@ use crate::widgets::{logo_mark, nav_item, status_ready, titlebar_icon_button};
 
 pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
     let p = Palette::dark();
+    let lang = s.lang;
     if !s.onboarded {
         return onboarding::view(s, &p);
     }
+    let mut overlays = Vec::new();
     let content = match s.nav {
         Nav::Home => home::view(s, &p),
         Nav::Instances => instances::view(s, &p),
         Nav::Discover => discover::view(s, &p),
         Nav::Accounts => accounts::view(s, &p),
         Nav::Console => console::view(s, &p),
-        Nav::Settings => settings::view(s, &p),
+        Nav::Settings => settings::view(s, &p, &mut overlays),
     };
     let screen = col()
         .key("app-window")
         .w_full()
         .h_full()
         .fill(p.bg)
-        .child(titlebar(&p))
+        .child(titlebar(&p, lang))
         .child(el().w_full().h(1.0).fill(p.line_soft))
         .child(
             row()
@@ -65,7 +68,6 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
                 ),
         );
 
-    let mut overlays = Vec::new();
     if s.dialog != crate::state::Dialog::None {
         overlays.push(overlays::dialog(s, &p));
     }
@@ -83,7 +85,7 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
         .children(overlays)
 }
 
-fn titlebar(p: &Palette) -> El {
+fn titlebar(p: &Palette, lang: Lang) -> El {
     row()
         .key("titlebar")
         .w_full()
@@ -114,27 +116,28 @@ fn titlebar(p: &Palette) -> El {
                         .color(p.faint),
                 )
                 .child(row().w(8.0).h(1.0))
-                .child(status_ready(p)),
+                .child(status_ready(p, lang)),
         )
         .child(
             row()
                 .center_y()
                 .gap(2.0)
-                .child(titlebar_icon_button(p, "win-min", "Thu nhỏ", Icon::Minus, false, |s: &mut LessState, tx: &mut Tx| {
-                    s.toast("Đã thu nhỏ cửa sổ (mô phỏng)", crate::state::ToastKind::Info);
+                .child(titlebar_icon_button(p, "win-min", i18n::tr(lang, Key::WinMinimize), Icon::Minus, false, |s: &mut LessState, tx: &mut Tx| {
+                    s.toast(i18n::tr(s.lang, Key::ToastMinimized), crate::state::ToastKind::Info);
                     s.arm_timers(tx);
                 }))
-                .child(titlebar_icon_button(p, "win-max", "Phóng to", Icon::Square, false, |_s: &mut LessState, tx: &mut Tx| {
+                .child(titlebar_icon_button(p, "win-max", i18n::tr(lang, Key::WinMaximize), Icon::Square, false, |_s: &mut LessState, tx: &mut Tx| {
                     tx.toggle_maximized();
                 }))
-                .child(titlebar_icon_button(p, "win-close", "Đóng", Icon::X, true, |s: &mut LessState, tx: &mut Tx| {
-                    s.toast("Đã chặn đóng cửa sổ trong chế độ Skeleton", crate::state::ToastKind::Warning);
+                .child(titlebar_icon_button(p, "win-close", i18n::tr(lang, Key::WinClose), Icon::X, true, |s: &mut LessState, tx: &mut Tx| {
+                    s.toast(i18n::tr(s.lang, Key::ToastCloseBlocked), crate::state::ToastKind::Warning);
                     s.arm_timers(tx);
                 })),
         )
 }
 
 fn sidebar(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let nav = |key: &'static str, label: &'static str, glyph: Icon, target: Nav, badge: Option<usize>| {
         nav_item(p, key, label, glyph, s.nav == target, badge, move |s: &mut LessState, _tx: &mut Tx| {
             s.switch_view(target);
@@ -144,7 +147,7 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
     let account_card = row()
         .key("sidebar-account")
         .role("button")
-        .label(format!("Tài khoản: {}", account.username))
+        .label(i18n::tf(lang, Key::SidebarAccountLabel, &[("name", &account.username)]))
         .focusable(true)
         .w_full()
         .padding(8.0)
@@ -175,7 +178,7 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
                 .min_w(0.0)
                 .gap(1.0)
                 .child(text(account.username.clone()).font(text_style::SMALL_MED).color(p.text).truncate().a11y_hidden())
-                .child(text(account.kind.label()).font(text_style::CAPTION).color(p.faint).truncate().a11y_hidden()),
+                .child(text(i18n::account_kind_label(lang, account.kind)).font(text_style::CAPTION).color(p.faint).truncate().a11y_hidden()),
         )
         .child(icon(Icon::ChevronRight, 14.0, p.dim));
 
@@ -191,19 +194,19 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
                 .padding(12.0)
                 .gap(2.0)
                 .child(
-                    text("Không gian")
+                    text(i18n::tr(lang, Key::SidebarWorkspace))
                         .font(text_style::CAPTION)
                         .color(p.faint)
                         .px(10.0)
                         .pt(4.0)
                         .pb(8.0),
                 )
-                .child(nav("home", "Chơi", Icon::Home, Nav::Home, None))
-                .child(nav("instances", "Phiên bản", Icon::Layers, Nav::Instances, None))
-                .child(nav("discover", "Khám phá", Icon::Compass, Nav::Discover, None))
-                .child(nav("accounts", "Tài khoản", Icon::Users, Nav::Accounts, None))
-                .child(nav("console", "Nhật ký", Icon::Terminal, Nav::Console, Some(s.logs.len())))
-                .child(nav("settings", "Cài đặt", Icon::Settings, Nav::Settings, None)),
+                .child(nav("home", i18n::tr(lang, Key::NavHome), Icon::Home, Nav::Home, None))
+                .child(nav("instances", i18n::tr(lang, Key::NavInstances), Icon::Layers, Nav::Instances, None))
+                .child(nav("discover", i18n::tr(lang, Key::NavDiscover), Icon::Compass, Nav::Discover, None))
+                .child(nav("accounts", i18n::tr(lang, Key::NavAccounts), Icon::Users, Nav::Accounts, None))
+                .child(nav("console", i18n::tr(lang, Key::NavConsole), Icon::Terminal, Nav::Console, Some(s.logs.len())))
+                .child(nav("settings", i18n::tr(lang, Key::NavSettings), Icon::Settings, Nav::Settings, None)),
         )
         .child(
             col()
@@ -214,13 +217,14 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
 }
 
 fn launch_bar(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let phase = s.launch.phase();
     let inst = s.selected_instance();
 
     let trigger = row()
         .key("instance-trigger")
         .role("button")
-        .label("Chọn phiên bản")
+        .label(i18n::tr(lang, Key::LaunchSelectInstance))
         .focusable(true)
         .padding(6.0)
         .gap(10.0)
@@ -243,7 +247,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
             col()
                 .gap(1.0)
                 .min_w(0.0)
-                .child(text("Phiên bản").font(text_style::CAPTION).color(p.faint))
+                .child(text(i18n::tr(lang, Key::LaunchInstanceCaption)).font(text_style::CAPTION).color(p.faint))
                 .child(
                     row()
                         .center_y()
@@ -264,10 +268,11 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
     } else {
         (p.accent, p.accent_hover, p.accent_ink, Icon::Play, p.accent.alpha(0.22))
     };
+    let play_key = i18n::launch_button_label(lang, phase);
     let play = row()
         .key("play-btn")
         .role("button")
-        .label(phase.button_label())
+        .label(play_key)
         .focusable(true)
         .h(44.0)
         .px(22.0)
@@ -282,7 +287,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
         .motion(rune::tok::motion::SNAPPY)
         .on_press(|s: &mut LessState, tx: &mut Tx| s.handle_launch(tx))
         .child(icon(glyph, 14.0, fg))
-        .child(text(phase.button_label()).font(TextStyle::new(13.5, 700.0)).color(fg).a11y_hidden());
+        .child(text(play_key).font(TextStyle::new(13.5, 700.0)).color(fg).a11y_hidden());
 
     let right = row()
         .center_y()
@@ -291,7 +296,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
             col()
                 .items_end()
                 .gap(2.0)
-                .child(text(phase.status_label()).font(text_style::SMALL_MED).color(p.text))
+                .child(text(i18n::launch_status_label(lang, phase)).font(text_style::SMALL_MED).color(p.text))
                 .child(
                     text(format!("{} RAM  ·  JDK 21", inst.ram_label()))
                         .font(text_style::CAPTION)

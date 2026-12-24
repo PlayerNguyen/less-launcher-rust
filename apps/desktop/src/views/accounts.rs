@@ -1,6 +1,7 @@
 //! Accounts view: switch active account and add Offline/Microsoft accounts.
 
 use less_core::AccountKind;
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot};
 use rune::{El, Tx, col, el, row, text};
@@ -9,6 +10,7 @@ use crate::state::{Dialog, LessState};
 use crate::widgets::{action_button, divider, section_header};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let mut list = col()
         .key("accounts-card")
         .w_full()
@@ -28,7 +30,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .w_full()
                 .padding(24.0)
                 .center()
-                .child(text("Chưa có tài khoản nào.").font(text_style::SMALL).color(p.muted)),
+                .child(text(i18n::tr(lang, Key::AccountsEmpty)).font(text_style::SMALL).color(p.muted)),
         );
     }
 
@@ -45,13 +47,13 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .gap(16.0)
                 .child(section_header(
                     p,
-                    "Tài khoản",
-                    "Chuyển đổi giữa tài khoản Microsoft và hồ sơ Offline.",
+                    i18n::tr(lang, Key::AccountsTitle),
+                    i18n::tr(lang, Key::AccountsSubtitle),
                 ))
                 .child(action_button(
                     p,
                     "account-add",
-                    "Thêm tài khoản",
+                    i18n::tr(lang, Key::AccountsAdd),
                     Some(Icon::UserPlus),
                     ButtonKind::Secondary,
                     ButtonSize::Regular,
@@ -65,6 +67,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 }
 
 fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account) -> El {
+    let lang = s.lang;
     let active = idx == s.active_account;
     let (hue, tile_fill) = match acc.kind {
         AccountKind::Microsoft => (p.accent_bright, p.accent_soft),
@@ -75,15 +78,15 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
             .center_y()
             .gap(7.0)
             .child(dot(p.accent_bright, 6.0))
-            .child(text("Đang dùng").font(text_style::SMALL_MED).color(p.accent_bright))
+            .child(text(i18n::tr(lang, Key::AccountsActive)).font(text_style::SMALL_MED).color(p.accent_bright))
     } else {
-        row().child(text("Chọn").font(text_style::SMALL).color(p.faint))
+        row().child(text(i18n::tr(lang, Key::AccountsChoose)).font(text_style::SMALL).color(p.faint))
     };
 
     row()
         .key(format!("account-card-{}", acc.id))
         .role("button")
-        .label(format!("Dùng tài khoản {}", acc.username))
+        .label(i18n::tf(lang, Key::AccountsUseLabel, &[("name", &acc.username)]))
         .focusable(true)
         .w_full()
         .padding(16.0)
@@ -122,7 +125,7 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
                         .gap(2.0)
                         .child(text(acc.username.clone()).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
                         .child(
-                            text(format!("{}  ·  {}", acc.kind.label(), acc.short_uuid()))
+                            text(format!("{}  ·  {}", i18n::account_kind_label(lang, acc.kind), acc.short_uuid()))
                                 .font(text_style::SMALL)
                                 .color(p.muted)
                                 .truncate(),

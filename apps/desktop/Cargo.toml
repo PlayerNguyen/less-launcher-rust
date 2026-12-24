@@ -12,5 +12,6 @@ path = "src/main.rs"
 rune = { workspace = true }
 rune-kit = { workspace = true }
 less-core = { workspace = true }
+less-i18n = { workspace = true }
 less-launch = { workspace = true }
 less-ui = { workspace = true }

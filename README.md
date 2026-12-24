@@ -9,6 +9,7 @@ apps/
   desktop/        Rune desktop app (window, state, views, widgets)
 packages/
   core/           Pure domain model: instances, modpacks, accounts, logs, seed data
+  i18n/           Language catalogs (vi/en), localized labels and seed content
   launch/         Timed launch state machine (preparing → resources → JVM → running)
   ui/             Palette, typography, vector icons and reusable Rune widgets
 ```
@@ -25,7 +26,7 @@ No JavaScript, HTML, CSS or webview runtime is shipped. The UI is built from Run
 - **Discover**: modpack search, loader/performance filter pills, mock download queue
 - **Accounts**: active account switching, add Offline/Microsoft account dialog (simulated OAuth)
 - **Console**: live log stream, ALL/INFO/WARN/ERROR filters, clear button, auto-follow bottom
-- **Settings**: per-instance RAM slider, Java path, resolution fields, JVM arguments, auto-open console toggle
+- **Settings**: per-instance RAM slider, Java path, resolution fields, JVM arguments, auto-open console toggle, interface language selectbox (Tiếng Việt / English)
 - **Launch bar**: instance picker popup, progress line, four-step launch sequence with English logs, stop/cancel support
 - Toast notifications with timed expiry
 
@@ -55,6 +56,6 @@ The headless tests drive the real Rune runtime with pointer input and timers.
 
 ## Notes
 
-- All console log lines are in English. User-facing UI labels follow the Vietnamese skeleton.
+- All console log lines are in English. User-facing UI text lives in `packages/i18n` (Vietnamese and English); the selected language switches instantly from Settings.
 - Launching and Microsoft sign-in are simulated state machines in this MVP; hooking a real
   `java` process and OAuth device flow into `packages/launch` and `packages/core` is the next step.
