@@ -217,14 +217,7 @@ mod tests {
 
     #[test]
     fn ensure_config_in_creates_default_and_preserves_existing() {
-        let base = std::env::temp_dir().join(format!(
-            "less-appdata-test-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let base = std::env::temp_dir().join(format!("less-config-ensure-{}", std::process::id()));
         let dir = base.join("LessLauncher");
         let (store, config) = ensure_config_in(&dir).unwrap();
         assert_eq!(store.path(), dir.join(CONFIG_FILE_NAME));

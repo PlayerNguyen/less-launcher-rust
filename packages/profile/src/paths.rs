@@ -24,12 +24,7 @@ pub fn app_profile_path() -> Result<PathBuf> {
 /// missing, and returns the store plus loaded data.
 pub fn ensure_app_profile() -> Result<(ProfileStore, ProfileData)> {
     let dir = less_config::ensure_app_data_dir()?;
-    let store = ProfileStore::new(profile_file_in(&dir));
-    if !store.path().exists() {
-        store.save(&ProfileData::default())?;
-    }
-    let data = store.load()?;
-    Ok((store, data))
+    ensure_profile_in(&dir)
 }
 
 /// Ensures `profile.json` exists in `dir` (used by tests and non-default locations).

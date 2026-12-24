@@ -8,6 +8,3 @@ license.workspace = true
 less-core = { workspace = true }
 less-error = { workspace = true }
 less-minecraft = { workspace = true }
-
-[dev-dependencies]
-serde_json = "1"

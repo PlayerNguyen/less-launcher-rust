@@ -1,0 +1,16 @@
+{
+  "name": "less-launcher",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Less Launcher workspace task runner and code quality tooling",
+  "scripts": {
+    "dev": "cargo run -p less-launcher",
+    "build": "cargo build --workspace",
+    "check": "cargo check --workspace",
+    "test": "cargo test --workspace",
+    "check:duplicates": "jscpd"
+  },
+  "devDependencies": {
+    "jscpd": "^5.4.4"
+  }
+}

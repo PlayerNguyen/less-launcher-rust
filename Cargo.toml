@@ -16,7 +16,7 @@ members = [
 [workspace.package]
 edition = "2024"
 license = "MIT"
-version = "0.4.2"
+version = "0.0.1"
 
 [workspace.dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75" }

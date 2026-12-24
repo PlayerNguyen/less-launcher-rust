@@ -37,9 +37,31 @@ No JavaScript, HTML, CSS or webview runtime is shipped. The UI is built from Run
 
 ## Run
 
+With Bun (recommended task runner):
+
+```sh
+bun install
+bun run dev
+```
+
+Or run Cargo directly:
+
 ```sh
 cargo run -p less-launcher
 ```
+
+### Bun scripts
+
+| Script | Action |
+|---|---|
+| `bun run dev` | Run the desktop app (`cargo run -p less-launcher`) |
+| `bun run build` | Build the workspace |
+| `bun run check` | Type-check the workspace |
+| `bun run test` | Run workspace tests |
+| `bun run check:duplicates` | Check copy/paste duplication with `jscpd` (threshold 1%) |
+
+`jscpd` is configured in `.jscpd.json` with a 1% threshold and enforced in CI by
+`.github/workflows/ci.yml`.
 
 Headless snapshot (works without a display server):
 

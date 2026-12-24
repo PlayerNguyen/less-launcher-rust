@@ -6,7 +6,6 @@ mod key;
 mod lang;
 mod seed;
 mod seed_en;
-mod seed_vi;
 
 pub use key::Key;
 pub use lang::Lang;

@@ -1,6 +1,5 @@
 //! JSON persistence for [`ProfileData`].
 
-use std::fs;
 use std::path::Path;
 
 use less_error::Result;
@@ -29,14 +28,7 @@ impl ProfileStore {
     ///
     /// A missing file returns an empty [`ProfileData`]; malformed JSON/I/O errors are propagated.
     pub fn load(&self) -> Result<ProfileData> {
-        let text = match fs::read_to_string(&self.path) {
-            Ok(text) => text,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(ProfileData::default());
-            }
-            Err(err) => return Err(err.into()),
-        };
-        let mut data: ProfileData = serde_json::from_str(&text)?;
+        let mut data: ProfileData = less_config::read_json_file(&self.path)?;
         data.normalize();
         Ok(data)
     }
@@ -48,14 +40,7 @@ impl ProfileStore {
 
     /// Writes the profile data as pretty JSON, creating parent directories when needed.
     pub fn save(&self, data: &ProfileData) -> Result<()> {
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent)?;
-        }
-        let text = serde_json::to_string_pretty(data)?;
-        fs::write(&self.path, text)?;
-        Ok(())
+        less_config::write_json_file(&self.path, data)
     }
 }
 
@@ -63,6 +48,7 @@ impl ProfileStore {
 mod tests {
     use super::*;
     use crate::types::Profile;
+    use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temp_profile_path(name: &str) -> std::path::PathBuf {

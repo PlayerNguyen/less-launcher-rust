@@ -27,7 +27,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .child(logo_mark(p, 24.0))
         .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
         .child(
-            text("v0.4.2-alpha")
+            text("v0.0.1-alpha")
                 .font(text_style::mono(10.5, 500.0))
                 .color(p.faint)
                 .ml(2.0),

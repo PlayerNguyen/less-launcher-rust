@@ -132,7 +132,7 @@ pub fn seed_news() -> Vec<NewsItem> {
 
 pub fn seed_logs() -> Vec<LogEntry> {
     vec![
-        LogEntry { level: LogLevel::Info, time: "17:01:02".into(), message: "[LessLauncher] Initializing desktop UI v0.4.2-alpha...".into() },
+        LogEntry { level: LogLevel::Info, time: "17:01:02".into(), message: "[LessLauncher] Initializing desktop UI v0.0.1-alpha...".into() },
         LogEntry { level: LogLevel::Info, time: "17:01:03".into(), message: "[System] Detected OpenJDK 21.0.5 LTS (64-bit)".into() },
         LogEntry { level: LogLevel::Warn, time: "17:01:04".into(), message: "[Auth] Using local session (Mock Mode).".into() },
     ]

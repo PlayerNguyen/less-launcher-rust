@@ -204,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "less-config"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "less-core",
  "less-error",
@@ -215,18 +215,18 @@ dependencies = [
 
 [[package]]
 name = "less-core"
-version = "0.1.0"
+version = "0.0.1"
 
 [[package]]
 name = "less-error"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "less-i18n"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "less-core",
  "less-launch",
@@ -234,24 +234,23 @@ dependencies = [
 
 [[package]]
 name = "less-instance"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "less-core",
  "less-error",
  "less-minecraft",
- "serde_json",
 ]
 
 [[package]]
 name = "less-launch"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "less-core",
 ]
 
 [[package]]
 name = "less-launcher"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "less-config",
  "less-core",
@@ -265,7 +264,7 @@ dependencies = [
 
 [[package]]
 name = "less-minecraft"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "less-error",
  "serde",
@@ -275,18 +274,17 @@ dependencies = [
 
 [[package]]
 name = "less-profile"
-version = "0.4.2"
+version = "0.0.1"
 dependencies = [
  "less-config",
  "less-core",
  "less-error",
  "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "less-ui"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "less-core",
  "rune",

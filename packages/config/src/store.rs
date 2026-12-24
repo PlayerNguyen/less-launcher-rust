@@ -4,8 +4,34 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use less_error::Result;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use crate::types::LauncherConfig;
+
+/// Reads JSON from `path`; returns `T::default()` when the file does not exist.
+///
+/// Used by launcher stores (`ConfigStore`, `ProfileStore`) to share file handling.
+pub fn read_json_file<T: DeserializeOwned + Default>(path: &Path) -> Result<T> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
+        Err(err) => return Err(err.into()),
+    };
+    Ok(serde_json::from_str(&text)?)
+}
+
+/// Writes `value` as pretty JSON to `path`, creating parent directories when needed.
+pub fn write_json_file<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent)?;
+    }
+    let text = serde_json::to_string_pretty(value)?;
+    fs::write(path, text)?;
+    Ok(())
+}
 pub use crate::types::ConfigStore;
 
 impl ConfigStore {
@@ -29,14 +55,7 @@ impl ConfigStore {
     /// Returns [`LauncherConfig::default`] when the file does not exist; JSON/I/O errors are
     /// returned otherwise.
     pub fn load(&self) -> Result<LauncherConfig> {
-        let text = match fs::read_to_string(&self.path) {
-            Ok(text) => text,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(LauncherConfig::default());
-            }
-            Err(err) => return Err(err.into()),
-        };
-        let mut config: LauncherConfig = serde_json::from_str(&text)?;
+        let mut config: LauncherConfig = read_json_file(&self.path)?;
         config.sanitize();
         Ok(config)
     }
@@ -48,14 +67,7 @@ impl ConfigStore {
 
     /// Writes the config as pretty JSON, creating parent directories when needed.
     pub fn save(&self, config: &LauncherConfig) -> Result<()> {
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent)?;
-        }
-        let text = serde_json::to_string_pretty(config)?;
-        fs::write(&self.path, text)?;
-        Ok(())
+        write_json_file(&self.path, config)
     }
 }
 

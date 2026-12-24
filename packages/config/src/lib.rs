@@ -17,5 +17,5 @@ pub use app_data::{
     ensure_config_in, resolve_app_data_dir,
 };
 pub use config::{CONFIG_FILE_NAME, DEFAULT_ROOT_DIR};
-pub use store::ConfigStore;
+pub use store::{ConfigStore, read_json_file, write_json_file};
 pub use types::{AppPlatform, LauncherConfig};
