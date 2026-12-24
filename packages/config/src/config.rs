@@ -19,7 +19,7 @@ impl Default for LauncherConfig {
     fn default() -> Self {
         let core = AppSettings::default();
         LauncherConfig {
-            language: Lang::Vi.code().to_string(),
+            language: core.language.clone(),
             java_path: core.java_path,
             width: core.width,
             height: core.height,
@@ -35,6 +35,7 @@ impl LauncherConfig {
     /// Builds a config from `less-core` app settings, keeping default language, RAM and root dir.
     pub fn from_settings(settings: &AppSettings) -> Self {
         LauncherConfig {
+            language: settings.language.clone(),
             java_path: settings.java_path.clone(),
             width: settings.width,
             height: settings.height,
@@ -46,18 +47,23 @@ impl LauncherConfig {
 
     /// Converts the Java/memory/display fields back into `less-core` app settings.
     pub fn to_settings(&self) -> AppSettings {
-        AppSettings {
+        let mut settings = AppSettings {
+            language: self.language.clone(),
             java_path: self.java_path.clone(),
             width: self.width,
             height: self.height,
             jvm_args: self.jvm_args.clone(),
             auto_open_console: self.auto_open_console,
-        }
+            java_profiles: Vec::new(),
+            active_java_profile: None,
+        };
+        settings.normalize_java_profiles();
+        settings
     }
 
-    /// Resolves the configured language code; unknown codes fall back to [`Lang::Vi`].
+    /// Resolves the configured language code; unknown codes fall back to [`Lang::En`].
     pub fn lang(&self) -> Lang {
-        Lang::from_code(&self.language).unwrap_or(Lang::Vi)
+        Lang::from_code(&self.language).unwrap_or(Lang::En)
     }
 
     /// Sets the configured language code from a [`Lang`].
@@ -73,6 +79,13 @@ impl LauncherConfig {
     /// Normalises the config in place: clamps RAM and repairs zero window dimensions.
     pub fn sanitize(&mut self) {
         self.clamp_ram();
+        if self
+            .java_path
+            .as_deref()
+            .is_some_and(|path| path.trim().is_empty())
+        {
+            self.java_path = None;
+        }
         if self.width == 0 {
             self.width = Self::default().width;
         }
@@ -131,7 +144,8 @@ mod tests {
         assert_eq!(config.jvm_args, core.jvm_args);
         assert_eq!(config.auto_open_console, core.auto_open_console);
         assert_eq!(config.default_ram_gb, DEFAULT_RAM_GB);
-        assert_eq!(config.lang(), Lang::Vi);
+        assert_eq!(config.language, core.language);
+        assert_eq!(config.lang(), Lang::En);
 
         let roundtrip = config.to_settings();
         assert_eq!(roundtrip, core);
@@ -140,11 +154,13 @@ mod tests {
     #[test]
     fn language_and_paths_work() {
         let mut config = LauncherConfig::default();
-        config.set_lang(Lang::En);
         assert_eq!(config.language, "en");
         assert_eq!(config.lang(), Lang::En);
-        config.language = "unknown".into();
+        config.set_lang(Lang::Vi);
+        assert_eq!(config.language, "vi");
         assert_eq!(config.lang(), Lang::Vi);
+        config.language = "unknown".into();
+        assert_eq!(config.lang(), Lang::En);
 
         config.root_dir = PathBuf::from("/games/mc");
         assert_eq!(config.versions_dir(), Path::new("/games/mc/versions"));

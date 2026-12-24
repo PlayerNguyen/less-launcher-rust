@@ -76,6 +76,11 @@ mod tests {
         data.upsert(Profile::offline(1, "Steve")).unwrap();
         data.upsert(Profile::offline(2, "Alex")).unwrap();
         data.set_active("acc-offline-2").unwrap();
+        let mut settings = less_core::AppSettings::default();
+        settings.java_path = Some("/jdk-21/bin/java".into());
+        settings.java_profiles[0].path = Some("/jdk-21/bin/java".into());
+        settings.auto_open_console = false;
+        data.set_active_settings(settings).unwrap();
         store.save(&data).unwrap();
         assert!(path.exists());
         assert_eq!(store.load().unwrap(), data);
@@ -91,6 +96,8 @@ mod tests {
         let data = store.load().unwrap();
         assert_eq!(data.active.as_deref(), Some("p1"));
         assert_eq!(data.profiles[0].kind, crate::types::ProfileKind::Offline);
+        assert_eq!(data.profiles[0].settings.language, "en");
+        assert_eq!(data.profiles[0].settings, less_core::AppSettings::default());
         let _ = fs::remove_dir_all(path.parent().unwrap());
     }
 }

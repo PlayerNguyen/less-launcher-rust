@@ -13,7 +13,9 @@ pub struct LauncherConfig {
     /// Interface language code (`vi`, `en`).
     pub language: String,
     /// Java executable path used when no per-instance override is set.
-    pub java_path: String,
+    ///
+    /// `null` when no Java installation was found automatically.
+    pub java_path: Option<String>,
     /// Default game window width in pixels.
     pub width: u32,
     /// Default game window height in pixels.
