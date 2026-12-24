@@ -1,17 +1,8 @@
-//! Host platform description (OS, architecture, OS version and Mojang launch features).
+//! Platform helpers: OS/architecture detection and feature flags.
 
 use std::collections::HashMap;
 
-/// Operating system recognised by Mojang rule files.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Os {
-    /// Microsoft Windows (`windows`).
-    Windows,
-    /// Apple macOS (`osx`).
-    MacOs,
-    /// Linux (`linux`).
-    Linux,
-}
+use crate::types::{Arch, Os, Platform};
 
 impl Os {
     /// Name used in Mojang JSON rules (`windows`, `osx`, `linux`).
@@ -31,19 +22,6 @@ impl Os {
             _ => Os::Linux,
         }
     }
-}
-
-/// CPU architecture recognised by Mojang rule files.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Arch {
-    /// 32-bit x86 (`x86`).
-    X86,
-    /// 64-bit x86 (`x86_64`).
-    X64,
-    /// 32-bit ARM (`arm`).
-    Arm32,
-    /// 64-bit ARM (`arm64`).
-    Arm64,
 }
 
 impl Arch {
@@ -74,19 +52,6 @@ impl Arch {
             _ => Arch::X64,
         }
     }
-}
-
-/// Platform snapshot used when evaluating Mojang rules and arguments.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Platform {
-    /// Operating system.
-    pub os: Os,
-    /// CPU architecture.
-    pub arch: Arch,
-    /// Optional OS version string checked against `rules.os.version`.
-    pub os_version: Option<String>,
-    /// Mojang launch features (`has_custom_resolution`, `is_demo_user`, ...).
-    pub features: HashMap<String, bool>,
 }
 
 impl Default for Platform {

@@ -1,4 +1,4 @@
-//! Synchronous HTTP client for Mojang's vanilla launcher metadata APIs.
+//! Synchronous HTTP client implementation for Mojang's vanilla launcher metadata APIs.
 
 use std::time::Duration;
 
@@ -6,18 +6,10 @@ use serde::de::DeserializeOwned;
 
 use crate::endpoints;
 use crate::error::{Error, Result};
-use crate::model::{AssetIndex, VersionDetails, VersionManifest};
-use crate::platform::Platform;
-use crate::resolve::{ResolvedVersion, resolve_inheritance, resolve_version};
-
-/// Synchronous client for Mojang's launcher metadata APIs.
-///
-/// Uses a `ureq` agent with a 30 second global timeout. All network calls are blocking; call from
-/// a worker thread if the UI must stay responsive.
-pub struct MinecraftApi {
-    agent: ureq::Agent,
-    manifest_url: String,
-}
+use crate::resolve::{resolve_inheritance, resolve_version};
+use crate::types::{
+    AssetIndex, MinecraftApi, Platform, ResolvedVersion, VersionDetails, VersionManifest,
+};
 
 impl Default for MinecraftApi {
     fn default() -> Self {

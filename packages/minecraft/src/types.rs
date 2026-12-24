@@ -1,8 +1,35 @@
-//! Mojang launcher JSON models (version manifest, version details, libraries, rules, assets).
+//! Data types and DTOs used across the crate. Behaviour lives in the domain modules.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+
+/// Errors returned by `less-minecraft`.
+#[derive(Debug)]
+pub enum Error {
+    /// Filesystem I/O failure.
+    Io(std::io::Error),
+    /// JSON parsing or serialization failure.
+    Json(serde_json::Error),
+    /// HTTP/network failure or timeout.
+    Http(String),
+    /// Requested version id is not present in the manifest.
+    VersionNotFound(String),
+    /// `inheritsFrom` chain loops back to an already visited version.
+    InheritanceCycle(String),
+    /// Library name is not a valid Maven coordinate.
+    InvalidCoordinate(String),
+    /// A required launch field (e.g. `mainClass`) is missing or empty.
+    MissingField(String),
+}
+
+/// Convenience alias for results returned by this crate.
+pub type Result<T> = std::result::Result<T, Error>;
+
+// ---------------------------------------------------------------------------
+// Mojang JSON models
+// ---------------------------------------------------------------------------
 
 /// Root document returned by Mojang's `version_manifest_v2.json`.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -305,6 +332,225 @@ pub struct AssetObject {
     /// Object size in bytes.
     #[serde(default)]
     pub size: u64,
+}
+
+// ---------------------------------------------------------------------------
+// Platform
+// ---------------------------------------------------------------------------
+
+/// Operating system recognised by Mojang rule files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Os {
+    /// Microsoft Windows (`windows`).
+    Windows,
+    /// Apple macOS (`osx`).
+    MacOs,
+    /// Linux (`linux`).
+    Linux,
+}
+
+/// CPU architecture recognised by Mojang rule files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Arch {
+    /// 32-bit x86 (`x86`).
+    X86,
+    /// 64-bit x86 (`x86_64`).
+    X64,
+    /// 32-bit ARM (`arm`).
+    Arm32,
+    /// 64-bit ARM (`arm64`).
+    Arm64,
+}
+
+/// Platform snapshot used when evaluating Mojang rules and arguments.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Platform {
+    /// Operating system.
+    pub os: Os,
+    /// CPU architecture.
+    pub arch: Arch,
+    /// Optional OS version string checked against `rules.os.version`.
+    pub os_version: Option<String>,
+    /// Mojang launch features (`has_custom_resolution`, `is_demo_user`, ...).
+    pub features: HashMap<String, bool>,
+}
+
+// ---------------------------------------------------------------------------
+// Resolution
+// ---------------------------------------------------------------------------
+
+/// A file to download, with a path relative to the Minecraft root (`.minecraft`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DownloadTask {
+    /// Destination path relative to the Minecraft root.
+    pub path: String,
+    /// Source URL.
+    pub url: String,
+    /// Expected SHA1 hex digest, used for checksum verification when present.
+    pub sha1: Option<String>,
+    /// Expected file size in bytes when known.
+    pub size: Option<u64>,
+}
+
+/// Role of a resolved library entry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LibraryKind {
+    /// Java classpath entry.
+    Artifact,
+    /// Native library jar that gets extracted into the natives directory.
+    Native {
+        /// Maven classifier of the native jar (e.g. `natives-windows`).
+        classifier: String,
+    },
+}
+
+/// A library selected for the target platform after rule evaluation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResolvedLibrary {
+    /// Original Maven coordinate from the version JSON.
+    pub name: String,
+    /// Path relative to the Minecraft root, e.g. `libraries/org/lwjgl/...`.
+    pub relative_path: String,
+    /// Download URL.
+    pub url: String,
+    /// Expected SHA1 hex digest when available.
+    pub sha1: Option<String>,
+    /// Expected file size in bytes when available.
+    pub size: Option<u64>,
+    /// Whether this jar belongs on the classpath or is a native archive.
+    pub kind: LibraryKind,
+    /// Paths to skip when extracting this native jar (`extract.exclude`).
+    pub extract_excludes: Vec<String>,
+}
+
+/// Fully resolved vanilla version ready for downloading and launching.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResolvedVersion {
+    /// Version being resolved (vanilla Minecraft version id).
+    pub id: String,
+    /// Version kind (`release`, `snapshot`, ...).
+    pub kind: String,
+    /// Main Java class to launch.
+    pub main_class: String,
+    /// Required Java major version (`8` when the manifest does not specify one).
+    pub java_major: u32,
+    /// Asset index name from `assets` (defaults to `legacy`).
+    pub assets: String,
+    /// Asset index metadata (URL, sha1, size).
+    pub asset_index: Option<AssetIndexRef>,
+    /// Client jar download task, if the version has one.
+    pub client: Option<DownloadTask>,
+    /// Resolved libraries (classpath artifacts and native jars).
+    pub libraries: Vec<ResolvedLibrary>,
+    /// Modern launch arguments (`game` + `jvm`), if present.
+    pub arguments: Option<Arguments>,
+    /// Legacy `minecraftArguments` template, if present.
+    pub minecraft_arguments: Option<String>,
+}
+
+// ---------------------------------------------------------------------------
+// Maven
+// ---------------------------------------------------------------------------
+
+/// Maven coordinates as used by Minecraft libraries:
+/// `group:artifact:version[:classifier][@extension]`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct MavenCoordinate {
+    /// Maven group id (e.g. `org.lwjgl`).
+    pub group: String,
+    /// Maven artifact id (e.g. `lwjgl`).
+    pub artifact: String,
+    /// Maven version (e.g. `3.3.3`).
+    pub version: String,
+    /// Optional classifier (e.g. `natives-windows`).
+    pub classifier: Option<String>,
+    /// File extension, default `jar`.
+    pub extension: String,
+}
+
+// ---------------------------------------------------------------------------
+// Launch
+// ---------------------------------------------------------------------------
+
+/// Account/session fields substituted into launch arguments.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AuthInfo {
+    /// Player name (`${auth_player_name}`).
+    pub username: String,
+    /// Player UUID (`${auth_uuid}`).
+    pub uuid: String,
+    /// Session token (`${auth_access_token}`).
+    pub access_token: String,
+    /// `legacy`, `mojang` or `msa` (`${user_type}`).
+    pub user_type: String,
+    /// OAuth client id (`${clientid}`), may be empty.
+    pub client_id: String,
+    /// Xbox user id (`${auth_xuid}`), may be empty.
+    pub xuid: String,
+}
+
+/// Filesystem layout used to build the launch command.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LaunchPaths {
+    /// Java executable.
+    pub java: PathBuf,
+    /// Minecraft root (`.minecraft`): contains `libraries/`, `assets/`, `versions/`.
+    pub root: PathBuf,
+    /// Working directory for the game (`--gameDir`).
+    pub game_dir: PathBuf,
+    /// Directory where native jars are extracted.
+    pub natives_dir: PathBuf,
+}
+
+/// Per-launch options used to assemble the Java command line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LaunchOptions {
+    /// Version name used for `${version_name}` (falls back to resolved id when empty).
+    pub version_name: String,
+    /// Version type used for `${version_type}` (`release`, `snapshot`, ...).
+    pub version_type: String,
+    /// Filesystem layout (java executable, root, game dir, natives dir).
+    pub paths: LaunchPaths,
+    /// Account/session information.
+    pub auth: AuthInfo,
+    /// Target platform used for conditional args/features.
+    pub platform: Platform,
+    /// Optional `-Xmx{ram_mb}M` heap limit inserted at the start of JVM args.
+    pub ram_mb: Option<u32>,
+    /// Optional custom game resolution; also enables `has_custom_resolution`.
+    pub resolution: Option<(u32, u32)>,
+    /// Extra JVM arguments appended before the main class.
+    pub extra_jvm_args: Vec<String>,
+    /// Extra game arguments appended at the end.
+    pub extra_game_args: Vec<String>,
+}
+
+/// Fully assembled launch command. Use [`LaunchCommand::argv`] to spawn Java.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LaunchCommand {
+    /// Java executable path.
+    pub java: PathBuf,
+    /// Arguments between the java executable and `main_class` (includes `-cp` for modern versions).
+    pub jvm_args: Vec<String>,
+    /// Fully qualified main class to run.
+    pub main_class: String,
+    /// Arguments passed to the game after the main class.
+    pub game_args: Vec<String>,
+    /// Absolute (root-joined) classpath entries in order: artifact libraries then client jar.
+    pub classpath: Vec<PathBuf>,
+}
+
+// ---------------------------------------------------------------------------
+// API client
+// ---------------------------------------------------------------------------
+
+/// Synchronous client for Mojang's launcher metadata APIs.
+///
+/// Uses a `ureq` agent with a 30 second global timeout. All network calls are blocking; call from
+/// a worker thread if the UI must stay responsive.
+pub struct MinecraftApi {
+    pub(crate) agent: ureq::Agent,
+    pub(crate) manifest_url: String,
 }
 
 #[cfg(test)]

@@ -4,22 +4,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::error::{Error, Result};
-
-/// Maven coordinates as used by Minecraft libraries:
-/// `group:artifact:version[:classifier][@extension]`.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct MavenCoordinate {
-    /// Maven group id (e.g. `org.lwjgl`).
-    pub group: String,
-    /// Maven artifact id (e.g. `lwjgl`).
-    pub artifact: String,
-    /// Maven version (e.g. `3.3.3`).
-    pub version: String,
-    /// Optional classifier (e.g. `natives-windows`).
-    pub classifier: Option<String>,
-    /// File extension, default `jar`.
-    pub extension: String,
-}
+use crate::types::MavenCoordinate;
 
 impl MavenCoordinate {
     /// Parses `group:artifact:version[:classifier][@extension]`.

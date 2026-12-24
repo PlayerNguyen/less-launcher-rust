@@ -5,79 +5,11 @@ use std::collections::HashSet;
 use crate::assets::asset_index_task;
 use crate::endpoints::LIBRARIES_BASE_URL;
 use crate::error::{Error, Result};
-use crate::maven::MavenCoordinate;
-use crate::model::{Arguments, AssetIndexRef, DownloadInfo, Library, VersionDetails, VersionDownloads};
-use crate::platform::Platform;
 use crate::rules::allows;
-
-/// A file to download, with a path relative to the Minecraft root (`.minecraft`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DownloadTask {
-    /// Destination path relative to the Minecraft root.
-    pub path: String,
-    /// Source URL.
-    pub url: String,
-    /// Expected SHA1 hex digest, used for checksum verification when present.
-    pub sha1: Option<String>,
-    /// Expected file size in bytes when known.
-    pub size: Option<u64>,
-}
-
-/// Role of a resolved library entry.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum LibraryKind {
-    /// Java classpath entry.
-    Artifact,
-    /// Native library jar that gets extracted into the natives directory.
-    Native {
-        /// Maven classifier of the native jar (e.g. `natives-windows`).
-        classifier: String,
-    },
-}
-
-/// A library selected for the target platform after rule evaluation.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ResolvedLibrary {
-    /// Original Maven coordinate from the version JSON.
-    pub name: String,
-    /// Path relative to the Minecraft root, e.g. `libraries/org/lwjgl/...`.
-    pub relative_path: String,
-    /// Download URL.
-    pub url: String,
-    /// Expected SHA1 hex digest when available.
-    pub sha1: Option<String>,
-    /// Expected file size in bytes when available.
-    pub size: Option<u64>,
-    /// Whether this jar belongs on the classpath or is a native archive.
-    pub kind: LibraryKind,
-    /// Paths to skip when extracting this native jar (`extract.exclude`).
-    pub extract_excludes: Vec<String>,
-}
-
-/// Fully resolved vanilla version ready for downloading and launching.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ResolvedVersion {
-    /// Version being resolved (vanilla Minecraft version id).
-    pub id: String,
-    /// Version kind (`release`, `snapshot`, ...).
-    pub kind: String,
-    /// Main Java class to launch.
-    pub main_class: String,
-    /// Required Java major version (`8` when the manifest does not specify one).
-    pub java_major: u32,
-    /// Asset index name from `assets` (defaults to `legacy`).
-    pub assets: String,
-    /// Asset index metadata (URL, sha1, size).
-    pub asset_index: Option<AssetIndexRef>,
-    /// Client jar download task, if the version has one.
-    pub client: Option<DownloadTask>,
-    /// Resolved libraries (classpath artifacts and native jars).
-    pub libraries: Vec<ResolvedLibrary>,
-    /// Modern launch arguments (`game` + `jvm`), if present.
-    pub arguments: Option<Arguments>,
-    /// Legacy `minecraftArguments` template, if present.
-    pub minecraft_arguments: Option<String>,
-}
+use crate::types::{
+    Arguments, DownloadInfo, DownloadTask, Library, LibraryKind, MavenCoordinate, Platform,
+    ResolvedLibrary, ResolvedVersion, VersionDetails, VersionDownloads,
+};
 
 impl ResolvedVersion {
     /// Libraries that belong on the Java classpath (native jars excluded).
@@ -378,7 +310,7 @@ fn push_library(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::*;
+    use crate::types::*;
 
     fn version_json() -> VersionDetails {
         serde_json::from_value(serde_json::json!({

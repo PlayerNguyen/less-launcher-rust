@@ -1,7 +1,6 @@
 //! Evaluation of Mojang `rules` against a [`Platform`].
 
-use crate::model::{Rule, RuleAction};
-use crate::platform::Platform;
+use crate::types::{Platform, Rule, RuleAction};
 
 impl Rule {
     /// Returns `true` when this rule's OS, arch, version and feature constraints all match.
@@ -69,7 +68,7 @@ fn version_matches(actual: &str, pattern: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::OsRule;
+    use crate::types::OsRule;
 
     fn allow_os(name: &str) -> Rule {
         Rule {

@@ -4,27 +4,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::error::{Error, Result};
-use crate::model::Argument;
-use crate::platform::{Os, Platform};
-use crate::resolve::ResolvedVersion;
 use crate::rules::allows;
-
-/// Account/session fields substituted into launch arguments.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct AuthInfo {
-    /// Player name (`${auth_player_name}`).
-    pub username: String,
-    /// Player UUID (`${auth_uuid}`).
-    pub uuid: String,
-    /// Session token (`${auth_access_token}`).
-    pub access_token: String,
-    /// `legacy`, `mojang` or `msa` (`${user_type}`).
-    pub user_type: String,
-    /// OAuth client id (`${clientid}`), may be empty.
-    pub client_id: String,
-    /// Xbox user id (`${auth_xuid}`), may be empty.
-    pub xuid: String,
-}
+use crate::types::{
+    Argument, AuthInfo, LaunchCommand, LaunchOptions, LaunchPaths, Os, Platform, ResolvedVersion,
+};
 
 impl AuthInfo {
     /// Builds an offline-mode auth block with token `0` and `user_type = "legacy"`.
@@ -56,19 +39,6 @@ impl AuthInfo {
     }
 }
 
-/// Filesystem layout used to build the launch command.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LaunchPaths {
-    /// Java executable.
-    pub java: PathBuf,
-    /// Minecraft root (`.minecraft`): contains `libraries/`, `assets/`, `versions/`.
-    pub root: PathBuf,
-    /// Working directory for the game (`--gameDir`).
-    pub game_dir: PathBuf,
-    /// Directory where native jars are extracted.
-    pub natives_dir: PathBuf,
-}
-
 impl LaunchPaths {
     /// Creates paths with `<root>/natives` as the default natives directory.
     pub fn new(java: impl Into<PathBuf>, root: impl Into<PathBuf>, game_dir: impl Into<PathBuf>) -> Self {
@@ -96,29 +66,6 @@ impl LaunchPaths {
     pub fn assets_dir(&self) -> PathBuf {
         self.root.join("assets")
     }
-}
-
-/// Per-launch options used to assemble the Java command line.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LaunchOptions {
-    /// Version name used for `${version_name}` (falls back to resolved id when empty).
-    pub version_name: String,
-    /// Version type used for `${version_type}` (`release`, `snapshot`, ...).
-    pub version_type: String,
-    /// Filesystem layout (java executable, root, game dir, natives dir).
-    pub paths: LaunchPaths,
-    /// Account/session information.
-    pub auth: AuthInfo,
-    /// Target platform used for conditional args/features.
-    pub platform: Platform,
-    /// Optional `-Xmx{ram_mb}M` heap limit inserted at the start of JVM args.
-    pub ram_mb: Option<u32>,
-    /// Optional custom game resolution; also enables `has_custom_resolution`.
-    pub resolution: Option<(u32, u32)>,
-    /// Extra JVM arguments appended before the main class.
-    pub extra_jvm_args: Vec<String>,
-    /// Extra game arguments appended at the end.
-    pub extra_game_args: Vec<String>,
 }
 
 impl LaunchOptions {
@@ -160,21 +107,6 @@ impl LaunchOptions {
         self.resolution = Some((width, height));
         self
     }
-}
-
-/// Fully assembled launch command. Use [`LaunchCommand::argv`] to spawn Java.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LaunchCommand {
-    /// Java executable path.
-    pub java: PathBuf,
-    /// Arguments between the java executable and `main_class` (includes `-cp` for modern versions).
-    pub jvm_args: Vec<String>,
-    /// Fully qualified main class to run.
-    pub main_class: String,
-    /// Arguments passed to the game after the main class.
-    pub game_args: Vec<String>,
-    /// Absolute (root-joined) classpath entries in order: artifact libraries then client jar.
-    pub classpath: Vec<PathBuf>,
 }
 
 impl LaunchCommand {
@@ -336,8 +268,7 @@ fn expand(value: &str, vars: &HashMap<&str, String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::*;
-    use crate::platform::Platform;
+    use crate::types::*;
 
     fn resolved_with_args() -> ResolvedVersion {
         let details: VersionDetails = serde_json::from_value(serde_json::json!({

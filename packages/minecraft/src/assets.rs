@@ -3,8 +3,7 @@
 use std::collections::HashSet;
 
 use crate::endpoints::RESOURCES_BASE_URL;
-use crate::model::{AssetIndex, AssetIndexRef};
-use crate::resolve::DownloadTask;
+use crate::types::{AssetIndex, AssetIndexRef, DownloadTask};
 
 /// URL of a hashed asset object in Mojang's resource CDN.
 pub fn asset_object_url(hash: &str) -> String {
@@ -47,7 +46,7 @@ pub fn asset_index_task(index: &AssetIndexRef) -> DownloadTask {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::AssetObject;
+    use crate::types::AssetObject;
     use std::collections::HashMap;
 
     #[test]
