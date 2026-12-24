@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 rune = { workspace = true }
 rune-kit = { workspace = true }
+less-config = { workspace = true }
 less-core = { workspace = true }
 less-i18n = { workspace = true }
 less-launch = { workspace = true }

@@ -253,6 +253,7 @@ dependencies = [
 name = "less-launcher"
 version = "0.4.2"
 dependencies = [
+ "less-config",
  "less-core",
  "less-i18n",
  "less-launch",
