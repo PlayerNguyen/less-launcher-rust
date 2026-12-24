@@ -257,6 +257,7 @@ dependencies = [
  "less-core",
  "less-i18n",
  "less-launch",
+ "less-profile",
  "less-ui",
  "rune",
  "rune-kit",
@@ -270,6 +271,17 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
+]
+
+[[package]]
+name = "less-profile"
+version = "0.4.2"
+dependencies = [
+ "less-config",
+ "less-core",
+ "less-error",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

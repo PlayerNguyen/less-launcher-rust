@@ -43,6 +43,9 @@ pub fn run() {
     if let Err(err) = less_config::ensure_app_config() {
         eprintln!("[LessLauncher] Could not ensure app config: {err}");
     }
+    if let Err(err) = less_profile::ensure_app_profile() {
+        eprintln!("[LessLauncher] Could not ensure app profile: {err}");
+    }
     rune::run(app_spec());
 }
 

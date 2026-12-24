@@ -15,6 +15,7 @@ packages/
   instance/       Concrete loader instances (Vanilla now; Fabric/Quilt/Forge options later)
   launch/         Timed launch state machine (preparing → resources → JVM → running)
   minecraft/      Vanilla Minecraft API resolver: manifest, version JSON, rules, libraries, assets, launch args
+  profile/        Player profiles persisted at <app data>/LessLauncher/profile.json
   ui/             Palette, typography, vector icons and reusable Rune widgets
 ```
 
