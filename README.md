@@ -61,4 +61,5 @@ CI runs these checks automatically on pushes and pull requests.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Third-party notices (including Lucide icons) are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
