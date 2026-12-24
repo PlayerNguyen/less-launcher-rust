@@ -1,0 +1,59 @@
+# Less Launcher
+
+A native, 100% Rust desktop launcher for Minecraft built on [Rune](https://github.com/anomalyco/rune) (pinned to `fe9b5cfd5409a32d66958d3ecad4645197ae2c75`). This is the first MVP implementing the `less_launcher_ui_skeleton.html` design.
+
+## Workspace
+
+```
+apps/
+  desktop/        Rune desktop app (window, state, views, widgets)
+packages/
+  core/           Pure domain model: instances, modpacks, accounts, logs, seed data
+  launch/         Timed launch state machine (preparing → resources → JVM → running)
+  ui/             Palette, typography, vector icons and reusable Rune widgets
+```
+
+No JavaScript, HTML, CSS or webview runtime is shipped. The UI is built from Rune elements, layout and embedded SVG path icons drawn by Rune.
+
+## MVP features
+
+- First-run **Onboarding** screen: enter a username, live profile preview with initials, validation (3–16 letters, digits, underscores), creates the local Offline profile and enters the app
+- Custom title bar, sidebar navigation and active-account mini card
+- **Play**: hero banner for the selected instance, technical stats, release feed, quick switcher
+- **Instances**: search, card grid, create-instance dialog with validation, loader cycling and selection
+- **Discover**: modpack search, loader/performance filter pills, mock download queue
+- **Accounts**: active account switching, add Offline/Microsoft account dialog (simulated OAuth)
+- **Console**: live log stream, ALL/INFO/WARN/ERROR filters, clear button, auto-follow bottom
+- **Settings**: per-instance RAM slider, Java path, resolution fields, JVM arguments, auto-open console toggle
+- **Launch bar**: instance picker popup, progress line, four-step launch sequence with English logs, stop/cancel support
+- Toast notifications with timed expiry
+
+## Run
+
+```sh
+cargo run -p less-launcher
+```
+
+Headless snapshot (works without a display server):
+
+```sh
+cargo run -p less-launcher -- --scene default --snap .tmp/home.png --size 1360x860
+```
+
+Scenes: `default` / `onboarding`, `onboarding-error`, `instances`, `discover`, `accounts`, `console`,
+`settings`, `create-dialog`, `add-account-dialog`, `launching`, `running`, `menu-open`, `empty-console`.
+`--scene default` shows onboarding; the other scenes start with the demo profile already created.
+
+## Test
+
+```sh
+cargo test --workspace
+```
+
+The headless tests drive the real Rune runtime with pointer input and timers.
+
+## Notes
+
+- All console log lines are in English. User-facing UI labels follow the Vietnamese skeleton.
+- Launching and Microsoft sign-in are simulated state machines in this MVP; hooking a real
+  `java` process and OAuth device flow into `packages/launch` and `packages/core` is the next step.

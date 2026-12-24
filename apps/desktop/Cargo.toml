@@ -1,0 +1,16 @@
+[package]
+name = "less-launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "less-launcher"
+path = "src/main.rs"
+
+[dependencies]
+rune = { workspace = true }
+rune-kit = { workspace = true }
+less-core = { workspace = true }
+less-launch = { workspace = true }
+less-ui = { workspace = true }
