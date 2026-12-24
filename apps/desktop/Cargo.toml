@@ -15,4 +15,5 @@ less-config = { workspace = true }
 less-core = { workspace = true }
 less-i18n = { workspace = true }
 less-launch = { workspace = true }
+less-profile = { workspace = true }
 less-ui = { workspace = true }
