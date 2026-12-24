@@ -130,6 +130,15 @@ pub fn divider(p: &Palette) -> El {
     el().w_full().h(1.0).fill(p.line_soft).a11y_hidden()
 }
 
+/// Small accent dot + label used to mark the active Java profile.
+pub fn active_badge(p: &Palette, label: &str) -> El {
+    row()
+        .center_y()
+        .gap(6.0)
+        .child(dot(p.accent_bright, 6.0))
+        .child(text(label.to_string()).font(text_style::SMALL_MED).color(p.accent_bright))
+}
+
 pub fn status_ready(p: &Palette, lang: Lang) -> El {
     row()
         .center_y()

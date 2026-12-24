@@ -89,6 +89,20 @@ mod tests {
         click(rt, "onboarding-submit");
     }
 
+    fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "less-launcher-fake-{tag}-{}-{unique}.exe",
+            std::process::id()
+        ));
+        std::fs::write(&path, b"fake").unwrap();
+        let text = path.to_string_lossy().into_owned();
+        (path, text)
+    }
+
     #[test]
     fn fresh_launch_shows_onboarding_before_the_main_shell() {
         let rt = onboarding_runtime();
@@ -432,16 +446,7 @@ mod tests {
 
     #[test]
     fn java_profile_popup_downloads_when_missing_and_edits_jvm_args_when_installed() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let fake_java = std::env::temp_dir().join(format!(
-            "less-launcher-fake-java-{}-{unique}.exe",
-            std::process::id()
-        ));
-        std::fs::write(&fake_java, b"fake").unwrap();
-        let fake_java = fake_java.to_string_lossy().into_owned();
+        let (fake_java_path, fake_java) = temp_fake_java("java");
 
         let mut rt = runtime();
         rt.update(|s, _| {
@@ -480,7 +485,7 @@ mod tests {
         assert!(rt.find("jre-download-21").is_some());
         assert!(rt.find("jvm-args").is_none());
 
-        let _ = std::fs::remove_file(&fake_java);
+        let _ = std::fs::remove_file(&fake_java_path);
     }
 
     #[test]
@@ -505,16 +510,7 @@ mod tests {
         assert!(rt.find("jre-download-table").is_some());
 
         // Save a JVM argument profile and persist it in the player's settings.
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let fake_java = std::env::temp_dir().join(format!(
-            "less-launcher-fake-java-save-{}-{unique}.exe",
-            std::process::id()
-        ));
-        std::fs::write(&fake_java, b"fake").unwrap();
-        let fake_java = fake_java.to_string_lossy().into_owned();
+        let (fake_java_path, fake_java) = temp_fake_java("save");
         rt.update(|s, _| {
             s.java_profiles[1].path = Some(fake_java.clone());
             s.close_java_profile_dialog();
@@ -527,21 +523,12 @@ mod tests {
         let saved = rt.state.settings_for(&rt.state.accounts[0].id.clone());
         assert_eq!(saved.java_profiles.len(), 2);
         assert_eq!(saved.java_profiles[1].jvm_args, "-Xmx4G");
-        let _ = std::fs::remove_file(&fake_java);
+        let _ = std::fs::remove_file(&fake_java_path);
     }
 
     #[test]
     fn java_profiles_can_be_deleted_and_installed_majors_are_not_offered_for_download() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let fake_java = std::env::temp_dir().join(format!(
-            "less-launcher-fake-java-delete-{}-{unique}.exe",
-            std::process::id()
-        ));
-        std::fs::write(&fake_java, b"fake").unwrap();
-        let fake_java = fake_java.to_string_lossy().into_owned();
+        let (fake_java_path, fake_java) = temp_fake_java("delete");
 
         let mut rt = runtime();
         rt.update(|s, _| {
@@ -583,20 +570,12 @@ mod tests {
         rt.frame(0.0);
         assert!(rt.find("settings-java").is_some());
 
-        let _ = std::fs::remove_file(&fake_java);
+        let _ = std::fs::remove_file(&fake_java_path);
     }
 
     #[test]
     fn background_java_download_result_is_applied_on_poll() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let fake_java = std::env::temp_dir().join(format!(
-            "less-launcher-fake-download-{}-{unique}.exe",
-            std::process::id()
-        ));
-        std::fs::write(&fake_java, b"fake").unwrap();
+        let (fake_java, _) = temp_fake_java("download");
 
         let mut rt = runtime();
         rt.update(|s, _| s.nav = Nav::Settings);

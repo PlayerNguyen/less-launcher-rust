@@ -4,7 +4,7 @@
 //! first supported provider (Eclipse Temurin); more providers can implement the same trait.
 
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -139,18 +139,7 @@ pub trait JreProvider {
 
     /// Downloads `release`'s archive to `dest`.
     fn download(&self, release: &JreRelease, dest: &Path) -> Result<()> {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(600)))
-            .build()
-            .into();
-        let mut response = agent
-            .get(&release.download_url)
-            .call()
-            .map_err(|err| Error::Http(err.to_string()))?;
-        let mut reader = response.body_mut().as_reader();
-        let mut file = fs::File::create(dest)?;
-        io::copy(&mut reader, &mut file).map_err(|err| Error::Http(err.to_string()))?;
-        Ok(())
+        download_archive(release, dest, None)
     }
 
     /// Downloads `release`'s archive while polling `cancel` so long downloads can be aborted.
@@ -160,11 +149,52 @@ pub trait JreProvider {
         dest: &Path,
         cancel: &AtomicBool,
     ) -> Result<()> {
-        if cancel.load(Ordering::SeqCst) {
-            return Err(Error::Other("download cancelled".into()));
-        }
+        check_cancelled(cancel)?;
         self.download(release, dest)
     }
+}
+
+fn check_cancelled(cancel: &AtomicBool) -> Result<()> {
+    if cancel.load(Ordering::SeqCst) {
+        Err(Error::Other("download cancelled".into()))
+    } else {
+        Ok(())
+    }
+}
+
+fn download_archive(
+    release: &JreRelease,
+    dest: &Path,
+    cancel: Option<&AtomicBool>,
+) -> Result<()> {
+    if let Some(cancel) = cancel {
+        check_cancelled(cancel)?;
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(600)))
+        .build()
+        .into();
+    let mut response = agent
+        .get(&release.download_url)
+        .call()
+        .map_err(|err| Error::Http(err.to_string()))?;
+    let mut reader = response.body_mut().as_reader();
+    let mut file = fs::File::create(dest)?;
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        if let Some(cancel) = cancel {
+            check_cancelled(cancel)?;
+        }
+        let read = reader
+            .read(&mut buffer)
+            .map_err(|err| Error::Http(err.to_string()))?;
+        if read == 0 {
+            break;
+        }
+        file.write_all(&buffer[..read])?;
+    }
+    file.flush()?;
+    Ok(())
 }
 
 /// Eclipse Adoptium (Temurin) JRE provider.
@@ -298,35 +328,7 @@ impl JreProvider for Adoptium {
         dest: &Path,
         cancel: &AtomicBool,
     ) -> Result<()> {
-        if cancel.load(Ordering::SeqCst) {
-            return Err(Error::Other("download cancelled".into()));
-        }
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(600)))
-            .build()
-            .into();
-        let mut response = agent
-            .get(&release.download_url)
-            .call()
-            .map_err(|err| Error::Http(err.to_string()))?;
-        let mut reader = response.body_mut().as_reader();
-        let mut file = fs::File::create(dest)?;
-        let mut buffer = [0u8; 64 * 1024];
-        loop {
-            if cancel.load(Ordering::SeqCst) {
-                let _ = file.flush();
-                return Err(Error::Other("download cancelled".into()));
-            }
-            let read = reader
-                .read(&mut buffer)
-                .map_err(|err| Error::Http(err.to_string()))?;
-            if read == 0 {
-                break;
-            }
-            file.write_all(&buffer[..read])?;
-        }
-        file.flush()?;
-        Ok(())
+        download_archive(release, dest, Some(cancel))
     }
 }
 

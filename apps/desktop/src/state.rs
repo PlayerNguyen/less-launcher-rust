@@ -346,6 +346,20 @@ impl LessState {
         self.commit_java_draft_to(index);
     }
 
+    /// Updates a Java profile's major version and auto-renames default profile names.
+    ///
+    /// Returns the new name when it was renamed.
+    fn assign_java_major(&mut self, target: usize, major: u32) -> Option<String> {
+        let profile = self.java_profiles.get_mut(target)?;
+        profile.major = major;
+        if profile.name.trim().is_empty() || profile.name.starts_with("Java profile") {
+            profile.name = format!("Java {major}");
+            Some(profile.name.clone())
+        } else {
+            None
+        }
+    }
+
     /// Loads a Java profile into the shared draft controls.
     fn load_java_draft(&mut self, index: usize) {
         let Some(profile) = self.java_profiles.get(index) else {
@@ -629,18 +643,14 @@ impl LessState {
         }
         self.commit_java_draft_to(index);
         let downloaded = less_jre::scan_java_roots(std::slice::from_ref(&self.jre_install_root()));
-        if let Some(profile) = self.java_profiles.get_mut(index) {
-            profile.major = major;
-            if profile.name.trim().is_empty() || profile.name.starts_with("Java profile") {
-                profile.name = format!("Java {major}");
-            }
-            if !LessState::java_profile_installed(profile)
-                && let Some(installation) =
-                    downloaded.into_iter().find(|item| item.major == Some(major))
-            {
-                profile.path = Some(installation.executable.to_string_lossy().into_owned());
-            }
+        if let Some(profile) = self.java_profiles.get_mut(index)
+            && !LessState::java_profile_installed(profile)
+            && let Some(installation) =
+                downloaded.into_iter().find(|item| item.major == Some(major))
+        {
+            profile.path = Some(installation.executable.to_string_lossy().into_owned());
         }
+        self.assign_java_major(index, major);
         if self.java_dialog == Some(index)
             && let Some(profile) = self.java_profiles.get(index)
         {
@@ -668,16 +678,8 @@ impl LessState {
         self.commit_java_draft();
         let target = self.java_dialog.unwrap_or(self.active_java_profile);
         if let Some(major) = detected_major {
-            let mut renamed = None;
-            if let Some(profile) = self.java_profiles.get_mut(target) {
-                profile.major = major;
-                if profile.name.trim().is_empty() || profile.name.starts_with("Java profile") {
-                    profile.name = format!("Java {major}");
-                    renamed = Some(profile.name.clone());
-                }
-            }
-            if self.java_dialog == Some(target)
-                && let Some(name) = renamed
+            if let Some(name) = self.assign_java_major(target, major)
+                && self.java_dialog == Some(target)
             {
                 self.java_name.replace_text(name);
             }
@@ -932,15 +934,10 @@ impl LessState {
         match result {
             Ok(executable) => {
                 let path = executable.to_string_lossy().into_owned();
-                let mut renamed = None;
                 if let Some(profile) = self.java_profiles.get_mut(target) {
                     profile.path = Some(path.clone());
-                    profile.major = major;
-                    if profile.name.trim().is_empty() || profile.name.starts_with("Java profile") {
-                        profile.name = format!("Java {major}");
-                        renamed = Some(profile.name.clone());
-                    }
                 }
+                let renamed = self.assign_java_major(target, major);
                 if self.java_dialog == Some(target) {
                     if let Some(name) = renamed {
                         self.java_name.replace_text(name);

@@ -2,11 +2,11 @@
 
 use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon};
+use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
 use rune::{Align, Color, El, TextStyle, Tx, col, el, row, text, text_input};
 
 use crate::state::LessState;
-use crate::widgets::{action_button, divider, section_header};
+use crate::widgets::{action_button, active_badge, divider, section_header};
 
 pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
@@ -186,15 +186,7 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
                         .center_y()
                         .gap(8.0)
                         .children(active.then(|| {
-                            row()
-                                .center_y()
-                                .gap(6.0)
-                                .child(dot(p.accent_bright, 6.0))
-                                .child(
-                                    text(i18n::tr(lang, Key::SettingsJavaProfileActive))
-                                        .font(text_style::SMALL_MED)
-                                        .color(p.accent_bright),
-                                )
+                            active_badge(p, i18n::tr(lang, Key::SettingsJavaProfileActive))
                         }))
                         .child(icon(Icon::ChevronRight, 14.0, p.dim)),
                 ),

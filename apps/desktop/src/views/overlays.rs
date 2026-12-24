@@ -8,7 +8,7 @@ use rune::{Align, Color, El, Side, TextStyle, Tx, col, el, row, text, text_input
 
 use crate::state::{Dialog, LessState, ToastKind};
 use crate::views::text_field;
-use crate::widgets::{action_button, divider, instance_summary};
+use crate::widgets::{action_button, active_badge, divider, instance_summary};
 
 pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let lang = s.lang;
@@ -105,18 +105,22 @@ fn backdrop(dialog: El) -> El {
         .child(dialog)
 }
 
-fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
+fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
     col()
         .key(key)
         .role("dialog")
-        .label(title)
-        .w(440.0)
-        .padding(24.0)
-        .gap(18.0)
+        .w(width)
+        .padding(padding)
+        .gap(gap)
         .radius(16.0)
         .fill(p.card)
         .border(1.0, p.line)
         .shadow(18.0, 48.0, Color::BLACK.alpha(0.55))
+}
+
+fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
+    modal_panel(p, key, 440.0, 24.0, 18.0)
+        .label(title)
         .modal(true, |s: &mut LessState| s.close_dialog())
         .child(
             row()
@@ -456,17 +460,8 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
         |s: &mut LessState| &mut s.java_name,
     );
 
-    let mut shell = col()
-        .key("java-profile-dialog")
-        .role("dialog")
+    let mut shell = modal_panel(p, "java-profile-dialog", 540.0, 22.0, 16.0)
         .label(title.clone())
-        .w(540.0)
-        .padding(22.0)
-        .gap(16.0)
-        .radius(16.0)
-        .fill(p.card)
-        .border(1.0, p.line)
-        .shadow(18.0, 48.0, Color::BLACK.alpha(0.55))
         .modal(true, |s: &mut LessState| s.close_java_profile_dialog())
         .child(header)
         .child(divider(p))
@@ -478,6 +473,17 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                 .child(name_input),
         );
 
+    let cancel_button = || {
+        action_button(
+            p,
+            "java-profile-cancel",
+            i18n::tr(lang, Key::Cancel),
+            None,
+            ButtonKind::Ghost,
+            ButtonSize::Regular,
+            |s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog(),
+        )
+    };
     let delete_button = action_button(
         p,
         "java-profile-delete",
@@ -631,15 +637,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                             .center_y()
                             .gap(8.0)
                             .child(if active {
-                                row()
-                                    .center_y()
-                                    .gap(6.0)
-                                    .child(dot(p.accent_bright, 6.0))
-                                    .child(
-                                        text(i18n::tr(lang, Key::SettingsJavaProfileActive))
-                                            .font(text_style::SMALL_MED)
-                                            .color(p.accent_bright),
-                                    )
+                                active_badge(p, i18n::tr(lang, Key::SettingsJavaProfileActive))
                             } else {
                                 action_button(
                                     p,
@@ -659,15 +657,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                         row()
                             .center_y()
                             .gap(8.0)
-                            .child(action_button(
-                                p,
-                                "java-profile-cancel",
-                                i18n::tr(lang, Key::Cancel),
-                                None,
-                                ButtonKind::Ghost,
-                                ButtonSize::Regular,
-                                |s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog(),
-                            ))
+                            .child(cancel_button())
                             .child(action_button(
                                 p,
                                 "java-profile-save",
@@ -824,15 +814,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                     .center_y()
                     .gap(8.0)
                     .child(delete_button)
-                    .child(action_button(
-                        p,
-                        "java-profile-cancel",
-                        i18n::tr(lang, Key::Cancel),
-                        None,
-                        ButtonKind::Ghost,
-                        ButtonSize::Regular,
-                        |s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog(),
-                    )),
+                    .child(cancel_button()),
             );
     }
     backdrop(shell)

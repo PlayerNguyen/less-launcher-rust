@@ -140,6 +140,18 @@ fn push_unique(out: &mut Vec<JavaInstallation>, installation: JavaInstallation) 
     out.push(installation);
 }
 
+pub(crate) fn sorted_child_dirs(root: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut children: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.is_dir())
+        .collect();
+    children.sort();
+    children
+}
+
 fn scan_root(root: &Path, depth: usize, out: &mut Vec<JavaInstallation>) {
     if !root.is_dir() {
         return;
@@ -151,15 +163,7 @@ fn scan_root(root: &Path, depth: usize, out: &mut Vec<JavaInstallation>) {
     if depth == 0 {
         return;
     }
-    let Ok(entries) = fs::read_dir(root) else {
-        return;
-    };
-    let mut children: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .filter(|path| path.is_dir())
-        .collect();
-    children.sort();
-    for child in children {
+    for child in sorted_child_dirs(root) {
         scan_root(&child, depth - 1, out);
     }
 }

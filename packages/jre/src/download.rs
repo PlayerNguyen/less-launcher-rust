@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use less_error::{Error, Result};
 
 use crate::provider::{JrePlatform, JreProvider};
-use crate::{JavaInstallation, inspect_java_home, java_executable_name};
+use crate::{JavaInstallation, inspect_java_home, java_executable_name, sorted_child_dirs};
 
 /// Downloads and installs a JRE for `major` under `install_root`.
 ///
@@ -123,18 +123,9 @@ pub fn find_java_home(root: &Path, depth: usize) -> Option<PathBuf> {
     if depth == 0 || !root.is_dir() {
         return None;
     }
-    let entries = fs::read_dir(root).ok()?;
-    let mut children: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .filter(|path| path.is_dir())
-        .collect();
-    children.sort();
-    for child in children {
-        if let Some(found) = find_java_home(&child, depth - 1) {
-            return Some(found);
-        }
-    }
-    None
+    sorted_child_dirs(root)
+        .into_iter()
+        .find_map(|child| find_java_home(&child, depth - 1))
 }
 
 fn is_zip_archive(path: &Path) -> bool {
