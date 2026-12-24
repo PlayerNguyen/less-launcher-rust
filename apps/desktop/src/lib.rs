@@ -26,6 +26,7 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("console", |s| apply_scene(s, Scene::Console)),
     ("settings", |s| apply_scene(s, Scene::Settings)),
     ("create-dialog", |s| apply_scene(s, Scene::CreateDialog)),
+    ("create-dialog-select", |s| apply_scene(s, Scene::CreateDialogSelect)),
     ("add-account-dialog", |s| apply_scene(s, Scene::AddAccountDialog)),
     ("launching", |s| apply_scene(s, Scene::Launching)),
     ("running", |s| apply_scene(s, Scene::Running)),
@@ -234,8 +235,17 @@ mod tests {
         assert!(rt.find("wizard-arg-minecraft_version-option-1.21.4").is_none());
         assert_eq!(rt.state.wizard_provider, "vanilla");
         assert_eq!(rt.state.wizard_value("minecraft_version"), Some("1.21.4"));
+        let default_name = rt.state.wizard_value("name").unwrap().to_string();
+        assert_eq!(
+            default_name.split(' ').count(),
+            2,
+            "a random simple name should be prefilled"
+        );
+        assert!(rt.find("wizard-name-randomize").is_some());
 
-        // Empty name is rejected.
+        // Empty name is rejected after clearing the suggestion.
+        rt.update(|s, _| s.set_wizard_value("name", ""));
+        rt.frame(0.0);
         let (x, y) = rt.find("dialog-create").unwrap();
         rt.pointer_down(x, y);
         rt.pointer_up(x, y);
@@ -341,7 +351,10 @@ mod tests {
     #[test]
     fn wizard_name_input_accepts_typed_text() {
         let mut rt = runtime();
-        rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+        rt.update(|s, _| {
+            s.open_dialog(crate::state::Dialog::CreateInstance);
+            s.set_wizard_value("name", "");
+        });
         rt.frame(0.0);
         click(&mut rt, "wizard-arg-name");
         rt.paste("Typed World");
@@ -350,6 +363,21 @@ mod tests {
         click(&mut rt, "dialog-create");
         assert_eq!(rt.state.instances.len(), 5);
         assert_eq!(rt.state.selected_instance().unwrap().name, "Typed World");
+    }
+
+    #[test]
+    fn wizard_randomizes_instance_name_with_simple_words() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+        rt.frame(0.0);
+        let first = rt.state.wizard_value("name").unwrap().to_string();
+        assert_eq!(first.split(' ').count(), 2);
+        assert!(!first.trim().is_empty());
+
+        click(&mut rt, "wizard-name-randomize");
+        let second = rt.state.wizard_value("name").unwrap().to_string();
+        assert_eq!(second.split(' ').count(), 2);
+        assert!(second.chars().all(|character| character.is_ascii_alphanumeric() || character == ' '));
     }
 
     #[test]

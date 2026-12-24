@@ -160,6 +160,7 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardVanillaDescription => "Các bản Minecraft: Java Edition chính thức, không mod loader.",
         Key::WizardArgNameHelp => "Hiển thị trong danh sách phiên bản của launcher.",
         Key::WizardArgVersionHelp => "Chọn một bản phát hành Minecraft Vanilla.",
+        Key::WizardNameRandomize => "Ngẫu nhiên",
         Key::WizardManifestLoading => "Đang tải danh sách phiên bản Minecraft từ manifest...",
         Key::WizardManifestOffline => "Không tải được manifest phiên bản Minecraft. Đang dùng danh sách mặc định.",
         Key::FieldInstanceName => "Tên phiên bản",

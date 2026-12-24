@@ -160,6 +160,7 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardVanillaDescription => "Official Minecraft: Java Edition releases with no mod loader.",
         Key::WizardArgNameHelp => "Shown in the launcher instance list.",
         Key::WizardArgVersionHelp => "Choose a vanilla Minecraft release.",
+        Key::WizardNameRandomize => "Random",
         Key::WizardManifestLoading => "Loading Minecraft versions from the version manifest...",
         Key::WizardManifestOffline => "Couldn't load the Minecraft version manifest. Showing built-in versions.",
         Key::FieldInstanceName => "Instance name",

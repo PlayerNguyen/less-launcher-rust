@@ -1,5 +1,8 @@
 //! Vanilla Minecraft instance provider and its creation wizard.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use less_error::{Error, Result};
 use less_minecraft::{MinecraftApi, VersionManifest};
 
@@ -22,6 +25,58 @@ pub const DEFAULT_MINECRAFT_VERSION: &str = "1.21.4";
 pub const MINECRAFT_VERSIONS: &[&str] = &[
     "1.21.4", "1.21.1", "1.20.6", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.12.2", "1.8.9",
 ];
+
+const INSTANCE_NAME_ADJECTIVES: &[&str] = &[
+    "Calm", "Bright", "Lucky", "Silent", "Sunny", "Misty", "Wild", "Cozy", "Swift", "Gentle",
+    "Golden", "Frosty", "Amber", "Emerald", "Starry", "Mellow",
+];
+const INSTANCE_NAME_NOUNS: &[&str] = &[
+    "Creeper", "Zombie", "Skeleton", "Enderman", "Warden", "Ghast", "Slime", "Villager",
+    "Axolotl", "Panda", "Wolf", "Blaze", "Golem", "Guardian", "Dragon", "Shulker",
+];
+
+static INSTANCE_NAME_SEED: AtomicU64 = AtomicU64::new(0);
+
+fn next_name_seed() -> u64 {
+    let mut expected = INSTANCE_NAME_SEED.load(Ordering::Relaxed);
+    loop {
+        let seed = if expected == 0 {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|duration| duration.as_nanos() as u64)
+                .unwrap_or(0);
+            nanos ^ ((std::process::id() as u64) << 32) ^ 0x9E37_79B9_7F4A_7C15
+        } else {
+            expected
+        };
+        let next = {
+            let mut value = seed;
+            value ^= value << 13;
+            value ^= value >> 7;
+            value ^= value << 17;
+            value
+        };
+        match INSTANCE_NAME_SEED.compare_exchange_weak(
+            expected,
+            next,
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+        ) {
+            Ok(_) => return next,
+            Err(actual) => expected = actual,
+        }
+    }
+}
+
+/// Generates a simple two-word instance name suggestion such as `Misty Creeper`.
+///
+/// The result is chosen from small built-in adjective and noun lists without extra dependencies.
+pub fn random_instance_name() -> String {
+    let seed = next_name_seed();
+    let adjective = INSTANCE_NAME_ADJECTIVES[(seed % INSTANCE_NAME_ADJECTIVES.len() as u64) as usize];
+    let noun = INSTANCE_NAME_NOUNS[((seed >> 32) % INSTANCE_NAME_NOUNS.len() as u64) as usize];
+    format!("{adjective} {noun}")
+}
 
 /// Instance provider for unmodded, vanilla Minecraft releases.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -261,6 +316,21 @@ mod tests {
             }
             other => panic!("expected select input, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn random_instance_names_use_simple_words() {
+        let names: Vec<String> = (0..6).map(|_| random_instance_name()).collect();
+        for name in &names {
+            let words: Vec<&str> = name.split(' ').collect();
+            assert_eq!(words.len(), 2, "unexpected name shape: {name}");
+            assert!(INSTANCE_NAME_ADJECTIVES.contains(&words[0]));
+            assert!(INSTANCE_NAME_NOUNS.contains(&words[1]));
+        }
+        assert!(
+            names.iter().any(|name| name != &names[0]),
+            "successive suggestions should vary"
+        );
     }
 
     #[test]

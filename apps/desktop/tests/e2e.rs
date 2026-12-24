@@ -22,6 +22,7 @@ const SCENES: &[&str] = &[
     "console",
     "settings",
     "create-dialog",
+    "create-dialog-select",
     "add-account-dialog",
     "launching",
     "running",

@@ -52,6 +52,7 @@ pub enum Scene {
     Console,
     Settings,
     CreateDialog,
+    CreateDialogSelect,
     AddAccountDialog,
     Launching,
     Running,
@@ -1373,12 +1374,22 @@ impl LessState {
         if let Some(wizard) = self.wizard_definition_for(provider_id) {
             for argument in wizard.arguments {
                 let mut edit = TextEdit::default();
-                if let Some(default) = argument.default_value {
+                if provider_id == VANILLA_PROVIDER_ID && argument.id == ARG_INSTANCE_NAME {
+                    edit.replace_text(&less_instance::random_instance_name());
+                } else if let Some(default) = argument.default_value {
                     edit.replace_text(&default);
                 }
                 self.wizard_values.insert(argument.id.to_string(), edit);
             }
         }
+    }
+
+    /// Replaces the wizard's instance name with a new simple random suggestion.
+    pub fn randomize_wizard_name(&mut self) {
+        self.set_wizard_value(
+            ARG_INSTANCE_NAME,
+            &less_instance::random_instance_name(),
+        );
     }
 
     /// Switches the instance-creation wizard to another registered provider.
@@ -1660,6 +1671,15 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.ensure_demo_profile();
             s.nav = Nav::Instances;
             s.open_dialog(Dialog::CreateInstance);
+        }
+        Scene::CreateDialogSelect => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Instances;
+            s.auto_fetch_manifest = false;
+            s.wizard_versions = None;
+            s.wizard_manifest_job = None;
+            s.open_dialog(Dialog::CreateInstance);
+            s.wizard_select_open = Some(less_instance::ARG_MINECRAFT_VERSION.to_string());
         }
         Scene::AddAccountDialog => {
             s.ensure_demo_profile();
