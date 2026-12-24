@@ -40,5 +40,23 @@ jobs:
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Run workspace tests
-        run: cargo test --workspace
+      - name: Run workspace unit tests
+        run: cargo test --workspace --lib --bins
+
+  e2e:
+    name: E2E smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rune Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libvulkan1 mesa-vulkan-drivers libxkbcommon-dev libwayland-dev pkg-config
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build desktop app
+        run: cargo build -p less-launcher
+      - name: Run e2e smoke tests
+        run: cargo test -p less-launcher --test e2e -- --test-threads=1

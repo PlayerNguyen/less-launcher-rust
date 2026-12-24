@@ -8,6 +8,7 @@
     "build": "cargo build --workspace",
     "check": "cargo check --workspace",
     "test": "cargo test --workspace",
+    "test:e2e": "cargo test -p less-launcher --test e2e -- --test-threads=1",
     "check:duplicates": "jscpd"
   },
   "devDependencies": {
