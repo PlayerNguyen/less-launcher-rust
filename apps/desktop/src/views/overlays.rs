@@ -2,9 +2,14 @@
 
 use less_core::AccountKind;
 use less_i18n::{self as i18n, Key, Lang};
+use less_instance::{
+    ARG_INSTANCE_NAME, WizardArgumentKind, available_providers, find_provider,
+};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon};
-use rune::{Align, Color, El, Side, TextStyle, Tx, col, el, row, text, text_input};
+use rune::{
+    Align, Color, El, ScrollSpec, Side, TextStyle, Tx, col, el, row, text, text_input,
+};
 
 use crate::state::{Dialog, LessState, ToastKind};
 use crate::views::text_field;
@@ -47,6 +52,16 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
                 .pb(5.0),
         );
 
+    if s.instances.is_empty() {
+        menu = menu.child(
+            row()
+                .key("menu-empty")
+                .w_full()
+                .padding(10.0)
+                .child(text(i18n::tr(lang, Key::QuickEmpty)).font(text_style::SMALL).color(p.muted)),
+        );
+    }
+
     for inst in &s.instances {
         let selected = inst.id == s.selected_instance;
         let id = inst.id.clone();
@@ -86,11 +101,18 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     vec![scrim, menu]
 }
 
-pub fn dialog(s: &LessState, p: &Palette) -> El {
+/// Pushes the active dialog (and any popup overlays such as an open wizard select) into
+/// `overlays`.
+pub fn dialog(s: &LessState, p: &Palette, overlays: &mut Vec<El>) {
     match s.dialog {
-        Dialog::CreateInstance => create_instance_dialog(s, p),
-        Dialog::AddAccount => add_account_dialog(s, p),
-        Dialog::None => el(),
+        Dialog::CreateInstance => {
+            let mut select_overlays = Vec::new();
+            let dialog = create_instance_dialog(s, p, &mut select_overlays);
+            overlays.push(dialog);
+            overlays.extend(select_overlays);
+        }
+        Dialog::AddAccount => overlays.push(add_account_dialog(s, p)),
+        Dialog::None => {}
     }
 }
 
@@ -104,6 +126,10 @@ fn backdrop(dialog: El) -> El {
         .fill(Color::BLACK.alpha(0.55))
         .child(dialog)
 }
+
+const DIALOG_WIDTH: f32 = 440.0;
+const DIALOG_PADDING: f32 = 24.0;
+const DIALOG_INNER_WIDTH: f32 = DIALOG_WIDTH - DIALOG_PADDING * 2.0;
 
 fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
     col()
@@ -119,7 +145,7 @@ fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f3
 }
 
 fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
-    modal_panel(p, key, 440.0, 24.0, 18.0)
+    modal_panel(p, key, DIALOG_WIDTH, DIALOG_PADDING, 18.0)
         .label(title)
         .modal(true, |s: &mut LessState| s.close_dialog())
         .child(
@@ -189,32 +215,40 @@ fn caption_label(p: &Palette, label: &str) -> El {
     text(label).font(text_style::CAPTION).color(p.muted)
 }
 
-fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
+fn create_instance_dialog(
+    s: &LessState,
+    p: &Palette,
+    select_overlays: &mut Vec<El>,
+) -> El {
     let lang = s.lang;
-    let name_input = text_field(
-        p,
-        &s.draft_name,
-        "draft-name",
-        i18n::tr(lang, Key::FieldInstanceName),
-        i18n::tr(lang, Key::PlaceholderInstanceName),
-        TextStyle::new(13.0, 400.0),
-        |s: &mut LessState| &mut s.draft_name,
-    )
-    .w_full()
-    .autofocus()
-    .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx));
+    let providers = available_providers();
+    let selected_provider = find_provider(&s.wizard_provider)
+        .or_else(|| providers.first().copied());
 
-    let version_input = text_field(
-        p,
-        &s.draft_version,
-        "draft-version",
-        i18n::tr(lang, Key::FieldMcVersion),
-        "1.21.4",
-        TextStyle::new(13.0, 400.0),
-        |s: &mut LessState| &mut s.draft_version,
-    )
-    .w_full()
-    .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx));
+    let mut provider_buttons = row().w_full().gap(8.0);
+    for provider in providers {
+        let provider_id = provider.id().to_string();
+        let selected = selected_provider
+            .is_some_and(|selected| selected.id() == provider.id());
+        provider_buttons = provider_buttons.child(
+            action_button(
+                p,
+                format!("wizard-provider-{}", provider.id()),
+                i18n::provider_label(lang, provider.id()),
+                Some(Icon::Box),
+                if selected {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Secondary
+                },
+                ButtonSize::Regular,
+                move |s: &mut LessState, _tx: &mut Tx| {
+                    s.select_wizard_provider(&provider_id);
+                },
+            )
+            .grow(1.0),
+        );
+    }
 
     let mut body = dialog_shell(
         p,
@@ -223,59 +257,262 @@ fn create_instance_dialog(s: &LessState, p: &Palette) -> El {
         i18n::tr(lang, Key::CreateInstanceSubtitle),
         lang,
     )
-    .child(col().w_full().gap(6.0).child(field_label(p, i18n::tr(lang, Key::FieldInstanceName))).child(name_input))
     .child(
         col()
             .w_full()
             .gap(6.0)
-            .child(field_label(p, i18n::tr(lang, Key::FieldMcVersion)))
-            .child(version_input),
-    )
-    .child(
-        row()
-            .w_full()
-            .gap(12.0)
-            .child(
-                col()
-                    .gap(6.0)
-                    .child(caption_label(p, i18n::tr(lang, Key::FieldModLoader)))
-                    .child(action_button(
-                        p,
-                        "draft-loader",
-                        i18n::loader_label(lang, s.draft_loader),
-                        None,
-                        ButtonKind::Secondary,
-                        ButtonSize::Regular,
-                        |s: &mut LessState, _tx: &mut Tx| s.cycle_draft_loader(),
-                    )),
-            )
-            .child(
-                col()
-                    .gap(6.0)
-                    .child(caption_label(p, i18n::tr(lang, Key::FieldDefaultRam)))
-                    .child(
-                        row()
-                            .h(36.0)
-                            .px(14.0)
-                            .center_y()
-                            .radius(9.0)
-                            .fill(p.field)
-                            .border(1.0, p.line)
-                            .child(
-                                text(format!("{} GB", less_core::DEFAULT_RAM_GB))
-                                    .font(text_style::SMALL_MED)
-                                    .color(p.muted),
-                            ),
-                    ),
-            ),
-    )
-    .child(
-        text(i18n::tr(lang, Key::CreateInstanceNote))
-            .w_full()
-            .wrap()
-            .font(text_style::SMALL.lh(18.0))
-            .color(p.faint),
+            .child(field_label(p, i18n::tr(lang, Key::FieldInstanceProvider)))
+            .child(provider_buttons),
     );
+
+    if let Some(provider) = selected_provider {
+        let provider_desc = i18n::provider_description(lang, provider.id());
+        body = body.child(
+            text(provider_desc)
+                .w_full()
+                .wrap()
+                .font(text_style::SMALL.lh(18.0))
+                .color(p.muted),
+        );
+        let wizard = s
+            .wizard_definition()
+            .unwrap_or_else(|| provider.wizard());
+        for argument in &wizard.arguments {
+            let arg_label = i18n::wizard_argument_label(lang, argument.id);
+            let mut label_row = row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(8.0)
+                .child(field_label(p, &arg_label));
+            if argument.id == ARG_INSTANCE_NAME {
+                label_row = label_row.child(action_button(
+                    p,
+                    "wizard-name-randomize",
+                    i18n::tr(lang, Key::WizardNameRandomize),
+                    Some(Icon::Sparkle),
+                    ButtonKind::Ghost,
+                    ButtonSize::Small,
+                    |s: &mut LessState, _tx: &mut Tx| s.randomize_wizard_name(),
+                ));
+            }
+            let mut field = col().w_full().gap(6.0).child(label_row);
+            if let Some(help) = i18n::wizard_argument_help(lang, argument.id) {
+                field = field.child(caption_label(p, help));
+            }
+            match &argument.kind {
+                WizardArgumentKind::Text => {
+                    let placeholder = i18n::wizard_argument_placeholder(lang, argument.id);
+                    let arg_id = argument.id.to_string();
+                    let edit = s
+                        .wizard_values
+                        .get(argument.id)
+                        .cloned()
+                        .unwrap_or_default();
+                    let input = text_input(&edit, TextStyle::new(13.0, 400.0))
+                        .key(format!("wizard-arg-{}", argument.id))
+                        .label(arg_label)
+                        .placeholder(&placeholder, p.faint)
+                        .color(p.text)
+                        .w_full()
+                        .h(38.0)
+                        .px(11.0)
+                        .radius(9.0)
+                        .fill(p.field)
+                        .border(1.0, p.line)
+                        .focus_border(p.accent_bright)
+                        .align_y(Align::Center)
+                        .autofocus()
+                        .select_all_on_focus(true)
+                        .on_edit(move |s: &mut LessState| {
+                            s.wizard_values
+                                .get_mut(&arg_id)
+                                .expect("wizard argument initialized")
+                        })
+                        .on_submit(|s: &mut LessState, tx: &mut Tx| {
+                            s.submit_create_instance(tx)
+                        });
+                    field = field.child(input);
+                }
+                WizardArgumentKind::Select { options } => {
+                    let current = s
+                        .wizard_values
+                        .get(argument.id)
+                        .map(|edit| edit.text.trim().to_string())
+                        .unwrap_or_default();
+                    let current_label = options
+                        .iter()
+                        .find(|option| option.value == current)
+                        .map(|option| option.label.clone())
+                        .unwrap_or_else(|| current.clone());
+                    let open = s.wizard_select_open.as_deref() == Some(argument.id);
+                    let trigger_key = format!("wizard-arg-{}-trigger", argument.id);
+                    let toggle_id = argument.id.to_string();
+                    let trigger = row()
+                        .key(trigger_key.clone())
+                        .role("button")
+                        .label(&arg_label)
+                        .focusable(true)
+                        .w_full()
+                        .h(38.0)
+                        .px(11.0)
+                        .center_y()
+                        .justify_between()
+                        .gap(8.0)
+                        .radius(9.0)
+                        .fill(p.field)
+                        .border(1.0, if open { p.accent_bright } else { p.line })
+                        .hover(p.raised)
+                        .press(p.raised_2)
+                        .motion(rune::tok::motion::SNAPPY)
+                        .on_press(move |s: &mut LessState, tx: &mut Tx| {
+                            s.wizard_select_open =
+                                if s.wizard_select_open.as_deref() == Some(toggle_id.as_str()) {
+                                    None
+                                } else {
+                                    Some(toggle_id.clone())
+                                };
+                            s.arm_timers(tx);
+                        })
+                        .child(
+                            text(if current_label.is_empty() {
+                                i18n::tr(lang, Key::FieldMcVersion).to_string()
+                            } else {
+                                current_label
+                            })
+                            .font(TextStyle::new(13.0, 400.0))
+                            .color(if current.is_empty() { p.faint } else { p.text })
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .truncate(),
+                        )
+                        .child(icon(Icon::ChevronDown, 14.0, p.faint));
+                    field = field.child(trigger);
+
+                    if open && !options.is_empty() {
+                        select_overlays.push(
+                            el()
+                                .key("wizard-select-scrim")
+                                .absolute(0.0, 0.0)
+                                .w_full()
+                                .h_full()
+                                .on_press(|s: &mut LessState, tx: &mut Tx| {
+                                    s.wizard_select_open = None;
+                                    s.arm_timers(tx);
+                                }),
+                        );
+                        let mut menu = col()
+                            .key(format!("wizard-arg-{}-menu", argument.id))
+                            .role("listbox")
+                            .label(&arg_label)
+                            .w(DIALOG_INNER_WIDTH)
+                            .max_h(226.0)
+                            .min_h(0.0)
+                            .padding(4.0)
+                            .gap(1.0)
+                            .radius(12.0)
+                            .fill(p.card)
+                            .border(1.0, p.line)
+                            .shadow(12.0, 32.0, Color::BLACK.alpha(0.45))
+                            .anchored(trigger_key, Side::Bottom, Align::Start, 6.0)
+                            .scroll(ScrollSpec::default())
+                            .on_escape(|s: &mut LessState, tx: &mut Tx| {
+                                s.wizard_select_open = None;
+                                s.arm_timers(tx);
+                            });
+                        for option in options {
+                            let option_id = argument.id.to_string();
+                            let value = option.value.clone();
+                            let selected = option.value == current;
+                            menu = menu.child(
+                                row()
+                                    .key(format!(
+                                        "wizard-arg-{}-option-{}",
+                                        argument.id, option.value
+                                    ))
+                                    .role("button")
+                                    .label(option.label.clone())
+                                    .focusable(true)
+                                    .w_full()
+                                    .h(32.0)
+                                    .px(10.0)
+                                    .center_y()
+                                    .justify_between()
+                                    .gap(8.0)
+                                    .radius(7.0)
+                                    .fill(if selected {
+                                        p.raised
+                                    } else {
+                                        Color::TRANSPARENT
+                                    })
+                                    .hover(p.card_hover)
+                                    .press(p.raised_2)
+                                    .on_press(move |s: &mut LessState, tx: &mut Tx| {
+                                        s.set_wizard_value(&option_id, &value);
+                                        s.wizard_select_open = None;
+                                        s.arm_timers(tx);
+                                    })
+                                    .child(
+                                        text(option.label.clone())
+                                            .font(text_style::SMALL_MED)
+                                            .color(if selected { p.accent_bright } else { p.text })
+                                            .grow(1.0)
+                                            .min_w(0.0)
+                                            .truncate(),
+                                    )
+                                    .children(selected.then(|| {
+                                        icon(Icon::Check, 14.0, p.accent_bright)
+                                    })),
+                            );
+                        }
+                        select_overlays.push(menu);
+                    }
+                }
+            }
+            body = body.child(field);
+        }
+    }
+
+    if s.wizard_manifest_job.is_some() {
+        body = body.child(
+            row()
+                .key("wizard-manifest-status")
+                .w_full()
+                .center_y()
+                .gap(8.0)
+                .child(dot(p.amber, 6.0))
+                .child(
+                    text(i18n::tr(lang, Key::WizardManifestLoading))
+                        .font(text_style::SMALL)
+                        .color(p.amber),
+                ),
+        );
+    } else if s.wizard_manifest_error.is_some() {
+        body = body.child(
+            text(i18n::tr(lang, Key::WizardManifestOffline))
+                .key("wizard-manifest-status")
+                .w_full()
+                .wrap()
+                .font(text_style::SMALL.lh(18.0))
+                .color(p.amber),
+        );
+    }
+
+    body = body
+        .child(
+            text(i18n::tr(lang, Key::WizardProviderNote))
+                .w_full()
+                .wrap()
+                .font(text_style::SMALL.lh(18.0))
+                .color(p.faint),
+        )
+        .child(
+            text(i18n::tr(lang, Key::CreateInstanceNote))
+                .w_full()
+                .wrap()
+                .font(text_style::SMALL.lh(18.0))
+                .color(p.faint),
+        );
 
     if let Some(error) = &s.dialog_error {
         body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));

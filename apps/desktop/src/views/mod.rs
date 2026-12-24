@@ -69,7 +69,7 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
         );
 
     if s.dialog != crate::state::Dialog::None {
-        overlays.push(overlays::dialog(s, &p));
+        overlays::dialog(s, &p, &mut overlays);
     }
     if s.instance_menu_open {
         overlays.extend(overlays::instance_menu(s, &p));
@@ -313,6 +313,10 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let phase = s.launch.phase();
     let inst = s.selected_instance();
+    let has_instance = inst.is_some();
+    let instance_name = inst
+        .map(|instance| instance.name.clone())
+        .unwrap_or_else(|| i18n::tr(lang, Key::LaunchNoInstance).to_string());
 
     let trigger = row()
         .key("instance-trigger")
@@ -334,7 +338,11 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
                 .fill(p.raised)
                 .border(1.0, p.line_soft)
                 .shrink()
-                .child(icon(Icon::Package, 17.0, p.accent_bright)),
+                .child(icon(
+                    Icon::Package,
+                    17.0,
+                    if has_instance { p.accent_bright } else { p.faint },
+                )),
         )
         .child(
             col()
@@ -345,7 +353,7 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
                     row()
                         .center_y()
                         .gap(5.0)
-                        .child(text(inst.name.clone()).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
+                        .child(text(instance_name).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
                         .child(icon(Icon::ChevronDown, 14.0, p.faint)),
                 ),
         );
@@ -354,7 +362,9 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
 
     let running = phase.is_running();
     let busy = phase.is_busy();
-    let (bg, hover, fg, glyph, shadow) = if running {
+    let (bg, hover, fg, glyph, shadow) = if !has_instance {
+        (p.raised, p.raised, p.faint, Icon::Play, Color::TRANSPARENT)
+    } else if running {
         (p.red, p.red_soft, p.bg_deep, Icon::Stop, p.red.alpha(0.16))
     } else if busy {
         (p.accent.alpha(0.22), p.accent.alpha(0.22), p.accent_bright, Icon::Play, Color::TRANSPARENT)
@@ -382,6 +392,14 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
         .child(icon(glyph, 14.0, fg))
         .child(text(play_key).font(TextStyle::new(13.5, 700.0)).color(fg).a11y_hidden());
 
+    let status_label = if has_instance {
+        i18n::launch_status_label(lang, phase).to_string()
+    } else {
+        i18n::tr(lang, Key::LaunchNoInstance).to_string()
+    };
+    let status_detail = inst
+        .map(|instance| format!("{} RAM  ·  JDK 21", instance.ram_label()))
+        .unwrap_or_default();
     let right = row()
         .center_y()
         .gap(16.0)
@@ -389,9 +407,9 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
             col()
                 .items_end()
                 .gap(2.0)
-                .child(text(i18n::launch_status_label(lang, phase)).font(text_style::SMALL_MED).color(p.text))
+                .child(text(status_label).font(text_style::SMALL_MED).color(p.text))
                 .child(
-                    text(format!("{} RAM  ·  JDK 21", inst.ram_label()))
+                    text(status_detail)
                         .font(text_style::CAPTION)
                         .color(p.faint),
                 ),

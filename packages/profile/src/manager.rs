@@ -1,13 +1,26 @@
-//! Profile operations: creation, conversion with `less-core` accounts, switching and per-profile
-//! instance directory helpers.
+//! Profile operations: creation, conversion with `less-core` accounts, switching, per-profile
+//! settings and per-profile instance collections.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use less_core::{Account, AccountKind, AppSettings};
+use less_core::{Account, AccountKind, AppSettings, Instance};
 use less_error::{Error, Result};
 
 use crate::types::{Profile, ProfileData, ProfileKind};
+
+fn validate_instance(instance: &Instance) -> Result<()> {
+    if instance.id.trim().is_empty() {
+        return Err(Error::MissingField("instance id".to_string()));
+    }
+    if instance.name.trim().is_empty() {
+        return Err(Error::MissingField("instance name".to_string()));
+    }
+    if instance.version.trim().is_empty() {
+        return Err(Error::MissingField("minecraft version".to_string()));
+    }
+    Ok(())
+}
 
 impl Profile {
     /// Creates a profile with all fields.
@@ -23,6 +36,8 @@ impl Profile {
             kind,
             uuid: uuid.into(),
             instances_dir: None,
+            instances: Vec::new(),
+            selected_instance: None,
             settings: AppSettings::default(),
         }
     }
@@ -41,6 +56,8 @@ impl Profile {
             kind: ProfileKind::from_account_kind(account.kind),
             uuid: account.uuid.clone(),
             instances_dir: None,
+            instances: Vec::new(),
+            selected_instance: None,
             settings: AppSettings::default(),
         }
     }
@@ -71,11 +88,104 @@ impl Profile {
         Ok(())
     }
 
+    /// Repairs the selected instance id: clears it when there are no instances, or falls back to
+    /// the first instance when it points to a missing instance.
+    pub fn normalize_instances(&mut self) {
+        if self.instances.is_empty() {
+            self.selected_instance = None;
+            return;
+        }
+        let selected_valid = self
+            .selected_instance
+            .as_deref()
+            .is_some_and(|id| self.instances.iter().any(|instance| instance.id == id));
+        if !selected_valid {
+            self.selected_instance = Some(self.instances[0].id.clone());
+        }
+    }
+
+    /// Finds an instance owned by this profile.
+    pub fn instance(&self, id: &str) -> Option<&Instance> {
+        self.instances.iter().find(|instance| instance.id == id)
+    }
+
+    /// Finds a mutable instance owned by this profile.
+    pub fn instance_mut(&mut self, id: &str) -> Option<&mut Instance> {
+        self.instances.iter_mut().find(|instance| instance.id == id)
+    }
+
+    /// Returns the instance selected for this profile, if any.
+    pub fn selected_instance(&self) -> Option<&Instance> {
+        let id = self.selected_instance.as_deref()?;
+        self.instance(id)
+    }
+
+    /// Returns a mutable reference to the selected instance, if any.
+    pub fn selected_instance_mut(&mut self) -> Option<&mut Instance> {
+        let id = self.selected_instance.clone()?;
+        self.instance_mut(&id)
+    }
+
+    /// Adds a new instance and selects it.
+    ///
+    /// Returns [`Error::InvalidInput`] when an instance with the same id already exists.
+    pub fn add_instance(&mut self, instance: Instance) -> Result<()> {
+        validate_instance(&instance)?;
+        if self.instances.iter().any(|existing| existing.id == instance.id) {
+            return Err(Error::InvalidInput(format!(
+                "instance {} already exists",
+                instance.id
+            )));
+        }
+        let id = instance.id.clone();
+        self.instances.push(instance);
+        self.selected_instance = Some(id);
+        Ok(())
+    }
+
+    /// Adds an instance or replaces the existing one with the same id, then normalizes selection.
+    pub fn upsert_instance(&mut self, instance: Instance) -> Result<()> {
+        validate_instance(&instance)?;
+        if let Some(existing) = self
+            .instances
+            .iter_mut()
+            .find(|existing| existing.id == instance.id)
+        {
+            *existing = instance;
+        } else {
+            self.instances.push(instance);
+        }
+        self.normalize_instances();
+        Ok(())
+    }
+
+    /// Removes an instance by id. If it was selected, the first remaining instance is selected.
+    ///
+    /// Returns the removed instance or [`Error::NotFound`] when this profile has no such instance.
+    pub fn remove_instance(&mut self, id: &str) -> Result<Instance> {
+        let index = self
+            .instances
+            .iter()
+            .position(|instance| instance.id == id)
+            .ok_or_else(|| Error::NotFound(format!("instance {id}")))?;
+        let removed = self.instances.remove(index);
+        self.normalize_instances();
+        Ok(removed)
+    }
+
+    /// Selects an instance owned by this profile.
+    ///
+    /// Returns [`Error::NotFound`] when this profile has no instance with `id`.
+    pub fn select_instance(&mut self, id: &str) -> Result<()> {
+        if !self.instances.iter().any(|instance| instance.id == id) {
+            return Err(Error::NotFound(format!("instance {id}")));
+        }
+        self.selected_instance = Some(id.to_string());
+        Ok(())
+    }
+
     /// Returns this profile's own instances directory under `minecraft_root`:
     /// `<minecraft_root>/instances/<profile id>`.
-    ///
-    /// TODO: the launcher does not create or use per-profile instances yet; this helper defines
-    /// the intended layout.
     pub fn profile_instances_dir(&self, minecraft_root: &Path) -> PathBuf {
         match &self.instances_dir {
             Some(dir) => dir.clone(),
@@ -83,9 +193,12 @@ impl Profile {
         }
     }
 
+    /// Returns the directory for one instance inside this profile's instances directory.
+    pub fn instance_dir(&self, minecraft_root: &Path, instance_id: &str) -> PathBuf {
+        self.profile_instances_dir(minecraft_root).join(instance_id)
+    }
+
     /// Creates the profile's own instances directory if needed.
-    ///
-    /// TODO: instance management per profile is still pending; only directory creation exists.
     pub fn ensure_instances_dir(&self, minecraft_root: &Path) -> Result<PathBuf> {
         let dir = self.profile_instances_dir(minecraft_root);
         fs::create_dir_all(&dir)?;
@@ -100,6 +213,19 @@ impl ProfileData {
         self.profiles.iter().find(|p| p.id == id)
     }
 
+    /// Returns the active profile mutably, if any.
+    pub fn active_profile_mut(&mut self) -> Option<&mut Profile> {
+        let id = self.active.clone()?;
+        self.profiles.iter_mut().find(|p| p.id == id)
+    }
+
+    /// Returns the instances owned by the active profile.
+    pub fn active_instances(&self) -> &[Instance] {
+        self.active_profile()
+            .map(|profile| profile.instances.as_slice())
+            .unwrap_or(&[])
+    }
+
     /// Finds a profile by id.
     pub fn find(&self, id: &str) -> Option<&Profile> {
         self.profiles.iter().find(|p| p.id == id)
@@ -110,6 +236,8 @@ impl ProfileData {
     /// The first profile added becomes active automatically.
     pub fn upsert(&mut self, profile: Profile) -> Result<()> {
         profile.validate()?;
+        let mut profile = profile;
+        profile.normalize_instances();
         if let Some(existing) = self.profiles.iter_mut().find(|p| p.id == profile.id) {
             *existing = profile;
         } else {
@@ -172,8 +300,35 @@ impl ProfileData {
         Ok(())
     }
 
-    /// Repairs the `active` id if it points to a missing profile (falls back to the first one).
+    /// Adds an instance to the active profile and selects it.
+    pub fn add_instance(&mut self, instance: Instance) -> Result<()> {
+        let profile = self
+            .active_profile_mut()
+            .ok_or_else(|| Error::NotFound("active profile".to_string()))?;
+        profile.add_instance(instance)
+    }
+
+    /// Removes an instance from the active profile.
+    pub fn remove_instance(&mut self, id: &str) -> Result<Instance> {
+        let profile = self
+            .active_profile_mut()
+            .ok_or_else(|| Error::NotFound("active profile".to_string()))?;
+        profile.remove_instance(id)
+    }
+
+    /// Selects an instance owned by the active profile.
+    pub fn select_instance(&mut self, id: &str) -> Result<()> {
+        let profile = self
+            .active_profile_mut()
+            .ok_or_else(|| Error::NotFound("active profile".to_string()))?;
+        profile.select_instance(id)
+    }
+
+    /// Repairs the `active` id and every profile's selected instance.
     pub fn normalize(&mut self) {
+        for profile in &mut self.profiles {
+            profile.normalize_instances();
+        }
         if self.active_profile().is_none() {
             self.active = self.profiles.first().map(|p| p.id.clone());
         }
@@ -183,6 +338,21 @@ impl ProfileData {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use less_core::Loader;
+
+    fn sample_instance(id: &str, version: &str) -> Instance {
+        Instance {
+            id: id.into(),
+            name: format!("Instance {id}"),
+            version: version.into(),
+            loader: Loader::Vanilla,
+            provider: "vanilla".into(),
+            ram_gb: 6,
+            playtime_hours: 0.0,
+            last_played: String::new(),
+            description: String::new(),
+        }
+    }
 
     #[test]
     fn converts_between_core_account_and_profile() {
@@ -260,6 +430,82 @@ mod tests {
     }
 
     #[test]
+    fn each_profile_owns_many_instances_and_selection() {
+        let mut data = ProfileData::default();
+        data.upsert(Profile::offline(1, "Steve")).unwrap();
+        data.upsert(Profile::offline(2, "Alex")).unwrap();
+
+        data.add_instance(sample_instance("steve-1", "1.21.4")).unwrap();
+        data.add_instance(sample_instance("steve-2", "1.20.1")).unwrap();
+        let steve = data.find("acc-offline-1").unwrap();
+        assert_eq!(steve.instances.len(), 2);
+        assert_eq!(steve.selected_instance.as_deref(), Some("steve-2"));
+        assert_eq!(steve.selected_instance().unwrap().version, "1.20.1");
+
+        data.select_instance("steve-1").unwrap();
+        assert_eq!(
+            data.active_profile().unwrap().selected_instance.as_deref(),
+            Some("steve-1")
+        );
+        assert!(matches!(
+            data.select_instance("missing"),
+            Err(Error::NotFound(_))
+        ));
+        assert!(matches!(
+            data.add_instance(sample_instance("steve-1", "1.19.4")),
+            Err(Error::InvalidInput(_))
+        ));
+
+        data.set_active("acc-offline-2").unwrap();
+        assert!(data.active_instances().is_empty());
+        data.add_instance(sample_instance("alex-1", "1.18.2")).unwrap();
+        assert_eq!(data.active_instances().len(), 1);
+        assert_eq!(data.find("acc-offline-1").unwrap().instances.len(), 2);
+
+        let removed = data.remove_instance("alex-1").unwrap();
+        assert_eq!(removed.id, "alex-1");
+        assert!(data.active_instances().is_empty());
+        assert_eq!(data.active_profile().unwrap().selected_instance, None);
+
+        let mut steve_only = data.find("acc-offline-1").unwrap().clone();
+        steve_only.remove_instance("steve-1").unwrap();
+        assert_eq!(
+            steve_only.selected_instance.as_deref(),
+            Some("steve-2"),
+            "removing the selected instance falls back to the first remaining instance"
+        );
+        steve_only.remove_instance("steve-2").unwrap();
+        assert_eq!(steve_only.selected_instance, None);
+
+        let orphaned = Profile {
+            selected_instance: Some("ghost".into()),
+            ..Profile::offline(3, "Orphan")
+        };
+        data.upsert(orphaned).unwrap();
+        assert_eq!(
+            data.find("acc-offline-3").unwrap().selected_instance,
+            None
+        );
+    }
+
+    #[test]
+    fn invalid_instances_are_rejected() {
+        let mut profile = Profile::offline(1, "Steve");
+        let mut invalid = sample_instance("x", "1.21.4");
+        invalid.name = "   ".into();
+        assert!(matches!(
+            profile.add_instance(invalid),
+            Err(Error::MissingField(_))
+        ));
+        let mut invalid = sample_instance("x", "1.21.4");
+        invalid.version.clear();
+        assert!(matches!(
+            profile.upsert_instance(invalid),
+            Err(Error::MissingField(_))
+        ));
+    }
+
+    #[test]
     fn validates_and_creates_per_profile_instances_dir() {
         let mut data = ProfileData::default();
         let invalid = Profile::new("", "Steve", ProfileKind::Offline, "uuid");
@@ -269,6 +515,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!("less-profile-inst-{}", std::process::id()));
         let dir = profile.ensure_instances_dir(&root).unwrap();
         assert_eq!(dir, root.join("instances").join("p1"));
+        assert_eq!(
+            profile.instance_dir(&root, "vanilla-1"),
+            root.join("instances").join("p1").join("vanilla-1")
+        );
         assert!(dir.is_dir());
         let _ = fs::remove_dir_all(&root);
     }

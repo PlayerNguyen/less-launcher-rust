@@ -13,7 +13,14 @@ use crate::widgets::{action_button, placeholder_text, section_header};
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let filtered = s.filtered_instances();
-    let body: El = if filtered.is_empty() {
+    let subtitle = i18n::tf(
+        lang,
+        Key::InstancesSubtitle,
+        &[("name", &s.active_account().username)],
+    );
+    let body: El = if s.instances.is_empty() {
+        placeholder_text(p, i18n::tr(lang, Key::InstancesEmptyNone))
+    } else if filtered.is_empty() {
         placeholder_text(p, i18n::tr(lang, Key::InstancesEmpty))
     } else {
         let cells = grid_rows(&filtered, 4, 16.0, |_, inst| instance_card(s, p, inst));
@@ -33,7 +40,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .child(section_header(
                     p,
                     i18n::tr(lang, Key::InstancesTitle),
-                    i18n::tr(lang, Key::InstancesSubtitle),
+                    &subtitle,
                 ))
                 .child(
                     row()

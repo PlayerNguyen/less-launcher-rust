@@ -48,8 +48,23 @@ impl ProfileStore {
 mod tests {
     use super::*;
     use crate::types::Profile;
+    use less_core::{Instance, Loader};
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn sample_instance(id: &str, version: &str) -> Instance {
+        Instance {
+            id: id.into(),
+            name: format!("Instance {id}"),
+            version: version.into(),
+            loader: Loader::Vanilla,
+            provider: "vanilla".into(),
+            ram_gb: 6,
+            playtime_hours: 0.0,
+            last_played: String::new(),
+            description: String::new(),
+        }
+    }
 
     fn temp_profile_path(name: &str) -> std::path::PathBuf {
         let unique = SystemTime::now()
@@ -75,7 +90,12 @@ mod tests {
         let mut data = ProfileData::default();
         data.upsert(Profile::offline(1, "Steve")).unwrap();
         data.upsert(Profile::offline(2, "Alex")).unwrap();
+        data.add_instance(sample_instance("steve-1", "1.21.4")).unwrap();
+        data.add_instance(sample_instance("steve-2", "1.20.1")).unwrap();
+        data.select_instance("steve-1").unwrap();
         data.set_active("acc-offline-2").unwrap();
+        data.add_instance(sample_instance("alex-1", "1.18.2")).unwrap();
+        data.set_active("acc-offline-1").unwrap();
         let mut settings = less_core::AppSettings::default();
         settings.java_path = Some("/jdk-21/bin/java".into());
         settings.java_profiles[0].path = Some("/jdk-21/bin/java".into());
@@ -83,7 +103,16 @@ mod tests {
         data.set_active_settings(settings).unwrap();
         store.save(&data).unwrap();
         assert!(path.exists());
-        assert_eq!(store.load().unwrap(), data);
+        let loaded = store.load().unwrap();
+        assert_eq!(loaded, data);
+        let steve = loaded.find("acc-offline-1").unwrap();
+        assert_eq!(steve.instances.len(), 2);
+        assert_eq!(steve.instances[0].id, "steve-1");
+        assert_eq!(steve.selected_instance.as_deref(), Some("steve-1"));
+        let alex = loaded.find("acc-offline-2").unwrap();
+        assert_eq!(alex.instances.len(), 1);
+        assert_eq!(alex.instances[0].id, "alex-1");
+        assert_eq!(alex.selected_instance.as_deref(), Some("alex-1"));
         let _ = fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -98,6 +127,37 @@ mod tests {
         assert_eq!(data.profiles[0].kind, crate::types::ProfileKind::Offline);
         assert_eq!(data.profiles[0].settings.language, "en");
         assert_eq!(data.profiles[0].settings, less_core::AppSettings::default());
+        assert!(data.profiles[0].instances.is_empty());
+        assert_eq!(data.profiles[0].selected_instance, None);
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn saved_instances_with_missing_selection_are_normalized() {
+        let path = temp_profile_path("normalize-instances");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(
+            &path,
+            r#"{
+                "active": "p1",
+                "profiles": [{
+                    "id": "p1",
+                    "username": "Steve",
+                    "selected_instance": "ghost",
+                    "instances": [
+                        { "id": "i1", "name": "First", "version": "1.21.4" },
+                        { "id": "i2", "name": "Second", "version": "1.20.1", "provider": "vanilla" }
+                    ]
+                }]
+            }"#,
+        )
+        .unwrap();
+        let data = ProfileStore::new(&path).load().unwrap();
+        let profile = data.active_profile().unwrap();
+        assert_eq!(profile.instances.len(), 2);
+        assert_eq!(profile.selected_instance.as_deref(), Some("i1"));
+        assert_eq!(profile.instances[0].provider, "vanilla");
+        assert_eq!(profile.instances[0].loader, Loader::Vanilla);
         let _ = fs::remove_dir_all(path.parent().unwrap());
     }
 }

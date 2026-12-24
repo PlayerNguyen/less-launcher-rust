@@ -7,6 +7,14 @@ use less_ui::{
 };
 use rune::{Color, El, Tx, col, el, row, text};
 
+/// Builds a rune-kit theme matching the launcher palette.
+pub fn themed_kit(p: &Palette) -> rune_kit::Kit {
+    let mut kit = rune_kit::Kit::neutral(true);
+    kit.c.bg_accent = p.accent_hover;
+    kit.c.border_focus = p.accent_bright;
+    kit
+}
+
 pub fn action_button<S: 'static>(
     p: &Palette,
     key: impl Into<String>,

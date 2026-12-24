@@ -6,25 +6,12 @@ use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
 use rune::{Align, Color, El, TextStyle, Tx, col, el, row, text, text_input};
 
 use crate::state::LessState;
-use crate::widgets::{action_button, active_badge, divider, section_header};
+use crate::widgets::{action_button, active_badge, divider, section_header, themed_kit};
 
 pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
-    let inst = s.selected_instance();
-    let ram_value = inst.ram_gb;
-    let mut kit = rune_kit::Kit::neutral(true);
-    kit.c.bg_accent = p.accent_hover;
-    kit.c.border_focus = p.accent_bright;
-
-    let ram_slider = rune_kit::Slider::new("ram-slider", ram_value as f32)
-        .range(less_core::MIN_RAM_GB as f32..=less_core::MAX_RAM_GB as f32)
-        .step(1.0)
-        .fill()
-        .label(i18n::tr(lang, Key::SettingsRamTitle))
-        .hide_label()
-        .value_text(format!("{ram_value} GB"))
-        .on_change(|s: &mut LessState, v, _| s.set_ram(v))
-        .build(&kit);
+    let ram_value = s.selected_instance().map(|instance| instance.ram_gb);
+    let kit = themed_kit(p);
 
     let auto_switch = rune_kit::Switch::new(s.auto_console)
         .label(i18n::tr(lang, Key::SettingsAutoConsole))
@@ -33,65 +20,100 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
         .build(&kit);
 
     // --- Performance ---
-    let ram_card = col()
-        .key("settings-ram")
-        .w_full()
-        .radius(14.0)
-        .fill(p.card)
-        .border(1.0, p.line_soft)
-        .child(
-            col()
-                .w_full()
-                .px(18.0)
-                .pt(16.0)
-                .pb(14.0)
-                .gap(12.0)
-                .child(
-                    row()
-                        .w_full()
-                        .items_center()
-                        .justify_between()
-                        .gap(12.0)
-                        .child(
-                            col()
-                                .gap(3.0)
-                                .child(
-                                    text(i18n::tr(lang, Key::SettingsRamTitle))
-                                        .font(text_style::BODY_SEMIBOLD)
-                                        .color(p.text_strong),
-                                )
-                                .child(
-                                    text(i18n::tr(lang, Key::SettingsRamHint))
-                                        .font(text_style::SMALL)
-                                        .color(p.muted),
-                                ),
-                        )
-                        .child(
-                            row()
-                                .center_y()
-                                .gap(3.0)
-                                .child(
-                                    text(format!("{ram_value}"))
-                                        .font(TextStyle::new(26.0, 700.0).tracking(-0.6))
-                                        .color(p.text_strong),
-                                )
-                                .child(text("GB").font(text_style::SMALL_MED).color(p.muted)),
-                        ),
-                )
-                .child(ram_slider)
-                .child(
-                    row()
-                        .w_full()
-                        .justify_between()
-                        .child(text(format!("{} GB", less_core::MIN_RAM_GB)).font(text_style::CAPTION).color(p.faint))
-                        .child(
-                            text(i18n::tf(lang, Key::SettingsRamRecommended, &[("gb", &less_core::DEFAULT_RAM_GB.to_string())]))
-                                .font(text_style::CAPTION)
-                                .color(p.faint),
-                        )
-                        .child(text(format!("{} GB", less_core::MAX_RAM_GB)).font(text_style::CAPTION).color(p.faint)),
-                ),
-        );
+    let ram_card = if let Some(ram_value) = ram_value {
+        let ram_slider = rune_kit::Slider::new("ram-slider", ram_value as f32)
+            .range(less_core::MIN_RAM_GB as f32..=less_core::MAX_RAM_GB as f32)
+            .step(1.0)
+            .fill()
+            .label(i18n::tr(lang, Key::SettingsRamTitle))
+            .hide_label()
+            .value_text(format!("{ram_value} GB"))
+            .on_change(|s: &mut LessState, v, _| s.set_ram(v))
+            .build(&kit);
+        col()
+            .key("settings-ram")
+            .w_full()
+            .radius(14.0)
+            .fill(p.card)
+            .border(1.0, p.line_soft)
+            .child(
+                col()
+                    .w_full()
+                    .px(18.0)
+                    .pt(16.0)
+                    .pb(14.0)
+                    .gap(12.0)
+                    .child(
+                        row()
+                            .w_full()
+                            .items_center()
+                            .justify_between()
+                            .gap(12.0)
+                            .child(
+                                col()
+                                    .gap(3.0)
+                                    .child(
+                                        text(i18n::tr(lang, Key::SettingsRamTitle))
+                                            .font(text_style::BODY_SEMIBOLD)
+                                            .color(p.text_strong),
+                                    )
+                                    .child(
+                                        text(i18n::tr(lang, Key::SettingsRamHint))
+                                            .font(text_style::SMALL)
+                                            .color(p.muted),
+                                    ),
+                            )
+                            .child(
+                                row()
+                                    .center_y()
+                                    .gap(3.0)
+                                    .child(
+                                        text(format!("{ram_value}"))
+                                            .font(TextStyle::new(26.0, 700.0).tracking(-0.6))
+                                            .color(p.text_strong),
+                                    )
+                                    .child(text("GB").font(text_style::SMALL_MED).color(p.muted)),
+                            ),
+                    )
+                    .child(ram_slider)
+                    .child(
+                        row()
+                            .w_full()
+                            .justify_between()
+                            .child(text(format!("{} GB", less_core::MIN_RAM_GB)).font(text_style::CAPTION).color(p.faint))
+                            .child(
+                                text(i18n::tf(lang, Key::SettingsRamRecommended, &[("gb", &less_core::DEFAULT_RAM_GB.to_string())]))
+                                    .font(text_style::CAPTION)
+                                    .color(p.faint),
+                            )
+                            .child(text(format!("{} GB", less_core::MAX_RAM_GB)).font(text_style::CAPTION).color(p.faint)),
+                    ),
+            )
+    } else {
+        col()
+            .key("settings-ram")
+            .w_full()
+            .radius(14.0)
+            .fill(p.card)
+            .border(1.0, p.line_soft)
+            .child(
+                col()
+                    .w_full()
+                    .px(18.0)
+                    .py(16.0)
+                    .gap(4.0)
+                    .child(
+                        text(i18n::tr(lang, Key::SettingsRamTitle))
+                            .font(text_style::BODY_SEMIBOLD)
+                            .color(p.text_strong),
+                    )
+                    .child(
+                        text(i18n::tr(lang, Key::SettingsNoInstance))
+                            .font(text_style::SMALL)
+                            .color(p.muted),
+                    ),
+            )
+    };
 
     // --- Java profiles ---
     let mut java_list = col().key("java-profile-list").w_full().gap(2.0);
