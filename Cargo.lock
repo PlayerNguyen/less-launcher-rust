@@ -203,6 +203,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-config"
+version = "0.4.2"
+dependencies = [
+ "less-core",
+ "less-error",
+ "less-i18n",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "less-core"
 version = "0.1.0"
 

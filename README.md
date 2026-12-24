@@ -8,6 +8,7 @@ A native, 100% Rust desktop launcher for Minecraft built on [Rune](https://githu
 apps/
   desktop/        Rune desktop app (window, state, views, widgets)
 packages/
+  config/         Launcher config persistence (JSON), defaults and path layout helpers
   core/           Pure domain model: instances, modpacks, accounts, logs, seed data
   error/          Shared error type (less-error)
   i18n/           Language catalogs (vi/en), localized labels and seed content

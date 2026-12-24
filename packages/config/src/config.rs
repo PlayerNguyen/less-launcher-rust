@@ -1,0 +1,173 @@
+//! [`LauncherConfig`] defaults, conversions and filesystem layout helpers.
+
+use std::path::{Path, PathBuf};
+
+use less_core::{
+    AppSettings, DEFAULT_RAM_GB, MAX_RAM_GB, MIN_RAM_GB,
+};
+use less_i18n::Lang;
+
+use crate::types::LauncherConfig;
+
+/// Default root directory (relative `.minecraft`).
+pub const DEFAULT_ROOT_DIR: &str = ".minecraft";
+
+/// File name of the launcher config inside the Minecraft root.
+pub const CONFIG_FILE_NAME: &str = "launcher.json";
+
+impl Default for LauncherConfig {
+    fn default() -> Self {
+        let core = AppSettings::default();
+        LauncherConfig {
+            language: Lang::Vi.code().to_string(),
+            java_path: core.java_path,
+            width: core.width,
+            height: core.height,
+            jvm_args: core.jvm_args,
+            auto_open_console: core.auto_open_console,
+            default_ram_gb: DEFAULT_RAM_GB,
+            root_dir: PathBuf::from(DEFAULT_ROOT_DIR),
+        }
+    }
+}
+
+impl LauncherConfig {
+    /// Builds a config from `less-core` app settings, keeping default language, RAM and root dir.
+    pub fn from_settings(settings: &AppSettings) -> Self {
+        LauncherConfig {
+            java_path: settings.java_path.clone(),
+            width: settings.width,
+            height: settings.height,
+            jvm_args: settings.jvm_args.clone(),
+            auto_open_console: settings.auto_open_console,
+            ..Self::default()
+        }
+    }
+
+    /// Converts the Java/memory/display fields back into `less-core` app settings.
+    pub fn to_settings(&self) -> AppSettings {
+        AppSettings {
+            java_path: self.java_path.clone(),
+            width: self.width,
+            height: self.height,
+            jvm_args: self.jvm_args.clone(),
+            auto_open_console: self.auto_open_console,
+        }
+    }
+
+    /// Resolves the configured language code; unknown codes fall back to [`Lang::Vi`].
+    pub fn lang(&self) -> Lang {
+        Lang::from_code(&self.language).unwrap_or(Lang::Vi)
+    }
+
+    /// Sets the configured language code from a [`Lang`].
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.language = lang.code().to_string();
+    }
+
+    /// Clamps `default_ram_gb` into the supported `MIN_RAM_GB..=MAX_RAM_GB` range.
+    pub fn clamp_ram(&mut self) {
+        self.default_ram_gb = self.default_ram_gb.clamp(MIN_RAM_GB, MAX_RAM_GB);
+    }
+
+    /// Normalises the config in place: clamps RAM and repairs zero window dimensions.
+    pub fn sanitize(&mut self) {
+        self.clamp_ram();
+        if self.width == 0 {
+            self.width = Self::default().width;
+        }
+        if self.height == 0 {
+            self.height = Self::default().height;
+        }
+    }
+
+    /// Minecraft root directory (`.minecraft`).
+    pub fn root_dir(&self) -> &Path {
+        &self.root_dir
+    }
+
+    /// `<root>/versions`.
+    pub fn versions_dir(&self) -> PathBuf {
+        self.root_dir.join("versions")
+    }
+
+    /// `<root>/libraries`.
+    pub fn libraries_dir(&self) -> PathBuf {
+        self.root_dir.join("libraries")
+    }
+
+    /// `<root>/assets`.
+    pub fn assets_dir(&self) -> PathBuf {
+        self.root_dir.join("assets")
+    }
+
+    /// `<root>/instances`.
+    pub fn instances_dir(&self) -> PathBuf {
+        self.root_dir.join("instances")
+    }
+
+    /// `<root>/instances/<id>`.
+    pub fn instance_dir(&self, id: &str) -> PathBuf {
+        self.instances_dir().join(id)
+    }
+
+    /// Path of the JSON config file (`<root>/launcher.json`).
+    pub fn config_file(&self) -> PathBuf {
+        self.root_dir.join(CONFIG_FILE_NAME)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_matches_core_app_settings() {
+        let config = LauncherConfig::default();
+        let core = AppSettings::default();
+        assert_eq!(config.java_path, core.java_path);
+        assert_eq!(config.width, core.width);
+        assert_eq!(config.height, core.height);
+        assert_eq!(config.jvm_args, core.jvm_args);
+        assert_eq!(config.auto_open_console, core.auto_open_console);
+        assert_eq!(config.default_ram_gb, DEFAULT_RAM_GB);
+        assert_eq!(config.lang(), Lang::Vi);
+
+        let roundtrip = config.to_settings();
+        assert_eq!(roundtrip, core);
+    }
+
+    #[test]
+    fn language_and_paths_work() {
+        let mut config = LauncherConfig::default();
+        config.set_lang(Lang::En);
+        assert_eq!(config.language, "en");
+        assert_eq!(config.lang(), Lang::En);
+        config.language = "unknown".into();
+        assert_eq!(config.lang(), Lang::Vi);
+
+        config.root_dir = PathBuf::from("/games/mc");
+        assert_eq!(config.versions_dir(), Path::new("/games/mc/versions"));
+        assert_eq!(config.libraries_dir(), Path::new("/games/mc/libraries"));
+        assert_eq!(config.assets_dir(), Path::new("/games/mc/assets"));
+        assert_eq!(config.instance_dir("atm10"), Path::new("/games/mc/instances/atm10"));
+        assert_eq!(config.config_file(), Path::new("/games/mc/launcher.json"));
+    }
+
+    #[test]
+    fn sanitize_clamps_ram_and_repairs_zero_size() {
+        let mut config = LauncherConfig {
+            default_ram_gb: 99,
+            width: 0,
+            height: 0,
+            ..LauncherConfig::default()
+        };
+        config.sanitize();
+        assert_eq!(config.default_ram_gb, MAX_RAM_GB);
+        assert_eq!(config.width, 1280);
+        assert_eq!(config.height, 720);
+        config.default_ram_gb = 1;
+        config.sanitize();
+        assert_eq!(config.default_ram_gb, MIN_RAM_GB);
+    }
+}
