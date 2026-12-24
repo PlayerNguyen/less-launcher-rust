@@ -287,6 +287,22 @@ mod tests {
     }
 
     #[test]
+    fn titlebar_brand_width_matches_the_sidebar() {
+        let mut rt = runtime();
+        let assert_aligned = |rt: &rune::Runtime<LessState>| {
+            let sidebar = rt.presented("sidebar").unwrap().0;
+            let brand = rt.presented("titlebar-brand").unwrap().0;
+            assert_eq!(brand[0], sidebar[0]);
+            assert_eq!(brand[2], sidebar[2]);
+            assert_eq!(brand[0] + brand[2], sidebar[0] + sidebar[2]);
+        };
+        assert_aligned(&rt);
+
+        click(&mut rt, "sidebar-toggle");
+        assert_aligned(&rt);
+    }
+
+    #[test]
     fn sidebar_footer_aligns_with_the_launch_bar() {
         let rt = runtime();
         let sidebar = rt.presented("sidebar").unwrap().0;

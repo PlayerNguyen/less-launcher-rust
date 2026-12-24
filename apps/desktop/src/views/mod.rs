@@ -38,7 +38,7 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
         .w_full()
         .h_full()
         .fill(p.bg)
-        .child(titlebar(&p, lang, cx.is_maximized()))
+        .child(titlebar(&p, lang, cx.is_maximized(), s.sidebar_compact))
         .child(el().w_full().h(1.0).fill(p.line_soft))
         .child(
             row()
@@ -88,31 +88,47 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
         .children(overlays)
 }
 
-fn titlebar(p: &Palette, lang: Lang, maximized: bool) -> El {
+fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) -> El {
+    let brand = if compact {
+        row()
+            .key("titlebar-brand")
+            .w(sidebar_width(true))
+            .h_full()
+            .center()
+            .shrink_by(0.0)
+            .instant_changes()
+            .child(logo_mark(p, 21.0))
+    } else {
+        row()
+            .key("titlebar-brand")
+            .w(sidebar_width(false))
+            .h_full()
+            .px(14.0)
+            .center_y()
+            .gap(9.0)
+            .shrink_by(0.0)
+            .instant_changes()
+            .child(logo_mark(p, 21.0))
+            .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
+    };
+
     row()
         .key("titlebar")
         .w_full()
         .h(crate::TITLEBAR_HEIGHT)
-        .px(14.0)
         .center_y()
-        .justify_between()
         .fill(p.panel)
         .window_drag()
+        .child(brand)
+        .child(el().w(1.0).h(12.0).fill(p.line).a11y_hidden())
         .child(
             row()
+                .grow(1.0)
+                .min_w(0.0)
+                .h_full()
+                .pl(12.0)
                 .center_y()
                 .gap(9.0)
-                .child(logo_mark(p, 21.0))
-                .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
-                .child(
-                    el()
-                        .w(1.0)
-                        .h(12.0)
-                        .ml(3.0)
-                        .mr(3.0)
-                        .fill(p.line)
-                        .a11y_hidden(),
-                )
                 .child(
                     text("v0.0.1-alpha")
                         .font(text_style::mono(10.5, 500.0))
@@ -125,6 +141,7 @@ fn titlebar(p: &Palette, lang: Lang, maximized: bool) -> El {
             row()
                 .center_y()
                 .gap(2.0)
+                .pr(14.0)
                 .child(titlebar_icon_button(
                     p,
                     "win-min",
@@ -162,6 +179,10 @@ const SIDEBAR_WIDTH: f32 = 226.0;
 const SIDEBAR_COMPACT_WIDTH: f32 = 64.0;
 /// Matches the 1 pt divider plus the 78 pt launch bar at the bottom of the content column.
 const SIDEBAR_FOOTER_HEIGHT: f32 = 79.0;
+
+fn sidebar_width(compact: bool) -> f32 {
+    if compact { SIDEBAR_COMPACT_WIDTH } else { SIDEBAR_WIDTH }
+}
 
 fn sidebar(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
@@ -256,7 +277,7 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
 
     col()
         .key("sidebar")
-        .w(if compact { SIDEBAR_COMPACT_WIDTH } else { SIDEBAR_WIDTH })
+        .w(sidebar_width(compact))
         .h_full()
         .shrink_by(0.0)
         .fill(p.panel)
