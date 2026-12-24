@@ -202,7 +202,7 @@ mod tests {
         rt.frame(0.0);
         assert_eq!(rt.state.selected_instance, "fabric-cobblemon");
         assert!(!rt.state.instance_menu_open);
-        assert_eq!(rt.state.selected_instance().ram_gb, 8);
+        assert_eq!(rt.state.selected_instance().unwrap().ram_gb, 8);
     }
 
     #[test]
@@ -223,11 +223,17 @@ mod tests {
     }
 
     #[test]
-    fn create_instance_dialog_validates_and_adds_an_instance() {
+    fn create_instance_wizard_validates_and_adds_a_vanilla_instance() {
         let mut rt = runtime();
         rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
         rt.frame(0.0);
         assert!(rt.find("dialog-create-instance").is_some());
+        assert!(rt.find("wizard-provider-vanilla").is_some());
+        assert!(rt.find("wizard-arg-name").is_some());
+        assert!(rt.find("wizard-arg-minecraft_version-trigger").is_some());
+        assert!(rt.find("wizard-arg-minecraft_version-option-1.21.4").is_none());
+        assert_eq!(rt.state.wizard_provider, "vanilla");
+        assert_eq!(rt.state.wizard_value("minecraft_version"), Some("1.21.4"));
 
         // Empty name is rejected.
         let (x, y) = rt.find("dialog-create").unwrap();
@@ -237,19 +243,138 @@ mod tests {
         assert!(rt.state.dialog_error.is_some());
         assert_eq!(rt.state.instances.len(), 4);
 
+        rt.update(|s, _| s.set_wizard_value("name", "Skyblock"));
+        rt.frame(0.0);
+        click(&mut rt, "wizard-arg-minecraft_version-trigger");
+        assert_eq!(
+            rt.state.wizard_select_open.as_deref(),
+            Some("minecraft_version")
+        );
+        assert!(rt.find("wizard-arg-minecraft_version-option-1.21.4").is_some());
+        click(&mut rt, "wizard-arg-minecraft_version-option-1.20.1");
+        assert_eq!(rt.state.wizard_value("minecraft_version"), Some("1.20.1"));
+        assert_eq!(rt.state.wizard_select_open, None);
+        click(&mut rt, "dialog-create");
+        assert_eq!(rt.state.instances.len(), 5);
+        let selected = rt.state.selected_instance().unwrap();
+        assert_eq!(selected.name, "Skyblock");
+        assert_eq!(selected.version, "1.20.1");
+        assert_eq!(selected.loader, Loader::Vanilla);
+        assert_eq!(selected.provider, "vanilla");
+        assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    }
+
+    #[test]
+    fn wizard_renders_minecraft_versions_from_manifest() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
         rt.update(|s, _| {
-            s.draft_name.replace_text("Skyblock");
-            s.draft_version.replace_text("1.21.4");
-            s.draft_loader = Loader::Fabric;
+            s.set_wizard_value("name", "Manifest World");
+            s.wizard_manifest_job = Some(crate::state::ManifestJob {
+                result: std::sync::Arc::new(std::sync::Mutex::new(Some(Ok(vec![
+                    "1.23.0".to_string(),
+                    "1.22.0".to_string(),
+                    "1.21.4".to_string(),
+                ])))),
+            });
         });
         rt.frame(0.0);
-        let (x, y) = rt.find("dialog-create").unwrap();
-        rt.pointer_down(x, y);
-        rt.pointer_up(x, y);
+
+        assert!(rt.state.wizard_manifest_job.is_none());
+        assert_eq!(
+            rt.state.wizard_versions,
+            Some(vec![
+                "1.23.0".to_string(),
+                "1.22.0".to_string(),
+                "1.21.4".to_string()
+            ])
+        );
+        assert_eq!(rt.state.wizard_value("name"), Some("Manifest World"));
+        assert_eq!(
+            rt.state.wizard_value("minecraft_version"),
+            Some("1.23.0"),
+            "manifest replaces the fallback list and selects its newest release"
+        );
+
+        let wizard = rt.state.wizard_definition().unwrap();
+        let version_arg = wizard.argument("minecraft_version").unwrap();
+        match &version_arg.kind {
+            less_instance::WizardArgumentKind::Select { options } => {
+                let values: Vec<&str> = options.iter().map(|o| o.value.as_str()).collect();
+                assert_eq!(values, ["1.23.0", "1.22.0", "1.21.4"]);
+            }
+            other => panic!("expected select input, got {other:?}"),
+        }
+
+        click(&mut rt, "wizard-arg-minecraft_version-trigger");
+        assert!(rt.find("wizard-arg-minecraft_version-option-1.22.0").is_some());
+        assert!(rt.find("wizard-arg-minecraft_version-option-1.21.4").is_some());
+        click(&mut rt, "wizard-arg-minecraft_version-option-1.22.0");
+        click(&mut rt, "dialog-create");
+        let selected = rt.state.selected_instance().unwrap();
+        assert_eq!(selected.name, "Manifest World");
+        assert_eq!(selected.version, "1.22.0");
+    }
+
+    #[test]
+    fn manifest_fetch_failure_keeps_fallback_versions_and_reports_status() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+        rt.update(|s, _| {
+            s.wizard_manifest_job = Some(crate::state::ManifestJob {
+                result: std::sync::Arc::new(std::sync::Mutex::new(Some(Err(
+                    "offline".to_string(),
+                )))),
+            });
+        });
         rt.frame(0.0);
+        assert!(rt.state.wizard_manifest_job.is_none());
+        assert_eq!(
+            rt.state.wizard_manifest_error.as_deref(),
+            Some("offline")
+        );
+        assert_eq!(rt.state.wizard_value("minecraft_version"), Some("1.21.4"));
+        assert!(rt.find("wizard-manifest-status").is_some());
+        assert!(rt.find("wizard-arg-minecraft_version-trigger").is_some());
+    }
+
+    #[test]
+    fn wizard_name_input_accepts_typed_text() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+        rt.frame(0.0);
+        click(&mut rt, "wizard-arg-name");
+        rt.paste("Typed World");
+        rt.frame(0.0);
+        assert_eq!(rt.state.wizard_value("name"), Some("Typed World"));
+        click(&mut rt, "dialog-create");
         assert_eq!(rt.state.instances.len(), 5);
-        assert_eq!(rt.state.selected_instance().name, "Skyblock");
-        assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+        assert_eq!(rt.state.selected_instance().unwrap().name, "Typed World");
+    }
+
+    #[test]
+    fn wizard_rejects_unsupported_minecraft_versions() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+        rt.update(|s, _| {
+            s.set_wizard_value("name", "Future");
+            s.set_wizard_value("minecraft_version", "9.9.9");
+        });
+        rt.frame(0.0);
+        click(&mut rt, "dialog-create");
+        assert!(rt.state.dialog_error.is_some());
+        assert_eq!(rt.state.instances.len(), 4);
+        assert_eq!(rt.state.dialog, crate::state::Dialog::CreateInstance);
+
+        rt.update(|s, _| s.select_wizard_provider("fabric"));
+        rt.frame(0.0);
+        assert_eq!(rt.state.wizard_provider, "fabric");
+        assert_eq!(rt.state.dialog, crate::state::Dialog::CreateInstance);
+        click(&mut rt, "dialog-create");
+        assert!(matches!(
+            rt.state.dialog_error.as_deref(),
+            Some(message) if !message.is_empty()
+        ));
     }
 
     #[test]
@@ -334,12 +459,155 @@ mod tests {
         assert_eq!(rt.state.accounts.len(), 3);
         assert_eq!(rt.state.active_account().username, "Builder_99");
         assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+        assert!(
+            rt.state.instances.is_empty(),
+            "a newly added profile must not inherit the previous profile's instances"
+        );
+        assert_eq!(rt.state.selected_instance, "");
 
         let (x, y) = rt.find("account-card-acc-1").unwrap();
         rt.pointer_down(x, y);
         rt.pointer_up(x, y);
         rt.frame(0.0);
         assert_eq!(rt.state.active_account().username, "Steve_VN");
+        assert_eq!(rt.state.instances.len(), 4);
+    }
+
+    #[test]
+    fn each_profile_keeps_its_own_instance_list_and_selection() {
+        let mut rt = runtime();
+        let alex_id = rt.state.accounts[1].id.clone();
+
+        rt.update(|s, _| {
+            s.open_dialog(crate::state::Dialog::CreateInstance);
+            s.set_wizard_value("name", "Steve New World");
+            s.set_wizard_value("minecraft_version", "1.21.1");
+        });
+        rt.update(|s, tx| s.submit_create_instance(tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.instances.len(), 5);
+        let steve_new_id = rt.state.selected_instance.clone();
+        assert_eq!(rt.state.selected_instance().unwrap().version, "1.21.1");
+
+        rt.update(|s, tx| s.switch_account(1, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.accounts[rt.state.active_account].id, alex_id);
+        assert_eq!(rt.state.instances.len(), 2);
+        assert_eq!(rt.state.selected_instance, "vanilla-1214");
+        assert!(!rt.state.instances.iter().any(|i| i.name == "Steve New World"));
+
+        rt.update(|s, _| {
+            s.open_dialog(crate::state::Dialog::CreateInstance);
+            s.set_wizard_value("name", "Alex World");
+            s.set_wizard_value("minecraft_version", "1.18.2");
+        });
+        rt.update(|s, tx| s.submit_create_instance(tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.instances.len(), 3);
+        assert_eq!(rt.state.selected_instance().unwrap().name, "Alex World");
+        assert_eq!(rt.state.selected_instance().unwrap().version, "1.18.2");
+
+        rt.update(|s, tx| s.switch_account(0, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.instances.len(), 5);
+        assert_eq!(rt.state.selected_instance, steve_new_id);
+        assert!(rt.state.instances.iter().any(|i| i.name == "Steve New World"));
+        assert!(!rt.state.instances.iter().any(|i| i.name == "Alex World"));
+    }
+
+    #[test]
+    fn per_profile_instances_persist_and_reload() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "less-launcher-profile-instances-{}-{unique}",
+            std::process::id()
+        ));
+        let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+
+        let mut rt = runtime();
+        rt.update(|s, _| s.profile_store = Some(store.clone()));
+        rt.update(|s, _| {
+            s.open_dialog(crate::state::Dialog::CreateInstance);
+            s.set_wizard_value("name", "Steve Saved");
+            s.set_wizard_value("minecraft_version", "1.20.6");
+        });
+        rt.update(|s, tx| s.submit_create_instance(tx));
+        rt.frame(0.0);
+
+        rt.update(|s, tx| s.switch_account(1, tx));
+        rt.frame(0.0);
+        rt.update(|s, _| {
+            s.open_dialog(crate::state::Dialog::CreateInstance);
+            s.set_wizard_value("name", "Alex Saved");
+            s.set_wizard_value("minecraft_version", "1.16.5");
+        });
+        rt.update(|s, tx| s.submit_create_instance(tx));
+        rt.frame(0.0);
+
+        let saved = store.load().unwrap();
+        let steve = saved.find("acc-1").unwrap();
+        assert_eq!(steve.instances.len(), 5);
+        assert_eq!(steve.selected_instance().unwrap().name, "Steve Saved");
+        assert_eq!(steve.selected_instance().unwrap().version, "1.20.6");
+        let alex = saved.find("acc-2").unwrap();
+        assert_eq!(alex.instances.len(), 3);
+        assert_eq!(alex.selected_instance().unwrap().name, "Alex Saved");
+        assert_eq!(alex.selected_instance().unwrap().version, "1.16.5");
+        assert_eq!(saved.active.as_deref(), Some("acc-2"));
+
+        let reopened = crate::state::state_from_profile_data(&saved);
+        assert_eq!(reopened.active_account().username, "Alex_Builder");
+        assert_eq!(reopened.instances.len(), 3);
+        assert_eq!(reopened.selected_instance().unwrap().name, "Alex Saved");
+
+        let mut reopened_rt = runtime();
+        reopened_rt.update(|s, _| *s = reopened);
+        reopened_rt.frame(0.0);
+        reopened_rt.update(|s, tx| s.switch_account(0, tx));
+        reopened_rt.frame(0.0);
+        assert_eq!(reopened_rt.state.instances.len(), 5);
+        assert_eq!(
+            reopened_rt.state.selected_instance().unwrap().name,
+            "Steve Saved"
+        );
+        assert_eq!(reopened_rt.state.selected_instance().unwrap().version, "1.20.6");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn new_profile_without_instances_renders_empty_states_safely() {
+        let mut rt = onboarding_runtime();
+        submit_onboarding(&mut rt, "Miner_01");
+        assert!(rt.state.instances.is_empty());
+        assert_eq!(rt.state.selected_instance, "");
+        assert!(rt.find("view-home").is_some());
+        assert!(rt.find("hero-empty").is_some());
+        assert!(rt.find("hero-create-instance").is_some());
+
+        click(&mut rt, "play-btn");
+        assert_eq!(rt.state.launch.phase(), LaunchPhase::Idle);
+
+        rt.update(|s, _| s.switch_view(Nav::Settings));
+        rt.frame(0.0);
+        assert!(rt.find("settings-ram").is_some());
+        assert!(rt.find("ram-slider").is_none());
+
+        click(&mut rt, "nav-instances");
+        assert!(rt.find("empty-state").is_some());
+        click(&mut rt, "instance-create");
+        assert!(rt.find("dialog-create-instance").is_some());
+        rt.update(|s, _| s.set_wizard_value("name", "First World"));
+        rt.frame(0.0);
+        click(&mut rt, "dialog-create");
+        assert_eq!(rt.state.instances.len(), 1);
+        assert_eq!(rt.state.selected_instance().unwrap().name, "First World");
+
+        click(&mut rt, "nav-home");
+        assert!(rt.find("hero").is_some());
+        assert!(rt.find("hero-empty").is_none());
     }
 
     #[test]
@@ -372,7 +640,7 @@ mod tests {
         rt.pointer_down(x + 180.0, y);
         rt.pointer_up(x + 180.0, y);
         rt.frame(0.0);
-        assert!(rt.state.selected_instance().ram_gb > 6);
+        assert!(rt.state.selected_instance().unwrap().ram_gb > 6);
     }
 
     #[test]
@@ -400,12 +668,12 @@ mod tests {
         let mut rt = runtime();
         assert_eq!(rt.state.lang, less_i18n::Lang::En);
         assert!(rt.state.news().iter().any(|n| n.tag == "NEW"));
-        assert_eq!(rt.state.selected_instance().last_played, "Today");
+        assert_eq!(rt.state.selected_instance().unwrap().last_played, "Today");
 
         rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
         rt.frame(0.0);
         assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
-        assert_eq!(rt.state.selected_instance().last_played, "Hôm nay");
+        assert_eq!(rt.state.selected_instance().unwrap().last_played, "Hôm nay");
 
         rt.update(|s, _| s.nav = Nav::Discover);
         rt.frame(0.0);

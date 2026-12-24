@@ -345,7 +345,9 @@ version = "0.0.1"
 dependencies = [
  "less-config",
  "less-core",
+ "less-error",
  "less-i18n",
+ "less-instance",
  "less-jre",
  "less-launch",
  "less-profile",

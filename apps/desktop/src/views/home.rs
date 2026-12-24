@@ -6,7 +6,7 @@ use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon, watermark};
 use rune::{Color, El, Tx, col, el, row, text};
 
-use crate::state::{LessState, ToastKind};
+use crate::state::{Dialog, LessState, ToastKind};
 use crate::widgets::{action_button, divider, instance_summary, placeholder_text};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
@@ -25,9 +25,57 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         )
 }
 
-fn hero(s: &LessState, p: &Palette) -> El {
+fn hero_empty(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
-    let inst = s.selected_instance();
+    col()
+        .key("hero-empty")
+        .w_full()
+        .radius(16.0)
+        .fill(p.card)
+        .border(1.0, p.line_soft)
+        .clip_rounded(16.0)
+        .child(
+            col()
+                .padding(30.0)
+                .gap(12.0)
+                .child(
+                    row()
+                        .center_y()
+                        .gap(10.0)
+                        .child(icon(Icon::Box, 20.0, p.accent_bright))
+                        .child(
+                            text(i18n::tr(lang, Key::HomeNoInstancesTitle))
+                                .font(text_style::TITLE)
+                                .color(p.text_strong),
+                        ),
+                )
+                .child(
+                    text(i18n::tr(lang, Key::HomeNoInstancesBody))
+                        .max_w(560.0)
+                        .wrap()
+                        .font(text_style::BODY.lh(21.0))
+                        .color(p.muted),
+                )
+                .child(action_button(
+                    p,
+                    "hero-create-instance",
+                    i18n::tr(lang, Key::HomeCreateInstance),
+                    Some(Icon::Plus),
+                    ButtonKind::Primary,
+                    ButtonSize::Regular,
+                    |s: &mut LessState, tx: &mut Tx| {
+                        s.open_dialog(Dialog::CreateInstance);
+                        s.arm_timers(tx);
+                    },
+                )),
+        )
+}
+
+fn hero(s: &LessState, p: &Palette) -> El {
+    let Some(inst) = s.selected_instance() else {
+        return hero_empty(s, p);
+    };
+    let lang = s.lang;
     let loader_color = p.loader_color(inst.loader);
 
     let meta = row()
@@ -55,7 +103,10 @@ fn hero(s: &LessState, p: &Palette) -> El {
             ButtonKind::Secondary,
             ButtonSize::Small,
             |s: &mut LessState, tx: &mut Tx| {
-                let name = s.selected_instance().name.clone();
+                let name = s
+                    .selected_instance()
+                    .map(|inst| inst.name.clone())
+                    .unwrap_or_default();
                 s.add_log(LogLevel::Info, format!("[Launcher] Opening instance folder for {name}..."));
                 s.toast(i18n::tr(s.lang, Key::HomeFolderToast), ToastKind::Info);
                 s.arm_timers(tx);

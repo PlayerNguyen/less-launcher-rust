@@ -14,6 +14,8 @@ pub struct InstanceSpec {
     pub minecraft_version: String,
     /// Loader that provides this instance implementation.
     pub loader: Loader,
+    /// Stable id of the provider that created this instance (e.g. `vanilla`).
+    pub provider: String,
 }
 
 impl InstanceSpec {
@@ -29,6 +31,7 @@ impl InstanceSpec {
             name: name.into(),
             minecraft_version: minecraft_version.into(),
             loader,
+            provider: loader.label().to_ascii_lowercase(),
         }
     }
 
@@ -41,7 +44,13 @@ impl InstanceSpec {
         Self::new(id, name, minecraft_version, Loader::Vanilla)
     }
 
-    /// Checks that id, name and Minecraft version are non-empty.
+    /// Sets the stable provider id that created this spec.
+    pub fn with_provider(mut self, provider: impl Into<String>) -> Self {
+        self.provider = provider.into();
+        self
+    }
+
+    /// Checks that id, name, Minecraft version and provider are non-empty.
     ///
     /// Returns [`Error::MissingField`] naming the first empty field.
     pub fn validate(&self) -> Result<()> {
@@ -53,6 +62,9 @@ impl InstanceSpec {
         }
         if self.minecraft_version.trim().is_empty() {
             return Err(Error::MissingField("minecraft version".to_string()));
+        }
+        if self.provider.trim().is_empty() {
+            return Err(Error::MissingField("instance provider".to_string()));
         }
         Ok(())
     }

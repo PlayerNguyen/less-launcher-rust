@@ -36,6 +36,60 @@ pub fn loader_label(lang: Lang, loader: Loader) -> &'static str {
     loader.label()
 }
 
+/// Localized display name for a registered instance provider id.
+pub fn provider_label(lang: Lang, provider_id: &str, fallback: &'static str) -> &'static str {
+    match provider_id {
+        "vanilla" => tr(lang, Key::WizardVanillaName),
+        _ => fallback,
+    }
+}
+
+/// Localized description for a registered instance provider id.
+pub fn provider_description(
+    lang: Lang,
+    provider_id: &str,
+    fallback: &'static str,
+) -> &'static str {
+    match provider_id {
+        "vanilla" => tr(lang, Key::WizardVanillaDescription),
+        _ => fallback,
+    }
+}
+
+/// Localized label for a provider wizard argument id.
+pub fn wizard_argument_label(lang: Lang, arg_id: &str, fallback: &'static str) -> &'static str {
+    match arg_id {
+        "name" => tr(lang, Key::FieldInstanceName),
+        "minecraft_version" => tr(lang, Key::FieldMcVersion),
+        _ => fallback,
+    }
+}
+
+/// Localized helper text for a provider wizard argument id.
+pub fn wizard_argument_help(
+    lang: Lang,
+    arg_id: &str,
+    fallback: Option<&'static str>,
+) -> Option<&'static str> {
+    match arg_id {
+        "name" => Some(tr(lang, Key::WizardArgNameHelp)),
+        "minecraft_version" => Some(tr(lang, Key::WizardArgVersionHelp)),
+        _ => fallback,
+    }
+}
+
+/// Localized placeholder for a text wizard argument id.
+pub fn wizard_argument_placeholder(
+    lang: Lang,
+    arg_id: &str,
+    fallback: &str,
+) -> String {
+    match arg_id {
+        "name" => tr(lang, Key::PlaceholderInstanceName).to_string(),
+        _ => fallback.to_string(),
+    }
+}
+
 pub fn modpack_filter_label(lang: Lang, filter: ModpackFilter) -> &'static str {
     match (lang, filter) {
         (_, ModpackFilter::Loader(l)) => l.label(),

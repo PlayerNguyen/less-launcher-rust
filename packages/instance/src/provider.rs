@@ -1,0 +1,272 @@
+//! Instance providers and their creation wizards.
+//!
+//! An [`InstanceProvider`] owns one instance-creation flow: it describes the wizard inputs the
+//! launcher should collect, validates the answers and turns them into an [`InstanceSpec`].
+//! Providers can expose different argument sets and input kinds, so adding Fabric, NeoForge or
+//! another source later only requires implementing this trait and registering it here.
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use less_error::{Error, Result};
+
+use crate::types::InstanceSpec;
+use crate::vanilla_provider::VanillaMinecraftInstanceProvider;
+
+/// Answers collected from a provider wizard, keyed by [`WizardArgument::id`].
+pub type WizardValues = HashMap<String, String>;
+
+/// One selectable option of a [`WizardArgumentKind::Select`] argument.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WizardOption {
+    /// Stable value stored in [`WizardValues`].
+    pub value: String,
+    /// Human-readable label shown in the wizard.
+    pub label: String,
+}
+
+impl WizardOption {
+    /// Creates a wizard option.
+    pub fn new(value: impl Into<String>, label: impl Into<String>) -> Self {
+        WizardOption {
+            value: value.into(),
+            label: label.into(),
+        }
+    }
+}
+
+/// Input control rendered for a wizard argument.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WizardArgumentKind {
+    /// Free-form single-line text input.
+    Text {
+        /// Placeholder shown while the field is empty.
+        placeholder: String,
+    },
+    /// Selection from a fixed list of options.
+    Select {
+        /// Options the user can choose from.
+        options: Vec<WizardOption>,
+    },
+}
+
+/// One argument input in a provider's instance-creation wizard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WizardArgument {
+    /// Stable argument id used as the key in [`WizardValues`].
+    pub id: &'static str,
+    /// Short label shown above the input.
+    pub label: &'static str,
+    /// Optional helper text shown below the label.
+    pub help: Option<&'static str>,
+    /// Whether the argument must have a non-empty value.
+    pub required: bool,
+    /// Initial value populated when the wizard opens.
+    pub default_value: Option<String>,
+    /// Input control used to edit this argument.
+    pub kind: WizardArgumentKind,
+}
+
+impl WizardArgument {
+    /// Creates a required text argument.
+    pub fn text(
+        id: &'static str,
+        label: &'static str,
+        placeholder: impl Into<String>,
+    ) -> Self {
+        WizardArgument {
+            id,
+            label,
+            help: None,
+            required: true,
+            default_value: None,
+            kind: WizardArgumentKind::Text {
+                placeholder: placeholder.into(),
+            },
+        }
+    }
+
+    /// Creates a required select argument.
+    pub fn select(id: &'static str, label: &'static str, options: Vec<WizardOption>) -> Self {
+        WizardArgument {
+            id,
+            label,
+            help: None,
+            required: true,
+            default_value: None,
+            kind: WizardArgumentKind::Select { options },
+        }
+    }
+
+    /// Marks the argument as required or optional.
+    pub fn required(mut self, required: bool) -> Self {
+        self.required = required;
+        self
+    }
+
+    /// Sets the initial value populated when the wizard opens.
+    pub fn default_value(mut self, value: impl Into<String>) -> Self {
+        self.default_value = Some(value.into());
+        self
+    }
+
+    /// Sets helper text shown with the argument.
+    pub fn help(mut self, help: &'static str) -> Self {
+        self.help = Some(help);
+        self
+    }
+}
+
+/// Wizard metadata and arguments exposed by an [`InstanceProvider`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstanceWizard {
+    /// Provider wizard heading.
+    pub title: &'static str,
+    /// Short explanation of what this wizard creates.
+    pub description: &'static str,
+    /// Ordered argument inputs rendered by the launcher.
+    pub arguments: Vec<WizardArgument>,
+}
+
+impl InstanceWizard {
+    /// Creates a wizard for a provider.
+    pub fn new(
+        title: &'static str,
+        description: &'static str,
+        arguments: Vec<WizardArgument>,
+    ) -> Self {
+        InstanceWizard {
+            title,
+            description,
+            arguments,
+        }
+    }
+
+    /// Finds an argument by its stable id.
+    pub fn argument(&self, id: &str) -> Option<&WizardArgument> {
+        self.arguments.iter().find(|argument| argument.id == id)
+    }
+
+    /// Returns initial values for every argument that declares a default.
+    pub fn defaults(&self) -> WizardValues {
+        self.arguments
+            .iter()
+            .filter_map(|argument| {
+                argument
+                    .default_value
+                    .as_ref()
+                    .map(|value| (argument.id.to_string(), value.clone()))
+            })
+            .collect()
+    }
+}
+
+/// A launcher-facing source of game instances.
+///
+/// Each provider ships its own [`InstanceWizard`] with provider-specific argument inputs and
+/// knows how to turn wizard answers into a validated [`InstanceSpec`].
+pub trait InstanceProvider: Send + Sync {
+    /// Stable provider identifier persisted with created instances.
+    fn id(&self) -> &'static str;
+
+    /// Human-readable provider name.
+    fn label(&self) -> &'static str;
+
+    /// Short description of what this provider creates.
+    fn description(&self) -> &'static str;
+
+    /// Wizard definition, including the argument inputs for this provider.
+    fn wizard(&self) -> InstanceWizard;
+
+    /// Validates wizard values and builds the instance spec for `instance_id`.
+    fn create_spec(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec>;
+
+    /// Convenience alias for [`InstanceProvider::create_spec`].
+    fn create_instance(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec> {
+        self.create_spec(instance_id, values)
+    }
+}
+
+static PROVIDERS: LazyLock<Vec<&'static dyn InstanceProvider>> = LazyLock::new(|| {
+    let vanilla: &'static dyn InstanceProvider =
+        Box::leak(Box::new(VanillaMinecraftInstanceProvider::new()));
+    vec![vanilla]
+});
+
+/// Returns every instance provider the launcher can offer right now.
+///
+/// Only vanilla Minecraft is available at the moment; Fabric and NeoForge are intentionally not
+/// registered yet.
+pub fn available_providers() -> &'static [&'static dyn InstanceProvider] {
+    PROVIDERS.as_slice()
+}
+
+/// Finds a registered instance provider by its stable id.
+pub fn find_provider(id: &str) -> Option<&'static dyn InstanceProvider> {
+    PROVIDERS
+        .iter()
+        .copied()
+        .find(|provider| provider.id() == id)
+}
+
+/// Creates an [`InstanceSpec`] through a registered provider.
+///
+/// Returns [`Error::Unsupported`] when `provider_id` is not registered.
+pub fn create_instance_spec(
+    provider_id: &str,
+    instance_id: &str,
+    values: &WizardValues,
+) -> Result<InstanceSpec> {
+    let provider = find_provider(provider_id).ok_or_else(|| {
+        Error::Unsupported(format!("instance provider {provider_id} is not supported yet"))
+    })?;
+    provider.create_spec(instance_id, values)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use less_core::Loader;
+
+    #[test]
+    fn registry_offers_only_the_vanilla_provider_for_now() {
+        let providers = available_providers();
+        assert_eq!(providers.len(), 1);
+        assert_eq!(providers[0].id(), "vanilla");
+        assert!(find_provider("vanilla").is_some());
+        assert!(find_provider("fabric").is_none());
+        assert!(find_provider("neoforge").is_none());
+    }
+
+    #[test]
+    fn wizard_defaults_only_include_arguments_with_defaults() {
+        let wizard = find_provider("vanilla").unwrap().wizard();
+        let defaults = wizard.defaults();
+        assert_eq!(
+            defaults.get("minecraft_version").map(String::as_str),
+            Some("1.21.4")
+        );
+        assert!(!defaults.contains_key("name"));
+    }
+
+    #[test]
+    fn create_instance_spec_uses_registered_provider_and_rejects_unknown() {
+        let values = WizardValues::from([
+            ("name".to_string(), "Survival".to_string()),
+            ("minecraft_version".to_string(), "1.20.1".to_string()),
+        ]);
+        let spec = create_instance_spec("vanilla", "vanilla-1", &values).unwrap();
+        assert_eq!(spec.loader, Loader::Vanilla);
+        assert_eq!(spec.provider, "vanilla");
+        assert_eq!(spec.minecraft_version, "1.20.1");
+
+        assert!(matches!(
+            create_instance_spec("fabric", "fabric-1", &values),
+            Err(Error::Unsupported(_))
+        ));
+        assert!(matches!(
+            create_instance_spec("neoforge", "neoforge-1", &values),
+            Err(Error::Unsupported(_))
+        ));
+    }
+}
