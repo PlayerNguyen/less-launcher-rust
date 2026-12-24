@@ -2,6 +2,9 @@
 //!
 //! An [`InstanceProvider`] owns one instance-creation flow: it describes the wizard inputs the
 //! launcher should collect, validates the answers and turns them into an [`InstanceSpec`].
+//! Providers expose stable ids and argument ids only; user-facing labels, descriptions, help
+//! texts and placeholders are localized by `less-i18n`.
+//!
 //! Providers can expose different argument sets and input kinds, so adding Fabric, NeoForge or
 //! another source later only requires implementing this trait and registering it here.
 
@@ -21,7 +24,7 @@ pub type WizardValues = HashMap<String, String>;
 pub struct WizardOption {
     /// Stable value stored in [`WizardValues`].
     pub value: String,
-    /// Human-readable label shown in the wizard.
+    /// Human-readable option label supplied by the provider (for example a version number).
     pub label: String,
 }
 
@@ -39,10 +42,7 @@ impl WizardOption {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WizardArgumentKind {
     /// Free-form single-line text input.
-    Text {
-        /// Placeholder shown while the field is empty.
-        placeholder: String,
-    },
+    Text,
     /// Selection from a fixed list of options.
     Select {
         /// Options the user can choose from.
@@ -51,14 +51,12 @@ pub enum WizardArgumentKind {
 }
 
 /// One argument input in a provider's instance-creation wizard.
+///
+/// Display text for an argument is looked up by its stable [`id`](Self::id) in `less-i18n`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WizardArgument {
     /// Stable argument id used as the key in [`WizardValues`].
     pub id: &'static str,
-    /// Short label shown above the input.
-    pub label: &'static str,
-    /// Optional helper text shown below the label.
-    pub help: Option<&'static str>,
     /// Whether the argument must have a non-empty value.
     pub required: bool,
     /// Initial value populated when the wizard opens.
@@ -69,29 +67,19 @@ pub struct WizardArgument {
 
 impl WizardArgument {
     /// Creates a required text argument.
-    pub fn text(
-        id: &'static str,
-        label: &'static str,
-        placeholder: impl Into<String>,
-    ) -> Self {
+    pub fn text(id: &'static str) -> Self {
         WizardArgument {
             id,
-            label,
-            help: None,
             required: true,
             default_value: None,
-            kind: WizardArgumentKind::Text {
-                placeholder: placeholder.into(),
-            },
+            kind: WizardArgumentKind::Text,
         }
     }
 
     /// Creates a required select argument.
-    pub fn select(id: &'static str, label: &'static str, options: Vec<WizardOption>) -> Self {
+    pub fn select(id: &'static str, options: Vec<WizardOption>) -> Self {
         WizardArgument {
             id,
-            label,
-            help: None,
             required: true,
             default_value: None,
             kind: WizardArgumentKind::Select { options },
@@ -109,37 +97,19 @@ impl WizardArgument {
         self.default_value = Some(value.into());
         self
     }
-
-    /// Sets helper text shown with the argument.
-    pub fn help(mut self, help: &'static str) -> Self {
-        self.help = Some(help);
-        self
-    }
 }
 
 /// Wizard metadata and arguments exposed by an [`InstanceProvider`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstanceWizard {
-    /// Provider wizard heading.
-    pub title: &'static str,
-    /// Short explanation of what this wizard creates.
-    pub description: &'static str,
     /// Ordered argument inputs rendered by the launcher.
     pub arguments: Vec<WizardArgument>,
 }
 
 impl InstanceWizard {
     /// Creates a wizard for a provider.
-    pub fn new(
-        title: &'static str,
-        description: &'static str,
-        arguments: Vec<WizardArgument>,
-    ) -> Self {
-        InstanceWizard {
-            title,
-            description,
-            arguments,
-        }
+    pub fn new(arguments: Vec<WizardArgument>) -> Self {
+        InstanceWizard { arguments }
     }
 
     /// Finds an argument by its stable id.
@@ -164,16 +134,11 @@ impl InstanceWizard {
 /// A launcher-facing source of game instances.
 ///
 /// Each provider ships its own [`InstanceWizard`] with provider-specific argument inputs and
-/// knows how to turn wizard answers into a validated [`InstanceSpec`].
+/// knows how to turn wizard answers into a validated [`InstanceSpec`]. Provider names,
+/// descriptions and argument copy are localized by `less-i18n` using these stable ids.
 pub trait InstanceProvider: Send + Sync {
     /// Stable provider identifier persisted with created instances.
     fn id(&self) -> &'static str;
-
-    /// Human-readable provider name.
-    fn label(&self) -> &'static str;
-
-    /// Short description of what this provider creates.
-    fn description(&self) -> &'static str;
 
     /// Wizard definition, including the argument inputs for this provider.
     fn wizard(&self) -> InstanceWizard;

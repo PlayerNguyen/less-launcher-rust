@@ -162,7 +162,7 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardArgVersionHelp => "Chọn một bản phát hành Minecraft Vanilla.",
         Key::WizardNameRandomize => "Ngẫu nhiên",
         Key::WizardManifestLoading => "Đang tải danh sách phiên bản Minecraft từ manifest...",
-        Key::WizardManifestOffline => "Không tải được manifest phiên bản Minecraft. Đang dùng danh sách mặc định.",
+        Key::WizardManifestOffline => "Không có kết nối mạng. Không thể tải phiên bản Minecraft từ manifest; đang dùng danh sách offline.",
         Key::FieldInstanceName => "Tên phiên bản",
         Key::PlaceholderInstanceName => "Ví dụ: Survival 1.21",
         Key::FieldMcVersion => "Phiên bản Minecraft",

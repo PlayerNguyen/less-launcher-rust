@@ -28,6 +28,7 @@ pub use provider::{
 pub use types::InstanceSpec;
 pub use vanilla::VanillaInstance;
 pub use vanilla_provider::{
-    ARG_INSTANCE_NAME, ARG_MINECRAFT_VERSION, DEFAULT_MINECRAFT_VERSION, MINECRAFT_VERSIONS,
-    VANILLA_PROVIDER_ID, VanillaMinecraftInstanceProvider, random_instance_name,
+    ARG_INSTANCE_NAME, ARG_MINECRAFT_VERSION, DEFAULT_MINECRAFT_VERSION, INSTANCE_NAME_ADJECTIVES,
+    INSTANCE_NAME_NOUNS, MINECRAFT_VERSIONS, VANILLA_PROVIDER_ID, VanillaMinecraftInstanceProvider,
+    random_instance_name,
 };

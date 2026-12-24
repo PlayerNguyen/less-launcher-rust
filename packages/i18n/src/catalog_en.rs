@@ -162,7 +162,7 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardArgVersionHelp => "Choose a vanilla Minecraft release.",
         Key::WizardNameRandomize => "Random",
         Key::WizardManifestLoading => "Loading Minecraft versions from the version manifest...",
-        Key::WizardManifestOffline => "Couldn't load the Minecraft version manifest. Showing built-in versions.",
+        Key::WizardManifestOffline => "No internet connection. Can't fetch Minecraft versions from the version manifest; using built-in offline versions.",
         Key::FieldInstanceName => "Instance name",
         Key::PlaceholderInstanceName => "e.g. Survival 1.21",
         Key::FieldMcVersion => "Minecraft version",

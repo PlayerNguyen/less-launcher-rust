@@ -234,7 +234,7 @@ fn create_instance_dialog(
             action_button(
                 p,
                 format!("wizard-provider-{}", provider.id()),
-                i18n::provider_label(lang, provider.id(), provider.label()),
+                i18n::provider_label(lang, provider.id()),
                 Some(Icon::Box),
                 if selected {
                     ButtonKind::Primary
@@ -266,7 +266,7 @@ fn create_instance_dialog(
     );
 
     if let Some(provider) = selected_provider {
-        let provider_desc = i18n::provider_description(lang, provider.id(), provider.description());
+        let provider_desc = i18n::provider_description(lang, provider.id());
         body = body.child(
             text(provider_desc)
                 .w_full()
@@ -278,13 +278,13 @@ fn create_instance_dialog(
             .wizard_definition()
             .unwrap_or_else(|| provider.wizard());
         for argument in &wizard.arguments {
-            let arg_label = i18n::wizard_argument_label(lang, argument.id, argument.label);
+            let arg_label = i18n::wizard_argument_label(lang, argument.id);
             let mut label_row = row()
                 .w_full()
                 .items_center()
                 .justify_between()
                 .gap(8.0)
-                .child(field_label(p, arg_label));
+                .child(field_label(p, &arg_label));
             if argument.id == ARG_INSTANCE_NAME {
                 label_row = label_row.child(action_button(
                     p,
@@ -297,18 +297,12 @@ fn create_instance_dialog(
                 ));
             }
             let mut field = col().w_full().gap(6.0).child(label_row);
-            if let Some(help) =
-                i18n::wizard_argument_help(lang, argument.id, argument.help)
-            {
+            if let Some(help) = i18n::wizard_argument_help(lang, argument.id) {
                 field = field.child(caption_label(p, help));
             }
             match &argument.kind {
-                WizardArgumentKind::Text { placeholder } => {
-                    let placeholder = i18n::wizard_argument_placeholder(
-                        lang,
-                        argument.id,
-                        placeholder,
-                    );
+                WizardArgumentKind::Text => {
+                    let placeholder = i18n::wizard_argument_placeholder(lang, argument.id);
                     let arg_id = argument.id.to_string();
                     let edit = s
                         .wizard_values
@@ -357,7 +351,7 @@ fn create_instance_dialog(
                     let trigger = row()
                         .key(trigger_key.clone())
                         .role("button")
-                        .label(arg_label)
+                        .label(&arg_label)
                         .focusable(true)
                         .w_full()
                         .h(38.0)
@@ -410,7 +404,7 @@ fn create_instance_dialog(
                         let mut menu = col()
                             .key(format!("wizard-arg-{}-menu", argument.id))
                             .role("listbox")
-                            .label(arg_label)
+                            .label(&arg_label)
                             .w(DIALOG_INNER_WIDTH)
                             .max_h(226.0)
                             .min_h(0.0)

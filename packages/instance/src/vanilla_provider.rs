@@ -17,20 +17,23 @@ pub const VANILLA_PROVIDER_ID: &str = "vanilla";
 pub const ARG_INSTANCE_NAME: &str = "name";
 /// Wizard argument id for the selected Minecraft version.
 pub const ARG_MINECRAFT_VERSION: &str = "minecraft_version";
-/// Default Minecraft version in the offline fallback list.
-pub const DEFAULT_MINECRAFT_VERSION: &str = "1.21.4";
 /// Built-in fallback releases used when the Mojang version manifest cannot be loaded.
 ///
 /// When the manifest is available, its release versions (newest first) replace this list.
 pub const MINECRAFT_VERSIONS: &[&str] = &[
     "1.21.4", "1.21.1", "1.20.6", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.12.2", "1.8.9",
 ];
+/// Default Minecraft version in the offline fallback list (the first entry of
+/// [`MINECRAFT_VERSIONS`]).
+pub const DEFAULT_MINECRAFT_VERSION: &str = MINECRAFT_VERSIONS[0];
 
-const INSTANCE_NAME_ADJECTIVES: &[&str] = &[
+/// Simple words combined to generate instance name suggestions.
+pub const INSTANCE_NAME_ADJECTIVES: &[&str] = &[
     "Calm", "Bright", "Lucky", "Silent", "Sunny", "Misty", "Wild", "Cozy", "Swift", "Gentle",
     "Golden", "Frosty", "Amber", "Emerald", "Starry", "Mellow",
 ];
-const INSTANCE_NAME_NOUNS: &[&str] = &[
+/// Simple nouns combined to generate instance name suggestions.
+pub const INSTANCE_NAME_NOUNS: &[&str] = &[
     "Creeper", "Zombie", "Skeleton", "Enderman", "Warden", "Ghast", "Slime", "Villager",
     "Axolotl", "Panda", "Wolf", "Blaze", "Golem", "Guardian", "Dragon", "Shulker",
 ];
@@ -187,37 +190,16 @@ impl InstanceProvider for VanillaMinecraftInstanceProvider {
         Self::ID
     }
 
-    fn label(&self) -> &'static str {
-        "Vanilla Minecraft"
-    }
-
-    fn description(&self) -> &'static str {
-        "Official Minecraft: Java Edition releases with no mod loader."
-    }
-
     fn wizard(&self) -> InstanceWizard {
-        let mut version_arg = WizardArgument::select(
-            ARG_MINECRAFT_VERSION,
-            "Minecraft version",
-            self.version_options(),
-        )
-        .help("Choose a vanilla Minecraft release.");
+        let mut version_arg =
+            WizardArgument::select(ARG_MINECRAFT_VERSION, self.version_options());
         if let Some(default) = self.default_version() {
             version_arg = version_arg.default_value(default.to_string());
         }
-        InstanceWizard::new(
-            "Vanilla Minecraft",
-            "Name the instance and pick the Minecraft release to use.",
-            vec![
-                WizardArgument::text(
-                    ARG_INSTANCE_NAME,
-                    "Instance name",
-                    "e.g. Survival 1.21",
-                )
-                .help("Shown in the launcher instance list."),
-                version_arg,
-            ],
-        )
+        InstanceWizard::new(vec![
+            WizardArgument::text(ARG_INSTANCE_NAME),
+            version_arg,
+        ])
     }
 
     fn create_spec(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec> {
@@ -270,7 +252,7 @@ mod tests {
 
         let name = wizard.argument(ARG_INSTANCE_NAME).unwrap();
         assert!(name.required);
-        assert!(matches!(name.kind, WizardArgumentKind::Text { .. }));
+        assert!(matches!(name.kind, WizardArgumentKind::Text));
 
         let version = wizard.argument(ARG_MINECRAFT_VERSION).unwrap();
         assert!(version.required);

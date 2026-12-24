@@ -37,56 +37,44 @@ pub fn loader_label(lang: Lang, loader: Loader) -> &'static str {
 }
 
 /// Localized display name for a registered instance provider id.
-pub fn provider_label(lang: Lang, provider_id: &str, fallback: &'static str) -> &'static str {
+pub fn provider_label(lang: Lang, provider_id: &str) -> String {
     match provider_id {
-        "vanilla" => tr(lang, Key::WizardVanillaName),
-        _ => fallback,
+        "vanilla" => tr(lang, Key::WizardVanillaName).to_string(),
+        _ => provider_id.to_string(),
     }
 }
 
 /// Localized description for a registered instance provider id.
-pub fn provider_description(
-    lang: Lang,
-    provider_id: &str,
-    fallback: &'static str,
-) -> &'static str {
+pub fn provider_description(lang: Lang, provider_id: &str) -> String {
     match provider_id {
-        "vanilla" => tr(lang, Key::WizardVanillaDescription),
-        _ => fallback,
+        "vanilla" => tr(lang, Key::WizardVanillaDescription).to_string(),
+        _ => String::new(),
     }
 }
 
 /// Localized label for a provider wizard argument id.
-pub fn wizard_argument_label(lang: Lang, arg_id: &str, fallback: &'static str) -> &'static str {
+pub fn wizard_argument_label(lang: Lang, arg_id: &str) -> String {
     match arg_id {
-        "name" => tr(lang, Key::FieldInstanceName),
-        "minecraft_version" => tr(lang, Key::FieldMcVersion),
-        _ => fallback,
+        "name" => tr(lang, Key::FieldInstanceName).to_string(),
+        "minecraft_version" => tr(lang, Key::FieldMcVersion).to_string(),
+        _ => arg_id.to_string(),
     }
 }
 
 /// Localized helper text for a provider wizard argument id.
-pub fn wizard_argument_help(
-    lang: Lang,
-    arg_id: &str,
-    fallback: Option<&'static str>,
-) -> Option<&'static str> {
+pub fn wizard_argument_help(lang: Lang, arg_id: &str) -> Option<&'static str> {
     match arg_id {
         "name" => Some(tr(lang, Key::WizardArgNameHelp)),
         "minecraft_version" => Some(tr(lang, Key::WizardArgVersionHelp)),
-        _ => fallback,
+        _ => None,
     }
 }
 
 /// Localized placeholder for a text wizard argument id.
-pub fn wizard_argument_placeholder(
-    lang: Lang,
-    arg_id: &str,
-    fallback: &str,
-) -> String {
+pub fn wizard_argument_placeholder(lang: Lang, arg_id: &str) -> String {
     match arg_id {
         "name" => tr(lang, Key::PlaceholderInstanceName).to_string(),
-        _ => fallback.to_string(),
+        _ => String::new(),
     }
 }
 
@@ -174,5 +162,48 @@ mod tests {
         assert_eq!(Lang::Vi.next(), Lang::En);
         assert_eq!(Lang::En.next(), Lang::Vi);
         assert!(!Lang::En.label().is_empty());
+    }
+
+    #[test]
+    fn provider_and_wizard_copy_is_localized() {
+        assert_ne!(
+            provider_label(Lang::En, "vanilla"),
+            provider_label(Lang::Vi, "vanilla")
+        );
+        assert_ne!(
+            provider_description(Lang::En, "vanilla"),
+            provider_description(Lang::Vi, "vanilla")
+        );
+        assert_ne!(
+            wizard_argument_label(Lang::En, "name"),
+            wizard_argument_label(Lang::Vi, "name")
+        );
+        assert_ne!(
+            wizard_argument_label(Lang::En, "minecraft_version"),
+            wizard_argument_label(Lang::Vi, "minecraft_version")
+        );
+        assert_ne!(
+            wizard_argument_help(Lang::En, "name"),
+            wizard_argument_help(Lang::Vi, "name")
+        );
+        assert_ne!(
+            wizard_argument_help(Lang::En, "minecraft_version"),
+            wizard_argument_help(Lang::Vi, "minecraft_version")
+        );
+        assert_ne!(
+            wizard_argument_placeholder(Lang::En, "name"),
+            wizard_argument_placeholder(Lang::Vi, "name")
+        );
+        assert_eq!(provider_label(Lang::En, "fabric"), "fabric");
+        assert_eq!(wizard_argument_label(Lang::En, "custom"), "custom");
+        assert_eq!(wizard_argument_help(Lang::En, "custom"), None);
+        assert!(
+            tr(Lang::En, Key::WizardManifestOffline)
+                .contains("No internet connection")
+        );
+        assert!(
+            tr(Lang::Vi, Key::WizardManifestOffline)
+                .contains("Không có kết nối mạng")
+        );
     }
 }
