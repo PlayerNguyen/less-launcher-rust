@@ -49,18 +49,6 @@ Or with Cargo:
 cargo run -p less-launcher
 ```
 
-### Icons
-
-UI icons are [Lucide](https://lucide.dev) glyphs, pinned through `lucide-static` and generated into
-`packages/ui/src/lucide.rs`:
-
-```sh
-bun run gen:icons
-```
-
-Add or change icons with the `lucide-icons` skill (`.opencode/skills/lucide-icons/SKILL.md`); do not
-edit the generated file by hand.
-
 ### Test
 
 ```sh
