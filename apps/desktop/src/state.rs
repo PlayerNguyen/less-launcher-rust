@@ -4,9 +4,9 @@ use std::time::Duration;
 
 use less_core::{
     Account, AccountKind, DEFAULT_RAM_GB, Instance, Loader, LogEntry, LogFilter, LogLevel, Modpack,
-    ModpackFilter, Nav, seed_accounts, seed_instances, seed_logs, seed_modpacks, seed_news,
-    validate_username,
+    ModpackFilter, Nav, seed_accounts, seed_logs, validate_username,
 };
+use less_i18n::{self as i18n, Key, Lang};
 use less_launch::{LaunchPhase, LaunchSession};
 use rune::{TextEdit, Tx};
 
@@ -52,6 +52,8 @@ pub enum Scene {
 }
 
 pub struct LessState {
+    pub lang: Lang,
+    pub lang_select_open: bool,
     pub onboarded: bool,
     pub onboarding_error: Option<String>,
     pub nav: Nav,
@@ -98,15 +100,18 @@ impl Default for LessState {
         res_width.replace_text(&defaults.width.to_string());
         let mut res_height = TextEdit::default();
         res_height.replace_text(&defaults.height.to_string());
-        let instances = seed_instances();
+        let lang = Lang::Vi;
+        let instances = i18n::seed_instances(lang);
         let selected_instance = instances[0].id.clone();
         LessState {
+            lang,
+            lang_select_open: false,
             onboarded: false,
             onboarding_error: None,
             nav: Nav::Home,
             instances,
             selected_instance,
-            modpacks: seed_modpacks(),
+            modpacks: i18n::seed_modpacks(lang),
             installed_packs: Vec::new(),
             modpack_filter: ModpackFilter::All,
             modpack_query: TextEdit::default(),
@@ -161,7 +166,7 @@ impl LessState {
     pub fn submit_onboarding(&mut self, tx: &mut Tx) {
         let username = self.draft_username.text.trim().to_string();
         if let Err(error) = validate_username(&username) {
-            self.onboarding_error = Some(error.message().to_string());
+            self.onboarding_error = Some(i18n::username_error(self.lang, error).to_string());
             return;
         }
         let id = self.next_account_seq;
@@ -173,7 +178,30 @@ impl LessState {
         self.onboarding_error = None;
         self.nav = Nav::Home;
         self.add_log(LogLevel::Info, format!("[Auth] Created profile {username} (Offline)"));
-        self.toast(format!("Chào mừng {username}!"), ToastKind::Success);
+        self.toast(
+            i18n::tf(self.lang, Key::ToastWelcome, &[("name", &username)]),
+            ToastKind::Success,
+        );
+        self.arm_timers(tx);
+    }
+
+    /// Switches the interface language and refreshes localized seed content.
+    pub fn set_lang(&mut self, lang: Lang, tx: &mut Tx) {
+        if self.lang == lang {
+            return;
+        }
+        self.lang = lang;
+        self.lang_select_open = false;
+        let localized = i18n::seed_instances(lang);
+        for inst in &mut self.instances {
+            if let Some(seed) = localized.iter().find(|s| s.id == inst.id) {
+                inst.name = seed.name.clone();
+                inst.description = seed.description.clone();
+                inst.last_played = seed.last_played.clone();
+            }
+        }
+        self.modpacks = i18n::seed_modpacks(lang);
+        self.toast(i18n::tr(lang, Key::ToastLanguageChanged), ToastKind::Success);
         self.arm_timers(tx);
     }
 
@@ -252,7 +280,10 @@ impl LessState {
         self.selected_instance = inst.id.clone();
         let name = inst.name.clone();
         self.instance_menu_open = false;
-        self.toast(format!("Đã chọn: {name}"), ToastKind::Info);
+        self.toast(
+            i18n::tf(self.lang, Key::ToastSelected, &[("name", &name)]),
+            ToastKind::Info,
+        );
         self.arm_timers(tx);
     }
 
@@ -272,7 +303,7 @@ impl LessState {
         self.auto_console = !self.auto_console;
         let state = if self.auto_console { "enabled" } else { "disabled" };
         self.add_log(LogLevel::Info, format!("[Settings] Auto-open console {state}"));
-        self.toast("Đã lưu cài đặt", ToastKind::Success);
+        self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
         self.arm_timers(tx);
     }
 
@@ -283,7 +314,10 @@ impl LessState {
         self.add_log(update.level, update.message);
         if finished {
             let name = self.launch.instance_name().to_string();
-            self.toast(format!("Đã khởi chạy {name}"), ToastKind::Success);
+            self.toast(
+                i18n::tf(self.lang, Key::ToastLaunched, &[("name", &name)]),
+                ToastKind::Success,
+            );
         }
     }
 
@@ -296,7 +330,7 @@ impl LessState {
             if let Some(update) = self.launch.stop() {
                 self.add_log(update.level, update.message);
             }
-            self.toast("Đã dừng trò chơi", ToastKind::Info);
+            self.toast(i18n::tr(self.lang, Key::ToastStopped), ToastKind::Info);
             self.arm_timers(tx);
             return;
         }
@@ -314,7 +348,10 @@ impl LessState {
             return;
         };
         if self.installed_packs.iter().any(|n| n == &pack.name) {
-            self.toast(format!("{} đã có trong hàng đợi tải", pack.name), ToastKind::Info);
+            self.toast(
+                i18n::tf(self.lang, Key::ToastPackQueued, &[("name", &pack.name)]),
+                ToastKind::Info,
+            );
             self.arm_timers(tx);
             return;
         }
@@ -326,7 +363,10 @@ impl LessState {
             ),
         );
         self.installed_packs.push(pack.name.clone());
-        self.toast(format!("Đang thêm {} vào hàng đợi tải...", pack.name), ToastKind::Success);
+        self.toast(
+            i18n::tf(self.lang, Key::ToastPackAdding, &[("name", &pack.name)]),
+            ToastKind::Success,
+        );
         self.arm_timers(tx);
     }
 
@@ -339,7 +379,10 @@ impl LessState {
         self.active_account = index;
         let username = self.accounts[index].username.clone();
         self.add_log(LogLevel::Info, format!("[Auth] Switched active account to {username}"));
-        self.toast(format!("Đã chuyển sang tài khoản {username}"), ToastKind::Success);
+        self.toast(
+            i18n::tf(self.lang, Key::ToastAccountSwitched, &[("name", &username)]),
+            ToastKind::Success,
+        );
         self.arm_timers(tx);
     }
 
@@ -381,7 +424,7 @@ impl LessState {
     pub fn submit_create_instance(&mut self, tx: &mut Tx) {
         let name = self.draft_name.text.trim().to_string();
         if name.is_empty() {
-            self.dialog_error = Some("Tên phiên bản không được để trống.".into());
+            self.dialog_error = Some(i18n::tr(self.lang, Key::ErrInstanceNameEmpty).into());
             return;
         }
         let version = match self.draft_version.text.trim() {
@@ -398,8 +441,8 @@ impl LessState {
             loader,
             ram_gb: DEFAULT_RAM_GB,
             playtime_hours: 0.0,
-            last_played: "Chưa chơi".into(),
-            description: "Phiên bản mới được tạo trong Less Launcher. Có thể tinh chỉnh RAM và tham số JVM trong Cài đặt.".into(),
+            last_played: i18n::tr(self.lang, Key::InstanceNeverPlayed).into(),
+            description: i18n::tr(self.lang, Key::InstanceNewDescription).into(),
         };
         self.instances.push(instance);
         self.selected_instance = id;
@@ -408,14 +451,17 @@ impl LessState {
             LogLevel::Info,
             format!("[Launcher] Created instance {name} (Minecraft {version}, {loader})"),
         );
-        self.toast(format!("Đã tạo phiên bản {name}"), ToastKind::Success);
+        self.toast(
+            i18n::tf(self.lang, Key::ToastInstanceCreated, &[("name", &name)]),
+            ToastKind::Success,
+        );
         self.arm_timers(tx);
     }
 
     pub fn submit_add_account(&mut self, tx: &mut Tx) {
         let username = self.draft_username.text.trim().to_string();
         if username.is_empty() {
-            self.dialog_error = Some("Tên tài khoản không được để trống.".into());
+            self.dialog_error = Some(i18n::tr(self.lang, Key::ErrAccountNameEmpty).into());
             return;
         }
         let id = self.next_account_seq;
@@ -439,7 +485,10 @@ impl LessState {
         } else {
             self.add_log(LogLevel::Info, format!("[Auth] Added offline account {username}"));
         }
-        self.toast(format!("Đã thêm tài khoản {username}"), ToastKind::Success);
+        self.toast(
+            i18n::tf(self.lang, Key::ToastAccountAdded, &[("name", &username)]),
+            ToastKind::Success,
+        );
         self.arm_timers(tx);
     }
 
@@ -473,7 +522,7 @@ impl LessState {
     }
 
     pub fn news(&self) -> Vec<less_core::NewsItem> {
-        seed_news()
+        i18n::seed_news(self.lang)
     }
 
     pub fn installed(&self, name: &str) -> bool {
@@ -507,7 +556,7 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
         Scene::Default | Scene::Onboarding => {}
         Scene::OnboardingError => {
             s.draft_username.replace_text("ab");
-            s.onboarding_error = Some(less_core::UsernameError::Length.message().to_string());
+            s.onboarding_error = Some(i18n::username_error(s.lang, less_core::UsernameError::Length).to_string());
         }
         Scene::Home => {
             s.ensure_demo_profile();

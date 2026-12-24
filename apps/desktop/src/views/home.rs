@@ -1,6 +1,7 @@
 //! "Chơi" (Play / Home) view: hero for the selected instance, release feed, quick switcher.
 
 use less_core::{LogLevel, Nav};
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon, watermark};
 use rune::{Color, El, Tx, col, el, row, text};
@@ -25,6 +26,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 }
 
 fn hero(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let inst = s.selected_instance();
     let loader_color = p.loader_color(inst.loader);
 
@@ -32,11 +34,15 @@ fn hero(s: &LessState, p: &Palette) -> El {
         .center_y()
         .gap(8.0)
         .child(dot(loader_color, 6.0))
-        .child(text(inst.loader.label()).font(text_style::SMALL_MED).color(loader_color))
+        .child(text(i18n::loader_label(lang, inst.loader)).font(text_style::SMALL_MED).color(loader_color))
         .child(dot(p.dim, 3.0))
         .child(text(format!("Minecraft {}", inst.version)).font(text_style::SMALL).color(p.muted))
         .child(dot(p.dim, 3.0))
-        .child(text(format!("Chơi lần cuối: {}", inst.last_played)).font(text_style::SMALL).color(p.faint));
+        .child(
+            text(i18n::tf(lang, Key::HomeLastPlayed, &[("when", &inst.last_played)]))
+                .font(text_style::SMALL)
+                .color(p.faint),
+        );
 
     let actions = row()
         .center_y()
@@ -44,21 +50,21 @@ fn hero(s: &LessState, p: &Palette) -> El {
         .child(action_button(
             p,
             "hero-folder",
-            "Thư mục",
+            i18n::tr(lang, Key::HomeFolder),
             Some(Icon::FolderOpen),
             ButtonKind::Secondary,
             ButtonSize::Small,
             |s: &mut LessState, tx: &mut Tx| {
                 let name = s.selected_instance().name.clone();
                 s.add_log(LogLevel::Info, format!("[Launcher] Opening instance folder for {name}..."));
-                s.toast("Đang mở thư mục phiên bản...", ToastKind::Info);
+                s.toast(i18n::tr(s.lang, Key::HomeFolderToast), ToastKind::Info);
                 s.arm_timers(tx);
             },
         ))
         .child(action_button(
             p,
             "hero-customize",
-            "Tùy chỉnh",
+            i18n::tr(lang, Key::HomeCustomize),
             Some(Icon::Sliders),
             ButtonKind::Ghost,
             ButtonSize::Small,
@@ -70,10 +76,10 @@ fn hero(s: &LessState, p: &Palette) -> El {
         .gap(16.0)
         .pt(20.0)
         .border_sides([1.0, 0.0, 0.0, 0.0], p.line_soft)
-        .child(stat(p, "RAM cấp phát", inst.ram_label(), p.accent_bright))
-        .child(stat(p, "Mod Loader", inst.loader.label().to_string(), p.text_strong))
-        .child(stat(p, "Thời gian chơi", inst.playtime_label(), p.text_strong))
-        .child(stat(p, "Môi trường Java", "JDK 21 LTS".into(), p.text_strong));
+        .child(stat(p, i18n::tr(lang, Key::StatRam), inst.ram_label(), p.accent_bright))
+        .child(stat(p, i18n::tr(lang, Key::StatLoader), i18n::loader_label(lang, inst.loader).to_string(), p.text_strong))
+        .child(stat(p, i18n::tr(lang, Key::StatPlaytime), i18n::playtime_label(lang, inst.playtime_hours), p.text_strong))
+        .child(stat(p, i18n::tr(lang, Key::StatJava), "JDK 21 LTS".into(), p.text_strong));
 
     col()
         .key("hero")
@@ -134,6 +140,7 @@ fn stat(p: &Palette, label: &str, value: String, color: Color) -> El {
 }
 
 fn feed_card(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let news = s.news();
     let mut card = col()
         .key("feed-card")
@@ -155,16 +162,16 @@ fn feed_card(s: &LessState, p: &Palette) -> El {
                         .center_y()
                         .gap(8.0)
                         .child(icon(Icon::Newspaper, 15.0, p.accent_bright))
-                        .child(text("Cập nhật & ghi chú").font(text_style::BODY_SEMIBOLD).color(p.text_strong)),
+                        .child(text(i18n::tr(lang, Key::FeedTitle)).font(text_style::BODY_SEMIBOLD).color(p.text_strong)),
                 )
                 .child(
-                    text(format!("{} mục", news.len()))
+                    text(i18n::tf(lang, Key::FeedCount, &[("count", &news.len().to_string())]))
                         .font(text_style::CAPTION)
                         .color(p.faint),
                 ),
         );
     for item in news {
-        let is_new = item.tag == "MỚI";
+        let is_new = item.tag == i18n::tr(lang, Key::NewsTagNew);
         card = card.child(divider(p)).child(
             col()
                 .w_full()
@@ -198,6 +205,7 @@ fn feed_card(s: &LessState, p: &Palette) -> El {
 }
 
 fn quick_card(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let mut card = col()
         .key("quick-card")
         .w(330.0)
@@ -212,9 +220,9 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
                 .pb(13.0)
                 .center_y()
                 .justify_between()
-                .child(text("Chuyển nhanh").font(text_style::BODY_SEMIBOLD).color(p.text_strong))
+                .child(text(i18n::tr(lang, Key::QuickTitle)).font(text_style::BODY_SEMIBOLD).color(p.text_strong))
                 .child(
-                    text("Xem tất cả")
+                    text(i18n::tr(lang, Key::QuickSeeAll))
                         .font(text_style::SMALL_MED)
                         .color(p.accent_bright)
                         .hover(p.text_strong)
@@ -222,7 +230,7 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
                 ),
         );
     if s.instances.is_empty() {
-        card = card.child(divider(p)).child(el().padding(16.0).child(placeholder_text(p, "Chưa có phiên bản nào.")));
+        card = card.child(divider(p)).child(el().padding(16.0).child(placeholder_text(p, i18n::tr(lang, Key::QuickEmpty))));
         return card;
     }
     for inst in s.instances.iter().take(3) {
@@ -234,7 +242,7 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
             row()
                 .key(format!("quick-{}", inst.id))
                 .role("button")
-                .label(format!("Chọn {}", inst.name))
+                .label(i18n::tf(lang, Key::SelectInstanceLabel, &[("name", &inst.name)]))
                 .focusable(true)
                 .w_full()
                 .padding(11.0)
@@ -274,7 +282,7 @@ fn quick_card(s: &LessState, p: &Palette) -> El {
                                         .a11y_hidden(),
                                 )
                                 .child(
-                                    text(format!("{}  ·  {}", inst.loader.label(), inst.version))
+                                    text(format!("{}  ·  {}", i18n::loader_label(lang, inst.loader), inst.version))
                                         .font(text_style::CAPTION)
                                         .color(p.faint)
                                         .truncate()

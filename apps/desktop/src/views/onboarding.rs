@@ -1,6 +1,7 @@
 //! First-run onboarding: choose a username and create the local profile.
 
 use less_core::initials_of;
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{Icon, Palette, dot, icon, watermark};
 use rune::{Align, El, TextStyle, Tx, col, el, row, text, text_input};
@@ -9,8 +10,13 @@ use crate::state::LessState;
 use crate::widgets::logo_mark;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let typed = s.draft_username.text.trim();
-    let preview_name = if typed.is_empty() { "Chưa đặt tên".to_string() } else { typed.to_string() };
+    let preview_name = if typed.is_empty() {
+        i18n::tr(lang, Key::OnboardingUnnamed).to_string()
+    } else {
+        typed.to_string()
+    };
     let initials = if typed.is_empty() { "?".to_string() } else { initials_of(typed) };
     let has_error = s.onboarding_error.is_some();
 
@@ -35,16 +41,16 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .center_y()
                 .gap(10.0)
                 .child(el().w(22.0).h(1.0).fill(p.accent_bright).a11y_hidden())
-                .child(text("Thiết lập hồ sơ").font(text_style::SMALL_MED).color(p.accent_bright)),
+                .child(text(i18n::tr(lang, Key::OnboardingSetupBadge)).font(text_style::SMALL_MED).color(p.accent_bright)),
         )
         .child(
             col()
                 .gap(0.0)
-                .child(text("Một cái tên.").font(text_style::DISPLAY).color(p.text_strong))
-                .child(text("Một thế giới mới.").font(text_style::DISPLAY).color(p.accent_bright)),
+                .child(text(i18n::tr(lang, Key::OnboardingHeadline1)).font(text_style::DISPLAY).color(p.text_strong))
+                .child(text(i18n::tr(lang, Key::OnboardingHeadline2)).font(text_style::DISPLAY).color(p.accent_bright)),
         )
         .child(
-            text("Chọn username để tạo hồ sơ người chơi. Bạn có thể thêm tài khoản Microsoft hoặc đổi phiên bản bất cứ lúc nào.")
+            text(i18n::tr(lang, Key::OnboardingIntro))
                 .w_full()
                 .max_w(430.0)
                 .wrap()
@@ -57,7 +63,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .gap(10.0)
         .child(text("Less Launcher").font(text_style::CAPTION).color(p.faint))
         .child(dot(p.dim, 3.0))
-        .child(text("Viết bằng Rust · Rune UI").font(text_style::CAPTION).color(p.faint));
+        .child(text(i18n::tr(lang, Key::OnboardingFooter)).font(text_style::CAPTION).color(p.faint));
 
     let left = col()
         .grow(1.0)
@@ -122,7 +128,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .truncate(),
                 )
                 .child(
-                    text("Hồ sơ Offline  ·  Lưu trên máy này")
+                    text(i18n::tr(lang, Key::OnboardingProfileMeta))
                         .font(text_style::CAPTION)
                         .color(p.faint),
                 ),
@@ -130,8 +136,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 
     let mut input = text_input(&s.draft_username, TextStyle::new(14.0, 500.0))
         .key("onboarding-username")
-        .label("Username")
-        .placeholder("Ví dụ: Steve_VN", p.faint)
+        .label(i18n::tr(lang, Key::OnboardingUsernameLabel))
+        .placeholder(i18n::tr(lang, Key::OnboardingUsernamePlaceholder), p.faint)
         .color(p.text_strong)
         .w_full()
         .h(44.0)
@@ -156,10 +162,10 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     let mut fields = col()
         .w_full()
         .gap(7.0)
-        .child(text("Username").font(text_style::SMALL_MED).color(p.text))
+        .child(text(i18n::tr(lang, Key::OnboardingUsernameLabel)).font(text_style::SMALL_MED).color(p.text))
         .child(input)
         .child(
-            text("3–16 ký tự, chỉ gồm chữ cái, chữ số và dấu gạch dưới.")
+            text(i18n::tr(lang, Key::OnboardingUsernameHint))
                 .font(text_style::CAPTION)
                 .color(p.faint),
         );
@@ -175,7 +181,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     let submit = row()
         .key("onboarding-submit")
         .role("button")
-        .label("Tạo hồ sơ và bắt đầu")
+        .label(i18n::tr(lang, Key::OnboardingSubmitLabel))
         .focusable(true)
         .w_full()
         .h(46.0)
@@ -188,7 +194,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .motion(rune::tok::motion::SNAPPY)
         .on_press(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx))
         .child(
-            text("Tạo hồ sơ & bắt đầu")
+            text(i18n::tr(lang, Key::OnboardingSubmitText))
                 .font(TextStyle::new(13.5, 700.0))
                 .color(p.accent_ink)
                 .a11y_hidden(),
@@ -204,12 +210,12 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             col()
                 .gap(6.0)
                 .child(
-                    text("Tạo hồ sơ")
+                    text(i18n::tr(lang, Key::OnboardingTitle))
                         .font(TextStyle::new(26.0, 600.0).tracking(-0.6))
                         .color(p.text_strong),
                 )
                 .child(
-                    text("Nhập username của bạn để bắt đầu.")
+                    text(i18n::tr(lang, Key::OnboardingSubtitle))
                         .font(text_style::SMALL)
                         .color(p.muted),
                 ),
@@ -219,7 +225,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .child(submit)
         .child(el().w_full().h(1.0).fill(p.line_soft).a11y_hidden())
         .child(
-            text("Bạn có thể thêm tài khoản Microsoft trong mục Tài khoản sau khi vào ứng dụng.")
+            text(i18n::tr(lang, Key::OnboardingFootnote))
                 .w_full()
                 .wrap()
                 .font(text_style::CAPTION.lh(18.0))

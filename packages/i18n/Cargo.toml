@@ -1,0 +1,9 @@
+[package]
+name = "less-i18n"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+less-core = { workspace = true }
+less-launch = { workspace = true }

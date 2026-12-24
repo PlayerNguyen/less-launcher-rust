@@ -311,6 +311,47 @@ mod tests {
     }
 
     #[test]
+    fn switching_language_updates_ui_and_seed_content() {
+        let mut rt = runtime();
+        assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+        rt.update(|s, tx| s.set_lang(less_i18n::Lang::En, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.lang, less_i18n::Lang::En);
+        assert!(rt.state.news().iter().any(|n| n.tag == "NEW"));
+        assert_eq!(rt.state.selected_instance().last_played, "Today");
+
+        rt.update(|s, _| s.nav = Nav::Discover);
+        rt.frame(0.0);
+        assert!(rt.find("filter-Performance boost").is_some());
+        assert!(rt.find("filter-Tối ưu FPS").is_none());
+
+        // Switching back restores the Vietnamese labels.
+        rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
+        rt.frame(0.0);
+        assert!(rt.find("filter-Tối ưu FPS").is_some());
+    }
+
+    #[test]
+    fn language_selectbox_picks_english_from_settings() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.nav = Nav::Settings);
+        rt.frame(0.0);
+        let (x, y) = rt.find("language-select-trigger").unwrap();
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(0.0);
+        assert!(rt.state.lang_select_open);
+
+        let (x, y) = rt.find("language-select-option-en").unwrap();
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(0.0);
+        assert_eq!(rt.state.lang, less_i18n::Lang::En);
+        assert!(!rt.state.lang_select_open);
+        assert!(rt.find("language-select-trigger").is_some());
+    }
+
+    #[test]
     fn toast_expires_after_its_deadline() {
         let mut rt = runtime();
         rt.update(|s, tx| {

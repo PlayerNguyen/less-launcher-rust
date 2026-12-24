@@ -1,6 +1,7 @@
 //! Console view: filterable, scrollable log stream.
 
 use less_core::LogFilter;
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
 use rune::{Color, El, ScrollSpec, Tx, col, el, row, text};
@@ -9,6 +10,7 @@ use crate::state::LessState;
 use crate::widgets::{action_button, section_header};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
     let mut segmented = row()
         .padding(3.0)
         .gap(2.0)
@@ -27,7 +29,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             el()
                 .key(format!("log-filter-{}", filter.label()))
                 .role("button")
-                .label(format!("Lọc {}", filter.label()))
+                .label(i18n::tf(lang, Key::ConsoleFilterLabel, &[("level", filter.label())]))
                 .focusable(true)
                 .px(10.0)
                 .py(5.0)
@@ -69,7 +71,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .gap(8.0)
                         .child(icon(Icon::Terminal, 20.0, p.dim))
                         .child(
-                            text("Không có dòng nhật ký nào khớp bộ lọc.")
+                            text(i18n::tr(lang, Key::ConsoleEmpty))
                                 .font(text_style::SMALL)
                                 .color(p.faint),
                         ),
@@ -132,7 +134,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .child(text("client.log").font(text_style::mono(11.5, 500.0)).color(p.muted)),
                 )
                 .child(
-                    text(format!("{} dòng", logs.len()))
+                    text(i18n::tf(lang, Key::ConsoleLines, &[("count", &logs.len().to_string())]))
                         .font(text_style::CAPTION)
                         .color(p.faint),
                 ),
@@ -151,8 +153,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .gap(12.0)
                 .child(section_header(
                     p,
-                    "Nhật ký",
-                    "Đầu ra terminal thời gian thực từ JVM và Minecraft client.",
+                    i18n::tr(lang, Key::ConsoleTitle),
+                    i18n::tr(lang, Key::ConsoleSubtitle),
                 ))
                 .child(
                     row()
@@ -162,7 +164,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .child(action_button(
                             p,
                             "console-clear",
-                            "Xóa",
+                            i18n::tr(lang, Key::ConsoleClear),
                             Some(Icon::Trash),
                             ButtonKind::Ghost,
                             ButtonSize::Small,

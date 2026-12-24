@@ -60,6 +60,14 @@ name = "less-core"
 version = "0.1.0"
 
 [[package]]
+name = "less-i18n"
+version = "0.4.2"
+dependencies = [
+ "less-core",
+ "less-launch",
+]
+
+[[package]]
 name = "less-launch"
 version = "0.1.0"
 dependencies = [
@@ -71,6 +79,7 @@ name = "less-launcher"
 version = "0.4.2"
 dependencies = [
  "less-core",
+ "less-i18n",
  "less-launch",
  "less-ui",
  "rune",

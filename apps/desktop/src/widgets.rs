@@ -1,5 +1,6 @@
 //! Desktop-only composite widgets.
 
+use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
 use less_ui::{
     ButtonKind, ButtonSize, Icon, Palette, button, button_with_icon, dot, icon,
@@ -129,10 +130,10 @@ pub fn divider(p: &Palette) -> El {
     el().w_full().h(1.0).fill(p.line_soft).a11y_hidden()
 }
 
-pub fn status_ready(p: &Palette) -> El {
+pub fn status_ready(p: &Palette, lang: Lang) -> El {
     row()
         .center_y()
         .gap(6.0)
         .child(dot(p.accent_bright, 6.0))
-        .child(text("Sẵn sàng").font(text_style::CAPTION).color(p.muted))
+        .child(text(i18n::tr(lang, Key::StatusReady)).font(text_style::CAPTION).color(p.muted))
 }

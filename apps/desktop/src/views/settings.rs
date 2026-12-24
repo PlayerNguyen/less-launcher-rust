@@ -1,6 +1,7 @@
 //! Settings view: grouped, quiet preference cards.
 
 use less_core::LogLevel;
+use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Palette};
 use rune::{Align, El, TextStyle, Tx, col, row, text, text_input};
@@ -9,7 +10,8 @@ use crate::state::{LessState, ToastKind};
 use crate::views::text_field;
 use crate::widgets::{action_button, divider, section_header};
 
-pub fn view(s: &LessState, p: &Palette) -> El {
+pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
+    let lang = s.lang;
     let inst = s.selected_instance();
     let ram_value = inst.ram_gb;
     let mut kit = rune_kit::Kit::neutral(true);
@@ -20,14 +22,14 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .range(less_core::MIN_RAM_GB as f32..=less_core::MAX_RAM_GB as f32)
         .step(1.0)
         .fill()
-        .label("Bộ nhớ cấp cho trò chơi")
+        .label(i18n::tr(lang, Key::SettingsRamTitle))
         .hide_label()
         .value_text(format!("{ram_value} GB"))
         .on_change(|s: &mut LessState, v, _| s.set_ram(v))
         .build(&kit);
 
     let auto_switch = rune_kit::Switch::new(s.auto_console)
-        .label("Tự động mở Nhật ký khi khởi chạy")
+        .label(i18n::tr(lang, Key::SettingsAutoConsole))
         .hide_label()
         .on_toggle_tx(|s: &mut LessState, tx: &mut Tx| s.toggle_auto_console(tx))
         .build(&kit);
@@ -56,12 +58,12 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                             col()
                                 .gap(3.0)
                                 .child(
-                                    text("Bộ nhớ cấp cho trò chơi")
+                                    text(i18n::tr(lang, Key::SettingsRamTitle))
                                         .font(text_style::BODY_SEMIBOLD)
                                         .color(p.text_strong),
                                 )
                                 .child(
-                                    text("Dung lượng tối đa (-Xmx) dành cho Minecraft.")
+                                    text(i18n::tr(lang, Key::SettingsRamHint))
                                         .font(text_style::SMALL)
                                         .color(p.muted),
                                 ),
@@ -83,9 +85,13 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     row()
                         .w_full()
                         .justify_between()
-                        .child(text("2 GB").font(text_style::CAPTION).color(p.faint))
-                        .child(text("Khuyên dùng: 6 GB").font(text_style::CAPTION).color(p.faint))
-                        .child(text("16 GB").font(text_style::CAPTION).color(p.faint)),
+                        .child(text(format!("{} GB", less_core::MIN_RAM_GB)).font(text_style::CAPTION).color(p.faint))
+                        .child(
+                            text(i18n::tf(lang, Key::SettingsRamRecommended, &[("gb", &less_core::DEFAULT_RAM_GB.to_string())]))
+                                .font(text_style::CAPTION)
+                                .color(p.faint),
+                        )
+                        .child(text(format!("{} GB", less_core::MAX_RAM_GB)).font(text_style::CAPTION).color(p.faint)),
                 ),
         );
 
@@ -103,7 +109,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .py(16.0)
                 .gap(8.0)
                 .child(
-                    text("Đường dẫn Java")
+                    text(i18n::tr(lang, Key::SettingsJavaPath))
                         .font(text_style::BODY_SEMIBOLD)
                         .color(p.text_strong),
                 )
@@ -116,7 +122,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                             p,
                             &s.java_path,
                             "java-path",
-                            "Đường dẫn Java",
+                            i18n::tr(lang, Key::SettingsJavaPath),
                             "/usr/lib/jvm/java-21-openjdk/bin/java",
                             text_style::mono(12.0, 400.0),
                             |s: &mut LessState| &mut s.java_path,
@@ -124,13 +130,13 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .child(action_button(
                             p,
                             "java-detect",
-                            "Tự tìm",
+                            i18n::tr(lang, Key::SettingsAutoDetect),
                             None,
                             ButtonKind::Secondary,
                             ButtonSize::Regular,
                             |s: &mut LessState, tx: &mut Tx| {
                                 s.add_log(LogLevel::Info, "[System] Auto-detected OpenJDK 21.0.5 LTS (64-bit)");
-                                s.toast("Đã tự động phát hiện JDK 21", ToastKind::Success);
+                                s.toast(i18n::tr(s.lang, Key::SettingsAutoDetectToast), ToastKind::Success);
                                 s.arm_timers(tx);
                             },
                         )),
@@ -150,12 +156,12 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .center_y()
                         .justify_between()
                         .child(
-                            text("Tham số JVM")
+                            text(i18n::tr(lang, Key::SettingsJvmArgs))
                                 .font(text_style::BODY_SEMIBOLD)
                                 .color(p.text_strong),
                         )
                         .child(
-                            text("-Xmx được thêm tự động")
+                            text(i18n::tr(lang, Key::SettingsJvmAuto))
                                 .font(text_style::CAPTION)
                                 .color(p.faint),
                         ),
@@ -163,7 +169,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .child(
                     text_input(&s.jvm_args, TextStyle::new(12.0, 400.0).mono())
                         .key("jvm-args")
-                        .label("Tham số JVM")
+                        .label(i18n::tr(lang, Key::SettingsJvmArgs))
                         .placeholder("-XX:+UseG1GC ...", p.faint)
                         .color(p.text)
                         .w_full()
@@ -195,12 +201,12 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     col()
                         .gap(3.0)
                         .child(
-                            text("Kích thước cửa sổ trò chơi")
+                            text(i18n::tr(lang, Key::SettingsWindowSize))
                                 .font(text_style::BODY_SEMIBOLD)
                                 .color(p.text_strong),
                         )
                         .child(
-                            text("Độ phân giải cửa sổ Minecraft khi khởi chạy.")
+                            text(i18n::tr(lang, Key::SettingsWindowSizeHint))
                                 .font(text_style::SMALL)
                                 .color(p.muted),
                         ),
@@ -212,7 +218,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                             p,
                             &s.res_width,
                             "res-width",
-                            "Chiều rộng",
+                            i18n::tr(lang, Key::SettingsWidth),
                             "1280",
                             |s: &mut LessState| &mut s.res_width,
                         ))
@@ -220,7 +226,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                             p,
                             &s.res_height,
                             "res-height",
-                            "Chiều cao",
+                            i18n::tr(lang, Key::SettingsHeight),
                             "720",
                             |s: &mut LessState| &mut s.res_height,
                         )),
@@ -248,17 +254,71 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         .grow(1.0)
                         .min_w(0.0)
                         .child(
-                            text("Tự động mở Nhật ký khi khởi chạy")
+                            text(i18n::tr(lang, Key::SettingsAutoConsole))
                                 .font(text_style::BODY_SEMIBOLD)
                                 .color(p.text_strong),
                         )
                         .child(
-                            text("Chuyển sang tab Nhật ký để theo dõi tiến trình tải mod.")
+                            text(i18n::tr(lang, Key::SettingsAutoConsoleHint))
                                 .font(text_style::SMALL)
                                 .color(p.muted),
                         ),
                 )
                 .child(auto_switch),
+        );
+
+    // --- Language ---
+    let options: Vec<rune_kit::SelectOption> = Lang::ALL
+        .iter()
+        .map(|option| rune_kit::SelectOption::new(option.code(), option.label()))
+        .collect();
+    let language_select = rune_kit::Select::options("language-select", &options)
+        .label(i18n::tr(lang, Key::SettingsLanguageTitle))
+        .placeholder(i18n::tr(lang, Key::SettingsLanguageTitle))
+        .appearance(rune_kit::SelectAppearance::Field)
+        .width(210.0)
+        .current(Some(lang.code()))
+        .open(s.lang_select_open)
+        .on_toggle(|s: &mut LessState| s.lang_select_open = !s.lang_select_open)
+        .on_close(|s: &mut LessState| s.lang_select_open = false)
+        .on_choose(|s: &mut LessState, id: &str, tx: &mut Tx| {
+            if let Some(selected) = Lang::from_code(id) {
+                s.set_lang(selected, tx);
+            }
+            s.lang_select_open = false;
+        })
+        .build(&kit, overlays);
+    let language_card = col()
+        .key("settings-language")
+        .w_full()
+        .radius(14.0)
+        .fill(p.card)
+        .border(1.0, p.line_soft)
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(16.0)
+                .px(18.0)
+                .py(16.0)
+                .child(
+                    col()
+                        .gap(3.0)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .child(
+                            text(i18n::tr(lang, Key::SettingsLanguageTitle))
+                                .font(text_style::BODY_SEMIBOLD)
+                                .color(p.text_strong),
+                        )
+                        .child(
+                            text(i18n::tr(lang, Key::SettingsLanguageHint))
+                                .font(text_style::SMALL)
+                                .color(p.muted),
+                        ),
+                )
+                .child(language_select),
         );
 
     col()
@@ -268,13 +328,14 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .gap(22.0)
         .child(section_header(
             p,
-            "Cài đặt",
-            "Cấu hình mặc định cho Java, bộ nhớ và trải nghiệm khởi chạy.",
+            i18n::tr(lang, Key::SettingsTitle),
+            i18n::tr(lang, Key::SettingsSubtitle),
         ))
-        .child(group(p, "Hiệu năng", ram_card))
-        .child(group(p, "Java", java_card))
-        .child(group(p, "Hiển thị", display_card))
-        .child(group(p, "Khởi chạy", launch_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupLanguage), language_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupPerformance), ram_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupJava), java_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupDisplay), display_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupLaunch), launch_card))
 }
 
 fn group(p: &Palette, title: &str, content: El) -> El {
