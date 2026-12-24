@@ -8,3 +8,4 @@ license.workspace = true
 less-core = { workspace = true }
 less-error = { workspace = true }
 less-minecraft = { workspace = true }
+rand = "0.10"

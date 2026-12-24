@@ -1,10 +1,8 @@
 //! Vanilla Minecraft instance provider and its creation wizard.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use less_error::{Error, Result};
 use less_minecraft::{MinecraftApi, VersionManifest};
+use rand::prelude::*;
 
 use crate::provider::{
     InstanceProvider, InstanceWizard, WizardArgument, WizardOption, WizardValues,
@@ -38,46 +36,18 @@ pub const INSTANCE_NAME_NOUNS: &[&str] = &[
     "Axolotl", "Panda", "Wolf", "Blaze", "Golem", "Guardian", "Dragon", "Shulker",
 ];
 
-static INSTANCE_NAME_SEED: AtomicU64 = AtomicU64::new(0);
-
-fn next_name_seed() -> u64 {
-    let mut expected = INSTANCE_NAME_SEED.load(Ordering::Relaxed);
-    loop {
-        let seed = if expected == 0 {
-            let nanos = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|duration| duration.as_nanos() as u64)
-                .unwrap_or(0);
-            nanos ^ ((std::process::id() as u64) << 32) ^ 0x9E37_79B9_7F4A_7C15
-        } else {
-            expected
-        };
-        let next = {
-            let mut value = seed;
-            value ^= value << 13;
-            value ^= value >> 7;
-            value ^= value << 17;
-            value
-        };
-        match INSTANCE_NAME_SEED.compare_exchange_weak(
-            expected,
-            next,
-            Ordering::Relaxed,
-            Ordering::Relaxed,
-        ) {
-            Ok(_) => return next,
-            Err(actual) => expected = actual,
-        }
-    }
-}
-
 /// Generates a simple two-word instance name suggestion such as `Misty Creeper`.
 ///
-/// The result is chosen from small built-in adjective and noun lists without extra dependencies.
+/// Words are chosen from the built-in adjective and noun lists with `rand`'s thread-local
+/// generator.
 pub fn random_instance_name() -> String {
-    let seed = next_name_seed();
-    let adjective = INSTANCE_NAME_ADJECTIVES[(seed % INSTANCE_NAME_ADJECTIVES.len() as u64) as usize];
-    let noun = INSTANCE_NAME_NOUNS[((seed >> 32) % INSTANCE_NAME_NOUNS.len() as u64) as usize];
+    let mut rng = rand::rng();
+    let adjective = INSTANCE_NAME_ADJECTIVES
+        .choose(&mut rng)
+        .expect("adjective list is not empty");
+    let noun = INSTANCE_NAME_NOUNS
+        .choose(&mut rng)
+        .expect("noun list is not empty");
     format!("{adjective} {noun}")
 }
 
