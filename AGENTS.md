@@ -1,0 +1,16 @@
+# Agent Guidelines
+
+## Icons
+
+UI icons are [Lucide](https://lucide.dev) glyphs. `lucide-static` is pinned in `package.json` and
+`packages/ui/src/lucide.rs` is generated from it by a Bun script.
+
+- Whenever a user or agent asks for an icon, first check that it exists in Lucide
+  (`node_modules/lucide-static/icons/<slug>.svg` or <https://lucide.dev/icons>). If no matching
+  icon exists, stop and ask before using anything else.
+- Add or change icons only through the generator: update the mapping in
+  `scripts/gen-lucide-icons.ts`, add the `less_ui::Icon` variant and `Icon::glyph()` arm in
+  `packages/ui/src/lib.rs`, then run `bun run gen:icons`.
+- Never edit `packages/ui/src/lucide.rs` or paste SVG path data into Rust files by hand.
+- Use `icon(Icon::Name, size, color)` in views (`watermark(...)` for decorative watermarks).
+- Follow the `lucide-icons` skill at `.opencode/skills/lucide-icons/SKILL.md` for the full workflow.

@@ -3,9 +3,11 @@
 //! Visual direction: quiet graphite surfaces, a single restrained meadow-green accent,
 //! hairline separators instead of boxed-in rows, and typography doing most of the hierarchy.
 
+mod lucide;
+
 use less_core::{Loader, LogLevel};
 use rune::tok::{TextStyle, type_};
-use rune::{Color, El, LineCap, Shape, Tx, canvas, col, el, row, text};
+use rune::{Color, El, Tx, col, el, row, text};
 
 fn c(hex: &str) -> Color {
     rune::hex(hex).expect("valid palette hex")
@@ -153,62 +155,64 @@ pub enum Icon {
 }
 
 impl Icon {
-    pub const fn path(self) -> &'static str {
+    /// The Lucide artwork backing this icon.
+    pub const fn glyph(self) -> &'static rune::Icon {
         match self {
-            Icon::Box => "M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z M3.3 7 12 12 20.7 7 M12 22V12",
-            Icon::Home => "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
-            Icon::Layers => "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z M22 17.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65 M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65",
-            Icon::Compass => "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36z",
-            Icon::Users => "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
-            Icon::Terminal => "m4 17 6-6-6-6 M12 19h8",
-            Icon::Settings => "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-            Icon::FolderOpen => "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
-            Icon::Sliders => "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4",
-            Icon::Play => "M7 4.5 19 12 7 19.5z",
-            Icon::Square => "M6 6h12v12H6z",
-            Icon::Minus => "M5 12h14",
-            Icon::X => "M18 6 6 18 M6 6l12 12",
-            Icon::Zap => "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
-            Icon::Plus => "M5 12h14 M12 5v14",
-            Icon::Search => "M21 21l-4.34-4.34 M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
-            Icon::Trash => "M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6 M10 11v6 M14 11v6",
-            Icon::UserPlus => "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M19 8v6 M22 11h-6",
-            Icon::Package => "M12 22V12 M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z M3.3 7 12 12 20.7 7",
-            Icon::ChevronRight => "m9 18 6-6-6-6",
-            Icon::ChevronDown => "m6 9 6 6 6-6",
-            Icon::Newspaper => "M15 18h-5 M18 14h-8 M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2 M18 2h-2v5a2 2 0 0 0 2 2h2",
-            Icon::Download => "M12 15V3 M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5",
-            Icon::Check => "M20 6 9 17l-5-5",
-            Icon::Cpu => "M4 4h16v16H4z M9 9h6v6H9z M9 1v3 M15 1v3 M9 20v3 M15 20v3 M20 9h3 M20 14h3 M1 9h3 M1 14h3",
-            Icon::User => "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
-            Icon::Alert => "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01",
-            Icon::ArrowRight => "M5 12h14 M13 6l6 6-6 6",
-            Icon::Sparkle => "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
+            Icon::Box => &lucide::BOX,
+            Icon::Home => &lucide::HOME,
+            Icon::Layers => &lucide::LAYERS,
+            Icon::Compass => &lucide::COMPASS,
+            Icon::Users => &lucide::USERS,
+            Icon::Terminal => &lucide::TERMINAL,
+            Icon::Settings => &lucide::SETTINGS,
+            Icon::FolderOpen => &lucide::FOLDER_OPEN,
+            Icon::Sliders => &lucide::SLIDERS,
+            Icon::Play => &lucide::PLAY,
+            Icon::Square => &lucide::SQUARE,
+            Icon::Minus => &lucide::MINUS,
+            Icon::X => &lucide::X,
+            Icon::Zap => &lucide::ZAP,
+            Icon::Plus => &lucide::PLUS,
+            Icon::Search => &lucide::SEARCH,
+            Icon::Trash => &lucide::TRASH,
+            Icon::UserPlus => &lucide::USER_PLUS,
+            Icon::Package => &lucide::PACKAGE,
+            Icon::ChevronRight => &lucide::CHEVRON_RIGHT,
+            Icon::ChevronDown => &lucide::CHEVRON_DOWN,
+            Icon::Newspaper => &lucide::NEWSPAPER,
+            Icon::Download => &lucide::DOWNLOAD,
+            Icon::Check => &lucide::CHECK,
+            Icon::Cpu => &lucide::CPU,
+            Icon::User => &lucide::USER,
+            Icon::Alert => &lucide::ALERT,
+            Icon::ArrowRight => &lucide::ARROW_RIGHT,
+            Icon::Sparkle => &lucide::SPARKLE,
         }
     }
-
-    pub const fn filled(self) -> bool {
-        matches!(self, Icon::Play | Icon::Square)
-    }
 }
 
-/// A stroked vector icon drawn from embedded SVG path data.
+/// Lucide strokes are 2 on a 24 grid; 0.9 keeps the launcher's 1.8 optical weight at every size.
+const STROKE_SCALE: f32 = 0.9;
+/// Hairline weight for oversized decorative watermarks (0.7 on the 24 grid).
+const WATERMARK_STROKE_SCALE: f32 = 0.35;
+
+/// A Lucide vector icon, tinted with `color`.
 pub fn icon(kind: Icon, size: f32, color: Color) -> El {
-    let mut shape = Shape::new();
-    shape = if kind.filled() {
-        shape.fill_svg(kind.path(), color)
-    } else {
-        shape.stroke_svg(kind.path(), 1.8, LineCap::Round, color)
-    };
-    canvas(shape.view_box(24.0, 24.0)).size(size, size).shrink().a11y_hidden()
+    rune::icon(kind.glyph(), size)
+        .color(color)
+        .icon_stroke_scale(STROKE_SCALE)
+        .shrink()
+        .a11y_hidden()
 }
 
-/// Large decorative watermark of the app mark.
+/// Large decorative watermark of an icon at hairline weight.
 pub fn watermark(kind: Icon, size: f32, color: Color) -> El {
-    let shape = Shape::new()
-        .stroke_svg(kind.path(), 0.7, LineCap::Round, color)
-        .view_box(24.0, 24.0);
-    canvas(shape).size(size, size).shrink().a11y_hidden().inert()
+    rune::icon(kind.glyph(), size)
+        .color(color)
+        .icon_stroke_scale(WATERMARK_STROKE_SCALE)
+        .shrink()
+        .a11y_hidden()
+        .inert()
 }
 
 /// Base card: elevated graphite, rounded 14, hairline border.
