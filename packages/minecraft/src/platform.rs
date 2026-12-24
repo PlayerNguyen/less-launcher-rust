@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::types::{Arch, Os, Platform};
+pub use crate::types::{Arch, Os, Platform};
 
 impl Os {
     /// Name used in Mojang JSON rules (`windows`, `osx`, `linux`).

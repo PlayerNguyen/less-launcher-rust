@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 use crate::error::{Error, Result};
 use crate::rules::allows;
-use crate::types::{
-    Argument, AuthInfo, LaunchCommand, LaunchOptions, LaunchPaths, Os, Platform, ResolvedVersion,
-};
+use crate::types::{Argument, Os, Platform, ResolvedVersion};
+
+pub use crate::types::{AuthInfo, LaunchCommand, LaunchOptions, LaunchPaths};
 
 impl AuthInfo {
     /// Builds an offline-mode auth block with token `0` and `user_type = "legacy"`.

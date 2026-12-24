@@ -7,9 +7,10 @@ use crate::endpoints::LIBRARIES_BASE_URL;
 use crate::error::{Error, Result};
 use crate::rules::allows;
 use crate::types::{
-    Arguments, DownloadInfo, DownloadTask, Library, LibraryKind, MavenCoordinate, Platform,
-    ResolvedLibrary, ResolvedVersion, VersionDetails, VersionDownloads,
+    Arguments, DownloadInfo, Library, MavenCoordinate, Platform, VersionDetails, VersionDownloads,
 };
+
+pub use crate::types::{DownloadTask, LibraryKind, ResolvedLibrary, ResolvedVersion};
 
 impl ResolvedVersion {
     /// Libraries that belong on the Java classpath (native jars excluded).

@@ -4,7 +4,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::error::{Error, Result};
-use crate::types::MavenCoordinate;
+pub use crate::types::MavenCoordinate;
 
 impl MavenCoordinate {
     /// Parses `group:artifact:version[:classifier][@extension]`.
