@@ -253,6 +253,16 @@ mod tests {
     }
 
     #[test]
+    fn titlebar_window_buttons_minimize_and_close_the_app() {
+        let mut rt = runtime();
+        click(&mut rt, "win-min");
+        assert!(rt.host.minimize.field(), "minimize button requests a window minimize");
+
+        click(&mut rt, "win-close");
+        assert_eq!(rt.take_shell_request(), Some(rune::Shell::Close));
+    }
+
+    #[test]
     fn sidebar_toggle_compacts_and_expands_the_navigation() {
         let mut rt = runtime();
         assert_eq!(rt.presented("sidebar").unwrap().0[2], 226.0);

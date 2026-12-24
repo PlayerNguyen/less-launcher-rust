@@ -125,10 +125,16 @@ fn titlebar(p: &Palette, lang: Lang, maximized: bool) -> El {
             row()
                 .center_y()
                 .gap(2.0)
-                .child(titlebar_icon_button(p, "win-min", i18n::tr(lang, Key::WinMinimize), Icon::Minus, false, |s: &mut LessState, tx: &mut Tx| {
-                    s.toast(i18n::tr(s.lang, Key::ToastMinimized), crate::state::ToastKind::Info);
-                    s.arm_timers(tx);
-                }))
+                .child(titlebar_icon_button(
+                    p,
+                    "win-min",
+                    i18n::tr(lang, Key::WinMinimize),
+                    Icon::Minus,
+                    false,
+                    |_s: &mut LessState, tx: &mut Tx| {
+                        tx.minimize();
+                    },
+                ))
                 .child(titlebar_icon_button(
                     p,
                     "win-max",
@@ -139,10 +145,16 @@ fn titlebar(p: &Palette, lang: Lang, maximized: bool) -> El {
                         tx.toggle_maximized();
                     },
                 ))
-                .child(titlebar_icon_button(p, "win-close", i18n::tr(lang, Key::WinClose), Icon::X, true, |s: &mut LessState, tx: &mut Tx| {
-                    s.toast(i18n::tr(s.lang, Key::ToastCloseBlocked), crate::state::ToastKind::Warning);
-                    s.arm_timers(tx);
-                })),
+                .child(titlebar_icon_button(
+                    p,
+                    "win-close",
+                    i18n::tr(lang, Key::WinClose),
+                    Icon::X,
+                    true,
+                    |_s: &mut LessState, tx: &mut Tx| {
+                        tx.close_window();
+                    },
+                )),
         )
 }
 

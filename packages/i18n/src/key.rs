@@ -5,8 +5,6 @@ pub enum Key {
     WinMaximize,
     WinRestore,
     WinClose,
-    ToastMinimized,
-    ToastCloseBlocked,
 
     // Sidebar / navigation
     SidebarWorkspace,
@@ -204,8 +202,6 @@ impl Key {
         Key::WinMaximize,
         Key::WinRestore,
         Key::WinClose,
-        Key::ToastMinimized,
-        Key::ToastCloseBlocked,
         Key::SidebarWorkspace,
         Key::SidebarCollapse,
         Key::SidebarExpand,
