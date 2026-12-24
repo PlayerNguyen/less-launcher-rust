@@ -58,6 +58,7 @@ cargo run -p less-launcher
 | `bun run build` | Build the workspace |
 | `bun run check` | Type-check the workspace |
 | `bun run test` | Run workspace tests |
+| `bun run test:e2e` | Run headless end-to-end smoke tests (real binary + PNG snapshot per scene) |
 | `bun run check:duplicates` | Check copy/paste duplication with `jscpd` (threshold 1%) |
 
 `jscpd` is configured in `.jscpd.json` with a 1% threshold and enforced in CI by
