@@ -53,6 +53,7 @@ pub enum Scene {
     Running,
     MenuOpen,
     EmptyConsole,
+    CompactSidebar,
 }
 
 /// Background JRE download job tracked by the UI state.
@@ -75,6 +76,7 @@ pub struct LessState {
     pub onboarded: bool,
     pub onboarding_error: Option<String>,
     pub nav: Nav,
+    pub sidebar_compact: bool,
     pub instances: Vec<Instance>,
     pub selected_instance: String,
     pub modpacks: Vec<Modpack>,
@@ -154,6 +156,7 @@ impl Default for LessState {
             onboarded: false,
             onboarding_error: None,
             nav: Nav::Home,
+            sidebar_compact: false,
             instances,
             selected_instance,
             modpacks: i18n::seed_modpacks(lang),
@@ -1307,6 +1310,11 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.ensure_demo_profile();
             s.nav = Nav::Console;
             s.clear_logs();
+        }
+        Scene::CompactSidebar => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Home;
+            s.sidebar_compact = true;
         }
     }
 }

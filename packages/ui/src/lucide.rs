@@ -66,6 +66,12 @@ pub(super) static PLAY: Glyph = Glyph {
 pub(super) static SQUARE: Glyph = Glyph {
     name: "square",
     view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></g>"#,
+};
+
+pub(super) static STOP: Glyph = Glyph {
+    name: "square",
+    view: 24.0,
     body: r#"<g fill="currentColor" stroke="none"><rect width="18" height="18" x="3" y="3" rx="2"/></g>"#,
 };
 
@@ -79,6 +85,12 @@ pub(super) static X: Glyph = Glyph {
     name: "x",
     view: 24.0,
     body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g>"#,
+};
+
+pub(super) static COPY: Glyph = Glyph {
+    name: "copy",
+    view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g>"#,
 };
 
 pub(super) static ZAP: Glyph = Glyph {
@@ -175,4 +187,16 @@ pub(super) static SPARKLE: Glyph = Glyph {
     name: "sparkles",
     view: 24.0,
     body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></g>"#,
+};
+
+pub(super) static PANEL_LEFT_CLOSE: Glyph = Glyph {
+    name: "panel-left-close",
+    view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></g>"#,
+};
+
+pub(super) static PANEL_LEFT_OPEN: Glyph = Glyph {
+    name: "panel-left-open",
+    view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></g>"#,
 };

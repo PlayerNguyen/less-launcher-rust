@@ -30,9 +30,11 @@ const ICONS: Entry[] = [
   { variant: "FolderOpen", lucide: "folder-open" },
   { variant: "Sliders", lucide: "sliders-horizontal" },
   { variant: "Play", lucide: "play", filled: true },
-  { variant: "Square", lucide: "square", filled: true },
+  { variant: "Square", lucide: "square" },
+  { variant: "Stop", lucide: "square", filled: true },
   { variant: "Minus", lucide: "minus" },
   { variant: "X", lucide: "x" },
+  { variant: "Copy", lucide: "copy" },
   { variant: "Zap", lucide: "zap" },
   { variant: "Plus", lucide: "plus" },
   { variant: "Search", lucide: "search" },
@@ -49,6 +51,8 @@ const ICONS: Entry[] = [
   { variant: "Alert", lucide: "triangle-alert" },
   { variant: "ArrowRight", lucide: "arrow-right" },
   { variant: "Sparkle", lucide: "sparkles" },
+  { variant: "PanelLeftClose", lucide: "panel-left-close" },
+  { variant: "PanelLeftOpen", lucide: "panel-left-open" },
 ];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

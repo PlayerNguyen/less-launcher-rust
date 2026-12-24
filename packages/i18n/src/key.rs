@@ -3,12 +3,15 @@ pub enum Key {
     // Window chrome
     WinMinimize,
     WinMaximize,
+    WinRestore,
     WinClose,
     ToastMinimized,
     ToastCloseBlocked,
 
     // Sidebar / navigation
     SidebarWorkspace,
+    SidebarCollapse,
+    SidebarExpand,
     NavHome,
     NavInstances,
     NavDiscover,
@@ -199,10 +202,13 @@ impl Key {
     pub const ALL: &'static [Key] = &[
         Key::WinMinimize,
         Key::WinMaximize,
+        Key::WinRestore,
         Key::WinClose,
         Key::ToastMinimized,
         Key::ToastCloseBlocked,
         Key::SidebarWorkspace,
+        Key::SidebarCollapse,
+        Key::SidebarExpand,
         Key::NavHome,
         Key::NavInstances,
         Key::NavDiscover,

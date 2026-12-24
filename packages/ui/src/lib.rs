@@ -134,8 +134,10 @@ pub enum Icon {
     Sliders,
     Play,
     Square,
+    Stop,
     Minus,
     X,
+    Copy,
     Zap,
     Plus,
     Search,
@@ -152,6 +154,8 @@ pub enum Icon {
     Alert,
     ArrowRight,
     Sparkle,
+    PanelLeftClose,
+    PanelLeftOpen,
 }
 
 impl Icon {
@@ -169,8 +173,10 @@ impl Icon {
             Icon::Sliders => &lucide::SLIDERS,
             Icon::Play => &lucide::PLAY,
             Icon::Square => &lucide::SQUARE,
+            Icon::Stop => &lucide::STOP,
             Icon::Minus => &lucide::MINUS,
             Icon::X => &lucide::X,
+            Icon::Copy => &lucide::COPY,
             Icon::Zap => &lucide::ZAP,
             Icon::Plus => &lucide::PLUS,
             Icon::Search => &lucide::SEARCH,
@@ -187,6 +193,8 @@ impl Icon {
             Icon::Alert => &lucide::ALERT,
             Icon::ArrowRight => &lucide::ARROW_RIGHT,
             Icon::Sparkle => &lucide::SPARKLE,
+            Icon::PanelLeftClose => &lucide::PANEL_LEFT_CLOSE,
+            Icon::PanelLeftOpen => &lucide::PANEL_LEFT_OPEN,
         }
     }
 }

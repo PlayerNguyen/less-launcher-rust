@@ -8,6 +8,9 @@ use rune::{AppSpec, Cx, El};
 
 use crate::state::{LessState, Scene, apply_scene};
 
+/// Height of the Rune-drawn title bar shared by the native window chrome and the root view.
+pub const TITLEBAR_HEIGHT: f32 = 42.0;
+
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     views::view(s, cx)
 }
@@ -28,6 +31,7 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("running", |s| apply_scene(s, Scene::Running)),
     ("menu-open", |s| apply_scene(s, Scene::MenuOpen)),
     ("empty-console", |s| apply_scene(s, Scene::EmptyConsole)),
+    ("compact-sidebar", |s| apply_scene(s, Scene::CompactSidebar)),
 ];
 
 pub fn app_spec() -> AppSpec<LessState> {
@@ -50,7 +54,13 @@ pub fn run() {
         init: state::load_persisted_state,
         ..app_spec()
     };
-    rune::run(spec);
+    rune::App::new(spec)
+        .titlebar(
+            rune::Titlebar::new(TITLEBAR_HEIGHT)
+                .controls(false)
+                .own_frame(true),
+        )
+        .run();
 }
 
 #[cfg(test)]
@@ -240,6 +250,42 @@ mod tests {
         assert_eq!(rt.state.instances.len(), 5);
         assert_eq!(rt.state.selected_instance().name, "Skyblock");
         assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    }
+
+    #[test]
+    fn sidebar_toggle_compacts_and_expands_the_navigation() {
+        let mut rt = runtime();
+        assert_eq!(rt.presented("sidebar").unwrap().0[2], 226.0);
+        assert!(rt.find("nav-instances").is_some());
+        assert!(rt.find("sidebar-account").is_some());
+
+        click(&mut rt, "sidebar-toggle");
+        assert!(rt.state.sidebar_compact);
+        assert_eq!(rt.presented("sidebar").unwrap().0[2], 64.0);
+        assert!(rt.find("nav-instances").is_some());
+
+        click(&mut rt, "nav-instances");
+        assert_eq!(rt.state.nav, Nav::Instances);
+        assert!(rt.find("view-instances").is_some());
+
+        click(&mut rt, "sidebar-account");
+        assert_eq!(rt.state.nav, Nav::Accounts);
+
+        click(&mut rt, "sidebar-toggle");
+        assert!(!rt.state.sidebar_compact);
+        assert_eq!(rt.presented("sidebar").unwrap().0[2], 226.0);
+    }
+
+    #[test]
+    fn sidebar_footer_aligns_with_the_launch_bar() {
+        let rt = runtime();
+        let sidebar = rt.presented("sidebar").unwrap().0;
+        let footer = rt.presented("sidebar-footer").unwrap().0;
+        let launch = rt.presented("launch-bar").unwrap().0;
+        assert_eq!(sidebar[1], 43.0);
+        assert_eq!(sidebar[1] + sidebar[3], footer[1] + footer[3]);
+        assert_eq!(footer[1] + footer[3], launch[1] + launch[3]);
+        assert_eq!(launch[1] - footer[1], 1.0);
     }
 
     #[test]
