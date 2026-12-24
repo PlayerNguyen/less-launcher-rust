@@ -9,6 +9,8 @@ pub fn get(key: Key) -> &'static str {
         Key::ToastCloseBlocked => "Đã chặn đóng cửa sổ trong chế độ Skeleton",
 
         Key::SidebarWorkspace => "Không gian",
+        Key::SidebarCollapse => "Thu gọn thanh bên",
+        Key::SidebarExpand => "Mở rộng thanh bên",
         Key::NavHome => "Chơi",
         Key::NavInstances => "Phiên bản",
         Key::NavDiscover => "Khám phá",

@@ -9,6 +9,8 @@ pub enum Key {
 
     // Sidebar / navigation
     SidebarWorkspace,
+    SidebarCollapse,
+    SidebarExpand,
     NavHome,
     NavInstances,
     NavDiscover,
@@ -203,6 +205,8 @@ impl Key {
         Key::ToastMinimized,
         Key::ToastCloseBlocked,
         Key::SidebarWorkspace,
+        Key::SidebarCollapse,
+        Key::SidebarExpand,
         Key::NavHome,
         Key::NavInstances,
         Key::NavDiscover,

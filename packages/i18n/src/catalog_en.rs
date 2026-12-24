@@ -9,6 +9,8 @@ pub fn get(key: Key) -> &'static str {
         Key::ToastCloseBlocked => "Closing the window is blocked in Skeleton mode",
 
         Key::SidebarWorkspace => "Workspace",
+        Key::SidebarCollapse => "Collapse sidebar",
+        Key::SidebarExpand => "Expand sidebar",
         Key::NavHome => "Play",
         Key::NavInstances => "Instances",
         Key::NavDiscover => "Discover",

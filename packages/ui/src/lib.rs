@@ -152,6 +152,8 @@ pub enum Icon {
     Alert,
     ArrowRight,
     Sparkle,
+    PanelLeftClose,
+    PanelLeftOpen,
 }
 
 impl Icon {
@@ -187,6 +189,8 @@ impl Icon {
             Icon::Alert => &lucide::ALERT,
             Icon::ArrowRight => &lucide::ARROW_RIGHT,
             Icon::Sparkle => &lucide::SPARKLE,
+            Icon::PanelLeftClose => &lucide::PANEL_LEFT_CLOSE,
+            Icon::PanelLeftOpen => &lucide::PANEL_LEFT_OPEN,
         }
     }
 }

@@ -27,6 +27,7 @@ const SCENES: &[&str] = &[
     "running",
     "menu-open",
     "empty-console",
+    "compact-sidebar",
 ];
 
 const WIDTH: u32 = 1360;

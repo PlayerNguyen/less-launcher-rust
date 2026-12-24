@@ -92,7 +92,7 @@ fn titlebar(p: &Palette, lang: Lang) -> El {
     row()
         .key("titlebar")
         .w_full()
-        .h(42.0)
+        .h(crate::TITLEBAR_HEIGHT)
         .px(14.0)
         .center_y()
         .justify_between()
@@ -139,71 +139,117 @@ fn titlebar(p: &Palette, lang: Lang) -> El {
         )
 }
 
+const SIDEBAR_WIDTH: f32 = 226.0;
+const SIDEBAR_COMPACT_WIDTH: f32 = 64.0;
+/// Matches the 1 pt divider plus the 78 pt launch bar at the bottom of the content column.
+const SIDEBAR_FOOTER_HEIGHT: f32 = 79.0;
+
 fn sidebar(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
+    let compact = s.sidebar_compact;
     let nav = |key: &'static str, label: &'static str, glyph: Icon, target: Nav, badge: Option<usize>| {
-        nav_item(p, key, label, glyph, s.nav == target, badge, move |s: &mut LessState, _tx: &mut Tx| {
+        nav_item(p, key, label, glyph, s.nav == target, badge, compact, move |s: &mut LessState, _tx: &mut Tx| {
             s.switch_view(target);
         })
     };
     let account = s.active_account();
-    let account_card = row()
-        .key("sidebar-account")
+    let initials = account.initials();
+    let account_label = i18n::tf(lang, Key::SidebarAccountLabel, &[("name", &account.username)]);
+    let avatar = || {
+        el()
+            .size(30.0, 30.0)
+            .radius(8.0)
+            .center()
+            .fill(p.raised)
+            .border(1.0, p.line)
+            .shrink()
+            .child(text(initials.clone()).font(text_style::mono(10.5, 600.0)).color(p.accent_bright).a11y_hidden())
+    };
+    let go_accounts = |s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Accounts);
+    let account_card = if compact {
+        el()
+            .key("sidebar-account")
+            .role("button")
+            .label(account_label)
+            .focusable(true)
+            .size(40.0, 38.0)
+            .center()
+            .radius(9.0)
+            .fill(Color::TRANSPARENT)
+            .hover(p.card_hover)
+            .press(p.raised)
+            .on_press(go_accounts)
+            .child(avatar())
+    } else {
+        row()
+            .key("sidebar-account")
+            .role("button")
+            .label(account_label)
+            .focusable(true)
+            .w_full()
+            .padding(8.0)
+            .gap(10.0)
+            .center_y()
+            .radius(9.0)
+            .fill(Color::TRANSPARENT)
+            .hover(p.card_hover)
+            .press(p.raised)
+            .on_press(go_accounts)
+            .child(avatar())
+            .child(
+                col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .gap(1.0)
+                    .child(text(account.username.clone()).font(text_style::SMALL_MED).color(p.text).truncate().a11y_hidden())
+                    .child(text(i18n::account_kind_label(lang, account.kind)).font(text_style::CAPTION).color(p.faint).truncate().a11y_hidden()),
+            )
+            .child(icon(Icon::ChevronRight, 14.0, p.dim))
+    };
+
+    let toggle = el()
+        .key("sidebar-toggle")
         .role("button")
-        .label(i18n::tf(lang, Key::SidebarAccountLabel, &[("name", &account.username)]))
+        .label(i18n::tr(lang, if compact { Key::SidebarExpand } else { Key::SidebarCollapse }))
         .focusable(true)
-        .w_full()
-        .padding(8.0)
-        .gap(10.0)
-        .center_y()
-        .radius(9.0)
+        .w(if compact { 40.0 } else { 28.0 })
+        .h(28.0)
+        .center()
+        .radius(7.0)
         .fill(Color::TRANSPARENT)
         .hover(p.card_hover)
         .press(p.raised)
-        .on_press(|s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Accounts))
-        .child(
-            el()
-                .size(30.0, 30.0)
-                .radius(8.0)
-                .center()
-                .fill(p.raised)
-                .border(1.0, p.line)
-                .child(
-                    text(account.initials())
-                        .font(text_style::mono(10.5, 600.0))
-                        .color(p.accent_bright)
-                        .a11y_hidden(),
-                ),
-        )
-        .child(
-            col()
-                .grow(1.0)
-                .min_w(0.0)
-                .gap(1.0)
-                .child(text(account.username.clone()).font(text_style::SMALL_MED).color(p.text).truncate().a11y_hidden())
-                .child(text(i18n::account_kind_label(lang, account.kind)).font(text_style::CAPTION).color(p.faint).truncate().a11y_hidden()),
-        )
-        .child(icon(Icon::ChevronRight, 14.0, p.dim));
+        .on_press(|s: &mut LessState, _tx: &mut Tx| s.sidebar_compact = !s.sidebar_compact)
+        .child(icon(if compact { Icon::PanelLeftOpen } else { Icon::PanelLeftClose }, 15.0, p.muted));
+
+    let header = if compact {
+        row().w_full().h(28.0).center().child(toggle)
+    } else {
+        row()
+            .w_full()
+            .h(28.0)
+            .center_y()
+            .justify_between()
+            .pl(10.0)
+            .child(text(i18n::tr(lang, Key::SidebarWorkspace)).font(text_style::CAPTION).color(p.faint))
+            .child(toggle)
+    };
 
     col()
         .key("sidebar")
-        .w(226.0)
+        .w(if compact { SIDEBAR_COMPACT_WIDTH } else { SIDEBAR_WIDTH })
         .h_full()
+        .shrink_by(0.0)
         .fill(p.panel)
-        .border_sides([0.0, 0.0, 0.0, 1.0], p.line_soft)
+        .border_sides([0.0, 1.0, 0.0, 0.0], p.line_soft)
+        .instant_changes()
         .justify_between()
         .child(
             col()
+                .w_full()
                 .padding(12.0)
                 .gap(2.0)
-                .child(
-                    text(i18n::tr(lang, Key::SidebarWorkspace))
-                        .font(text_style::CAPTION)
-                        .color(p.faint)
-                        .px(10.0)
-                        .pt(4.0)
-                        .pb(8.0),
-                )
+                .child(header)
                 .child(nav("home", i18n::tr(lang, Key::NavHome), Icon::Home, Nav::Home, None))
                 .child(nav("instances", i18n::tr(lang, Key::NavInstances), Icon::Layers, Nav::Instances, None))
                 .child(nav("discover", i18n::tr(lang, Key::NavDiscover), Icon::Compass, Nav::Discover, None))
@@ -213,7 +259,11 @@ fn sidebar(s: &LessState, p: &Palette) -> El {
         )
         .child(
             col()
-                .padding(12.0)
+                .key("sidebar-footer")
+                .w_full()
+                .h(SIDEBAR_FOOTER_HEIGHT)
+                .px(12.0)
+                .center()
                 .border_sides([1.0, 0.0, 0.0, 0.0], p.line_soft)
                 .child(account_card),
         )
