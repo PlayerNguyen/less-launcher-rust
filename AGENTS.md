@@ -14,3 +14,14 @@ UI icons are [Lucide](https://lucide.dev) glyphs. `lucide-static` is pinned in `
 - Never edit `packages/ui/src/lucide.rs` or paste SVG path data into Rust files by hand.
 - Use `icon(Icon::Name, size, color)` in views (`watermark(...)` for decorative watermarks).
 - Follow the `lucide-icons` skill at `.opencode/skills/lucide-icons/SKILL.md` for the full workflow.
+
+## Third-party notices
+
+`THIRD_PARTY_NOTICES.md` is generated from `Cargo.lock` and `lucide-static`. After adding, removing,
+or updating a Rust dependency or `lucide-static`, regenerate it and commit the result:
+
+```sh
+bun run gen:notices
+```
+
+Never edit `THIRD_PARTY_NOTICES.md` by hand.
