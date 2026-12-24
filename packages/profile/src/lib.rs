@@ -3,14 +3,14 @@
 //! Player profiles for Less Launcher.
 //!
 //! Profiles are persisted as JSON at `<app data>/LessLauncher/profile.json`.
-//! Data types live in [`types`]; operations live in [`manager`], [`store`] and [`app_data`].
+//! Data types live in [`types`]; operations live in [`manager`], [`store`] and [`paths`].
 
-pub mod app_data;
 pub mod manager;
+pub mod paths;
 pub mod store;
 pub mod types;
 
-pub use app_data::{
+pub use paths::{
     PROFILE_FILE_NAME, app_profile_path, ensure_app_profile, ensure_profile_in, profile_file_in,
 };
 pub use store::ProfileStore;
