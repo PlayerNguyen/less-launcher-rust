@@ -74,6 +74,9 @@ pub fn view(s: &LessState, _cx: &mut Cx<LessState>) -> El {
     if s.instance_menu_open {
         overlays.extend(overlays::instance_menu(s, &p));
     }
+    if s.java_dialog.is_some() {
+        overlays.push(overlays::java_profile_dialog(s, &p));
+    }
     if !s.toasts.is_empty() {
         overlays.push(overlays::toasts(s, &p));
     }

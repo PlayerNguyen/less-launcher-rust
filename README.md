@@ -10,9 +10,11 @@ A native desktop launcher for Minecraft, written in Rust.
 - **Discover**: browse and install modpacks
 - **Accounts**: switch accounts or add an offline/Microsoft account
 - **Console**: live launcher logs with level filters
-- **Settings**: RAM, Java path, resolution, JVM arguments, console behaviour and language
+- **Settings**: RAM, resolution, console behaviour and language
+- **Java profiles**: manage multiple Java runtimes per profile, detect installed JDK/JRE, download JREs (Adoptium) and configure JVM arguments
+- Per-profile settings: language, Java profiles, JVM arguments, resolution and console behaviour
 - Launch progress bar with stop/cancel support
-- Vietnamese and English interface
+- English by default with Vietnamese and English interface options
 
 ## Development
 

@@ -1,10 +1,14 @@
 //! Application state, actions and timer polling.
 
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use less_core::{
-    Account, AccountKind, DEFAULT_RAM_GB, Instance, Loader, LogEntry, LogFilter, LogLevel, Modpack,
-    ModpackFilter, Nav, seed_accounts, seed_logs, validate_username,
+    Account, AccountKind, AppSettings, DEFAULT_RAM_GB, Instance, JavaProfile, Loader, LogEntry,
+    LogFilter, LogLevel, Modpack, ModpackFilter, Nav, seed_accounts, seed_logs, validate_username,
 };
 use less_i18n::{self as i18n, Key, Lang};
 use less_launch::{LaunchPhase, LaunchSession};
@@ -51,6 +55,20 @@ pub enum Scene {
     EmptyConsole,
 }
 
+/// Background JRE download job tracked by the UI state.
+pub struct JavaDownloadJob {
+    /// Java profile index that receives the downloaded runtime.
+    pub target: usize,
+    /// Java major version being downloaded.
+    pub major: u32,
+    /// Completed result (`Ok(executable path)` or error message), filled by the worker thread.
+    pub result: Arc<Mutex<Option<std::result::Result<PathBuf, String>>>>,
+    /// Set to `true` to abort the worker download/extraction.
+    pub cancel: Arc<AtomicBool>,
+    /// Final install directory of the downloaded runtime (removed when cancelled).
+    pub install_dir: PathBuf,
+}
+
 pub struct LessState {
     pub lang: Lang,
     pub lang_select_open: bool,
@@ -65,11 +83,24 @@ pub struct LessState {
     pub modpack_query: TextEdit,
     pub accounts: Vec<Account>,
     pub active_account: usize,
+    /// Settings owned by each profile/account, keyed by account id.
+    pub profile_settings: HashMap<String, AppSettings>,
+    /// Persistent profile store; `None` for in-memory/demo/test states.
+    pub profile_store: Option<less_profile::ProfileStore>,
+    /// Active background JRE download, if any.
+    pub java_download: Option<JavaDownloadJob>,
     pub logs: Vec<LogEntry>,
     pub log_filter: LogFilter,
     pub instance_query: TextEdit,
+    pub java_name: TextEdit,
     pub java_path: TextEdit,
     pub jvm_args: TextEdit,
+    /// Java runtime profiles of the active player profile.
+    pub java_profiles: Vec<JavaProfile>,
+    /// Index of the active Java profile used for launches.
+    pub active_java_profile: usize,
+    /// Index of the Java profile whose popup is open, if any.
+    pub java_dialog: Option<usize>,
     pub res_width: TextEdit,
     pub res_height: TextEdit,
     pub auto_console: bool,
@@ -92,17 +123,31 @@ pub struct LessState {
 impl Default for LessState {
     fn default() -> Self {
         let defaults = less_core::AppSettings::default();
+        let mut java_name = TextEdit::default();
+        java_name.replace_text(
+            defaults
+                .java_profiles
+                .first()
+                .map(|profile| profile.name.as_str())
+                .unwrap_or("Java"),
+        );
         let mut java_path = TextEdit::default();
-        java_path.replace_text(&defaults.java_path);
+        java_path.replace_text(defaults.java_path.as_deref().unwrap_or(""));
         let mut jvm_args = TextEdit::default();
         jvm_args.replace_text(&defaults.jvm_args);
         let mut res_width = TextEdit::default();
         res_width.replace_text(&defaults.width.to_string());
         let mut res_height = TextEdit::default();
         res_height.replace_text(&defaults.height.to_string());
-        let lang = Lang::Vi;
+        let lang = Lang::from_code(&defaults.language).unwrap_or(Lang::En);
         let instances = i18n::seed_instances(lang);
         let selected_instance = instances[0].id.clone();
+        let java_profiles = defaults.java_profiles.clone();
+        let active_java_profile = defaults
+            .active_java_profile
+            .as_deref()
+            .and_then(|id| java_profiles.iter().position(|profile| profile.id == id))
+            .unwrap_or(0);
         LessState {
             lang,
             lang_select_open: false,
@@ -117,11 +162,18 @@ impl Default for LessState {
             modpack_query: TextEdit::default(),
             accounts: Vec::new(),
             active_account: 0,
+            profile_settings: HashMap::new(),
+            profile_store: None,
+            java_download: None,
             logs: seed_logs(),
             log_filter: LogFilter::All,
             instance_query: TextEdit::default(),
+            java_name,
             java_path,
             jvm_args,
+            java_profiles,
+            active_java_profile,
+            java_dialog: None,
             res_width,
             res_height,
             auto_console: defaults.auto_open_console,
@@ -150,7 +202,93 @@ pub fn demo_state() -> LessState {
     state
 }
 
+/// Builds state from persisted profile data; existing profiles skip onboarding.
+pub fn state_from_profile_data(data: &less_profile::ProfileData) -> LessState {
+    let mut state = LessState::default();
+    state.apply_profile_data(data);
+    state
+}
+
+/// Loads `profile.json` from app data and builds the initial state.
+///
+/// When saved profiles exist the app starts onboarded on the main screen; otherwise the
+/// onboarding flow is shown. The returned state keeps the store so later profile changes persist.
+pub fn load_persisted_state() -> LessState {
+    match less_profile::ensure_app_profile() {
+        Ok((store, data)) => {
+            let mut state = state_from_profile_data(&data);
+            state.profile_store = Some(store);
+            state
+        }
+        Err(err) => {
+            eprintln!("[LessLauncher] Could not load profile: {err}");
+            LessState::default()
+        }
+    }
+}
+
 impl LessState {
+    /// Applies persisted profile data to the in-memory accounts and settings.
+    pub fn apply_profile_data(&mut self, data: &less_profile::ProfileData) {
+        self.accounts = data.profiles.iter().map(less_profile::Profile::to_account).collect();
+        self.profile_settings = data
+            .profiles
+            .iter()
+            .map(|profile| (profile.id.clone(), profile.settings.clone()))
+            .collect();
+        self.active_account = data
+            .active
+            .as_deref()
+            .and_then(|id| self.accounts.iter().position(|account| account.id == id))
+            .unwrap_or(0);
+        self.onboarded = !self.accounts.is_empty();
+        self.next_account_seq = self.accounts.len() as u32 + 1;
+        self.next_instance_seq = self.instances.len() as u32 + 1;
+        if self.onboarded {
+            self.load_active_settings();
+            self.onboarding_error = None;
+            self.nav = Nav::Home;
+        }
+    }
+
+    /// Writes the current accounts, active profile and per-profile settings back to `profile.json`.
+    ///
+    /// No-op for in-memory states without a profile store.
+    pub fn persist_profiles(&mut self) {
+        let Some(store) = self.profile_store.clone() else {
+            return;
+        };
+        let existing = store.load().unwrap_or_default();
+        let profiles = self
+            .accounts
+            .iter()
+            .map(|account| {
+                let mut profile = less_profile::Profile::from_account(account);
+                profile.settings = self
+                    .profile_settings
+                    .get(&account.id)
+                    .cloned()
+                    .unwrap_or_default();
+                profile.instances_dir = existing
+                    .profiles
+                    .iter()
+                    .find(|saved| saved.id == account.id)
+                    .and_then(|saved| saved.instances_dir.clone());
+                profile
+            })
+            .collect();
+        let data = less_profile::ProfileData {
+            active: self
+                .accounts
+                .get(self.active_account)
+                .map(|account| account.id.clone()),
+            profiles,
+        };
+        if let Err(err) = store.save(&data) {
+            eprintln!("[LessLauncher] Could not save profile: {err}");
+        }
+    }
+
     /// Gives demo/test states the sample accounts without going through onboarding.
     pub fn ensure_demo_profile(&mut self) {
         if self.onboarded {
@@ -177,6 +315,9 @@ impl LessState {
         self.onboarded = true;
         self.onboarding_error = None;
         self.nav = Nav::Home;
+        self.profile_settings.clear();
+        self.sync_active_settings();
+        self.persist_profiles();
         self.add_log(LogLevel::Info, format!("[Auth] Created profile {username} (Offline)"));
         self.toast(
             i18n::tf(self.lang, Key::ToastWelcome, &[("name", &username)]),
@@ -185,13 +326,161 @@ impl LessState {
         self.arm_timers(tx);
     }
 
-    /// Switches the interface language and refreshes localized seed content.
-    pub fn set_lang(&mut self, lang: Lang, tx: &mut Tx) {
-        if self.lang == lang {
-            return;
+    /// Commits the shared Java draft controls into `java_profiles[index]`.
+    fn commit_java_draft_to(&mut self, index: usize) {
+        let name = self.java_name.text.trim().to_string();
+        let path = self.java_path.text.trim().to_string();
+        let jvm_args = self.jvm_args.text.clone();
+        if let Some(profile) = self.java_profiles.get_mut(index) {
+            if !name.is_empty() {
+                profile.name = name;
+            }
+            profile.path = (!path.is_empty()).then_some(path);
+            profile.jvm_args = jvm_args;
         }
-        self.lang = lang;
-        self.lang_select_open = false;
+    }
+
+    /// Commits the draft into the open dialog profile, or the active one when closed.
+    fn commit_java_draft(&mut self) {
+        let index = self.java_dialog.unwrap_or(self.active_java_profile);
+        self.commit_java_draft_to(index);
+    }
+
+    /// Updates a Java profile's major version and auto-renames default profile names.
+    ///
+    /// Returns the new name when it was renamed.
+    fn assign_java_major(&mut self, target: usize, major: u32) -> Option<String> {
+        let profile = self.java_profiles.get_mut(target)?;
+        profile.major = major;
+        if profile.name.trim().is_empty() || profile.name.starts_with("Java profile") {
+            profile.name = format!("Java {major}");
+            Some(profile.name.clone())
+        } else {
+            None
+        }
+    }
+
+    /// Loads a Java profile into the shared draft controls.
+    fn load_java_draft(&mut self, index: usize) {
+        let Some(profile) = self.java_profiles.get(index) else {
+            return;
+        };
+        let name = profile.name.clone();
+        let path = profile.path.clone().unwrap_or_default();
+        let jvm_args = profile.jvm_args.clone();
+        self.java_name.replace_text(name);
+        self.java_path.replace_text(path);
+        self.jvm_args.replace_text(jvm_args);
+    }
+
+    /// Captures the current settings controls as an [`AppSettings`] value.
+    fn capture_settings(&mut self) -> AppSettings {
+        self.commit_java_draft();
+        let defaults = AppSettings::default();
+        let active_index = self
+            .active_java_profile
+            .min(self.java_profiles.len().saturating_sub(1));
+        let active = self.java_profiles.get(active_index);
+        AppSettings {
+            language: self.lang.code().to_string(),
+            java_path: active.and_then(|profile| profile.path.clone()),
+            width: self
+                .res_width
+                .text
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .filter(|w| *w > 0)
+                .unwrap_or(defaults.width),
+            height: self
+                .res_height
+                .text
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .filter(|h| *h > 0)
+                .unwrap_or(defaults.height),
+            jvm_args: active.map(|profile| profile.jvm_args.clone()).unwrap_or_default(),
+            auto_open_console: self.auto_console,
+            java_profiles: self.java_profiles.clone(),
+            active_java_profile: active.map(|profile| profile.id.clone()),
+        }
+    }
+
+    /// Copies settings into the settings view controls.
+    fn apply_settings(&mut self, settings: &AppSettings) {
+        if let Some(lang) = Lang::from_code(&settings.language)
+            && self.lang != lang
+        {
+            self.lang = lang;
+            self.lang_select_open = false;
+            self.refresh_localized_content();
+        }
+        self.java_profiles = if settings.java_profiles.is_empty() {
+            vec![JavaProfile {
+                id: "java-21".into(),
+                name: "Java 21".into(),
+                major: 21,
+                path: settings.java_path.clone(),
+                jvm_args: settings.jvm_args.clone(),
+            }]
+        } else {
+            settings.java_profiles.clone()
+        };
+        self.active_java_profile = settings
+            .active_java_profile
+            .as_deref()
+            .and_then(|id| self.java_profiles.iter().position(|profile| profile.id == id))
+            .unwrap_or(0);
+        // Legacy or manually-built settings may only set top-level java fields.
+        if let Some(active) = self.java_profiles.get_mut(self.active_java_profile) {
+            active.path = settings.java_path.clone();
+            active.jvm_args = settings.jvm_args.clone();
+        }
+        self.java_dialog = None;
+        self.load_java_draft(self.active_java_profile);
+        self.res_width.replace_text(&settings.width.to_string());
+        self.res_height.replace_text(&settings.height.to_string());
+        self.auto_console = settings.auto_open_console;
+    }
+
+    /// Saves the settings view controls into the active profile's settings.
+    pub fn sync_active_settings(&mut self) {
+        let Some(account_id) = self
+            .accounts
+            .get(self.active_account)
+            .map(|account| account.id.clone())
+        else {
+            return;
+        };
+        let settings = self.capture_settings();
+        self.profile_settings.insert(account_id, settings);
+    }
+
+    /// Loads the active profile's settings into the settings view controls.
+    pub fn load_active_settings(&mut self) {
+        let Some(account) = self.accounts.get(self.active_account) else {
+            return;
+        };
+        let settings = self
+            .profile_settings
+            .get(&account.id)
+            .cloned()
+            .unwrap_or_default();
+        self.apply_settings(&settings);
+    }
+
+    /// Returns the stored settings for a profile id, or defaults when none were saved.
+    pub fn settings_for(&self, account_id: &str) -> AppSettings {
+        self.profile_settings
+            .get(account_id)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Refreshes localized seed content for `lang` without touching persistence.
+    fn refresh_localized_content(&mut self) {
+        let lang = self.lang;
         let localized = i18n::seed_instances(lang);
         for inst in &mut self.instances {
             if let Some(seed) = localized.iter().find(|s| s.id == inst.id) {
@@ -201,6 +490,18 @@ impl LessState {
             }
         }
         self.modpacks = i18n::seed_modpacks(lang);
+    }
+
+    /// Switches the interface language and refreshes localized seed content.
+    pub fn set_lang(&mut self, lang: Lang, tx: &mut Tx) {
+        if self.lang == lang {
+            return;
+        }
+        self.lang = lang;
+        self.lang_select_open = false;
+        self.refresh_localized_content();
+        self.sync_active_settings();
+        self.persist_profiles();
         self.toast(i18n::tr(lang, Key::ToastLanguageChanged), ToastKind::Success);
         self.arm_timers(tx);
     }
@@ -263,7 +564,10 @@ impl LessState {
         if let Some(expiry) = self.toasts.iter().map(|t| t.expires_at).reduce(f64::min) {
             tx.wake_at(expiry);
         }
-        if self.launch.phase().is_busy() || !self.toasts.is_empty() {
+        if self.launch.phase().is_busy()
+            || !self.toasts.is_empty()
+            || self.java_download.is_some()
+        {
             tx.wake_after(Duration::from_millis(120));
         }
     }
@@ -301,10 +605,386 @@ impl LessState {
 
     pub fn toggle_auto_console(&mut self, tx: &mut Tx) {
         self.auto_console = !self.auto_console;
+        self.sync_active_settings();
+        self.persist_profiles();
         let state = if self.auto_console { "enabled" } else { "disabled" };
         self.add_log(LogLevel::Info, format!("[Settings] Auto-open console {state}"));
         self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
         self.arm_timers(tx);
+    }
+
+    /// Returns `true` when the Java profile points to an existing executable file.
+    pub fn java_profile_installed(profile: &JavaProfile) -> bool {
+        profile
+            .path
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .is_some_and(|path| Path::new(path).is_file())
+    }
+
+    /// Directory where downloaded JREs are installed.
+    pub fn jre_install_root(&self) -> std::path::PathBuf {
+        if self.profile_store.is_some() {
+            less_config::app_data_dir()
+                .map(|dir| dir.join("jre"))
+                .unwrap_or_else(|_| std::env::temp_dir().join("less-launcher-jre"))
+        } else {
+            std::env::temp_dir().join(format!("less-launcher-jre-test-{}", std::process::id()))
+        }
+    }
+
+    /// Selects the target Java major version for the Java profile popup.
+    ///
+    /// Uses an already-downloaded runtime from app data automatically when one matches.
+    pub fn set_java_profile_major(&mut self, index: usize, major: u32, tx: &mut Tx) {
+        if index >= self.java_profiles.len() {
+            return;
+        }
+        self.commit_java_draft_to(index);
+        let downloaded = less_jre::scan_java_roots(std::slice::from_ref(&self.jre_install_root()));
+        if let Some(profile) = self.java_profiles.get_mut(index)
+            && !LessState::java_profile_installed(profile)
+            && let Some(installation) =
+                downloaded.into_iter().find(|item| item.major == Some(major))
+        {
+            profile.path = Some(installation.executable.to_string_lossy().into_owned());
+        }
+        self.assign_java_major(index, major);
+        if self.java_dialog == Some(index)
+            && let Some(profile) = self.java_profiles.get(index)
+        {
+            let name = profile.name.clone();
+            let path = profile.path.clone().unwrap_or_default();
+            self.java_name.replace_text(name);
+            self.java_path.replace_text(path);
+        } else {
+            self.load_java_draft(self.active_java_profile);
+        }
+        self.sync_active_settings();
+        self.persist_profiles();
+        self.arm_timers(tx);
+    }
+
+    /// Applies a Java executable chosen from the native file picker.
+    pub fn set_java_path_from_picker(&mut self, path: std::path::PathBuf, tx: &mut Tx) {
+        let detected_major = path
+            .parent()
+            .and_then(|bin| bin.parent())
+            .and_then(less_jre::inspect_java_home)
+            .and_then(|installation| installation.major);
+        let path = path.to_string_lossy().into_owned();
+        self.java_path.replace_text(path.clone());
+        self.commit_java_draft();
+        let target = self.java_dialog.unwrap_or(self.active_java_profile);
+        if let Some(major) = detected_major {
+            if let Some(name) = self.assign_java_major(target, major)
+                && self.java_dialog == Some(target)
+            {
+                self.java_name.replace_text(name);
+            }
+        }
+        self.sync_active_settings();
+        self.persist_profiles();
+        self.add_log(
+            LogLevel::Info,
+            format!("[Settings] Selected Java executable {path}"),
+        );
+        self.arm_timers(tx);
+    }
+
+    /// Opens the Java profile popup for `index`.
+    pub fn open_java_profile_dialog(&mut self, index: usize) {
+        if index >= self.java_profiles.len() {
+            return;
+        }
+        if let Some(current) = self.java_dialog {
+            self.commit_java_draft_to(current);
+        }
+        self.java_dialog = Some(index);
+        self.load_java_draft(index);
+    }
+
+    /// Closes the Java profile popup without saving the draft changes.
+    pub fn close_java_profile_dialog(&mut self) {
+        self.java_dialog = None;
+        self.load_java_draft(self.active_java_profile);
+    }
+
+    /// Saves JVM arguments/path from the Java profile popup and persists settings.
+    pub fn save_java_profile_dialog(&mut self, tx: &mut Tx) {
+        let Some(index) = self.java_dialog else {
+            return;
+        };
+        self.commit_java_draft_to(index);
+        self.java_dialog = None;
+        self.load_java_draft(self.active_java_profile);
+        self.sync_active_settings();
+        self.persist_profiles();
+        let name = self
+            .java_profiles
+            .get(index)
+            .map(|profile| profile.name.clone())
+            .unwrap_or_default();
+        self.add_log(LogLevel::Info, format!("[Settings] Saved Java profile {name}"));
+        self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
+        self.arm_timers(tx);
+    }
+
+    /// Makes `index` the active Java profile for launches.
+    pub fn use_java_profile(&mut self, index: usize, tx: &mut Tx) {
+        if index >= self.java_profiles.len() {
+            return;
+        }
+        if self.java_dialog == Some(index) {
+            self.commit_java_draft_to(index);
+        }
+        self.active_java_profile = index;
+        self.load_java_draft(index);
+        self.sync_active_settings();
+        self.persist_profiles();
+        let name = self.java_profiles[index].name.clone();
+        self.add_log(LogLevel::Info, format!("[Settings] Active Java profile: {name}"));
+        self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
+        self.arm_timers(tx);
+    }
+
+    /// Adds a new Java profile and opens its popup.
+    pub fn add_java_profile(&mut self, tx: &mut Tx) {
+        if let Some(current) = self.java_dialog {
+            self.commit_java_draft_to(current);
+        }
+        let mut seq = self.java_profiles.len() + 1;
+        // Existing profiles may be downloading; indices stay stable as new profiles append.
+        let id = loop {
+            let candidate = format!("java-{seq}");
+            if !self.java_profiles.iter().any(|profile| profile.id == candidate) {
+                break candidate;
+            }
+            seq += 1;
+        };
+        let profile = JavaProfile::new(id, format!("Java profile {seq}"), 21, None);
+        let name = profile.name.clone();
+        self.java_profiles.push(profile);
+        let index = self.java_profiles.len() - 1;
+        self.java_dialog = Some(index);
+        self.load_java_draft(index);
+        self.sync_active_settings();
+        self.persist_profiles();
+        self.add_log(
+            LogLevel::Info,
+            format!("[Settings] Added Java profile {name}"),
+        );
+        self.arm_timers(tx);
+    }
+
+    /// Deletes the Java profile at `index` and closes its popup.
+    ///
+    /// If that profile is currently downloading, the download is cancelled immediately and the
+    /// downloaded/partial runtime directory is removed.
+    pub fn delete_java_profile(&mut self, index: usize, tx: &mut Tx) {
+        if index >= self.java_profiles.len() {
+            return;
+        }
+        let mut cancelled_dir = None;
+        if let Some(job) = self.java_download.as_ref()
+            && job.target == index
+        {
+            job.cancel.store(true, Ordering::SeqCst);
+            cancelled_dir = Some(job.install_dir.clone());
+        }
+        if cancelled_dir.is_some() {
+            self.java_download = None;
+        } else if let Some(job) = self.java_download.as_mut()
+            && job.target > index
+        {
+            job.target -= 1;
+        }
+        let name = self.java_profiles.remove(index).name;
+        if let Some(dir) = cancelled_dir {
+            let still_used = self.java_profiles.iter().any(|profile| {
+                profile
+                    .path
+                    .as_deref()
+                    .is_some_and(|path| Path::new(path).starts_with(&dir))
+            });
+            if !still_used {
+                let _ = std::fs::remove_dir_all(&dir);
+                if let Some(parent) = dir.parent() {
+                    let _ = std::fs::remove_dir(parent);
+                }
+            }
+        }
+        if self.java_profiles.is_empty() {
+            self.active_java_profile = 0;
+            self.java_dialog = None;
+            self.java_path.replace_text("");
+            self.jvm_args.replace_text("");
+        } else {
+            if self.active_java_profile == index {
+                self.active_java_profile = index.min(self.java_profiles.len() - 1);
+            } else if self.active_java_profile > index {
+                self.active_java_profile -= 1;
+            }
+            self.java_dialog = None;
+            self.load_java_draft(self.active_java_profile);
+        }
+        self.sync_active_settings();
+        self.persist_profiles();
+        self.add_log(LogLevel::Info, format!("[Settings] Deleted Java profile {name}"));
+        self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
+        self.arm_timers(tx);
+    }
+
+    /// Detects an installed Java runtime matching the profile's major version.
+    pub fn detect_java_for_dialog(&mut self, tx: &mut Tx) {
+        let target = self.java_dialog.unwrap_or(self.active_java_profile);
+        let major = self
+            .java_profiles
+            .get(target)
+            .map(|profile| profile.major)
+            .unwrap_or(21);
+        let major_label = major.to_string();
+        let extra_roots = [self.jre_install_root()];
+        if let Some(path) = less_jre::find_java_for_major_in(major, &extra_roots) {
+            let path = path.to_string_lossy().into_owned();
+            self.java_path.replace_text(path.clone());
+            self.commit_java_draft();
+            self.sync_active_settings();
+            self.persist_profiles();
+            self.add_log(
+                LogLevel::Info,
+                format!("[System] Auto-detected Java {major} at {path}"),
+            );
+            self.toast(
+                i18n::tr(self.lang, Key::SettingsAutoDetectToast),
+                ToastKind::Success,
+            );
+        } else {
+            self.add_log(
+                LogLevel::Warn,
+                format!("[System] No Java {major} installation found"),
+            );
+            self.toast(
+                i18n::tf(
+                    self.lang,
+                    Key::SettingsJavaDetectNotFound,
+                    &[("major", &major_label)],
+                ),
+                ToastKind::Warning,
+            );
+        }
+        self.arm_timers(tx);
+    }
+
+    /// Starts downloading and installing a JRE for `major` in a background thread.
+    ///
+    /// The UI stays responsive; [`poll`] applies the result when the worker completes.
+    pub fn download_jre(&mut self, major: u32, tx: &mut Tx) {
+        if self.java_download.is_some() {
+            return;
+        }
+        let target = self.java_dialog.unwrap_or(self.active_java_profile);
+        let root = self.jre_install_root();
+        let platform = less_jre::JrePlatform::current();
+        let major_label = major.to_string();
+        self.add_log(
+            LogLevel::Info,
+            i18n::tf(self.lang, Key::SettingsJreDownloading, &[("major", &major_label)]),
+        );
+        let slot: Arc<Mutex<Option<std::result::Result<PathBuf, String>>>> =
+            Arc::new(Mutex::new(None));
+        let worker_slot = slot.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let worker_cancel = cancel.clone();
+        let install_dir = root.join("adoptium").join(format!("java-{major}"));
+        let worker_root = root.clone();
+        std::thread::spawn(move || {
+            let provider = less_jre::Adoptium::new();
+            let result = less_jre::download_jre_cancellable(
+                &provider,
+                major,
+                &worker_root,
+                platform,
+                &worker_cancel,
+            )
+            .map(|installation| installation.executable)
+            .map_err(|err| err.to_string());
+            if let Ok(mut guard) = worker_slot.lock() {
+                *guard = Some(result);
+            }
+        });
+        self.java_download = Some(JavaDownloadJob {
+            target,
+            major,
+            result: slot,
+            cancel,
+            install_dir,
+        });
+        self.arm_timers(tx);
+    }
+
+    fn finish_java_download(
+        &mut self,
+        target: usize,
+        major: u32,
+        result: std::result::Result<PathBuf, String>,
+    ) {
+        let major_label = major.to_string();
+        match result {
+            Ok(executable) => {
+                let path = executable.to_string_lossy().into_owned();
+                if let Some(profile) = self.java_profiles.get_mut(target) {
+                    profile.path = Some(path.clone());
+                }
+                let renamed = self.assign_java_major(target, major);
+                if self.java_dialog == Some(target) {
+                    if let Some(name) = renamed {
+                        self.java_name.replace_text(name);
+                    }
+                    self.java_path.replace_text(path.clone());
+                    self.commit_java_draft_to(target);
+                }
+                self.sync_active_settings();
+                self.persist_profiles();
+                self.add_log(LogLevel::Info, format!("[JRE] Installed Java {major} at {path}"));
+                self.toast(
+                    i18n::tf(self.lang, Key::SettingsJreDownloaded, &[("major", &major_label)]),
+                    ToastKind::Success,
+                );
+            }
+            Err(error) => {
+                self.add_log(LogLevel::Error, format!("[JRE] Download failed: {error}"));
+                self.toast(
+                    i18n::tf(
+                        self.lang,
+                        Key::SettingsJreDownloadFailed,
+                        &[("major", &major_label), ("error", &error)],
+                    ),
+                    ToastKind::Warning,
+                );
+            }
+        }
+    }
+
+    /// Checks the background JRE download and applies its result when finished.
+    fn poll_java_download(&mut self) -> bool {
+        let Some(job) = &self.java_download else {
+            return false;
+        };
+        let outcome = {
+            let mut guard = match job.result.lock() {
+                Ok(guard) => guard,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            guard.take()
+        };
+        let Some(result) = outcome else {
+            return false;
+        };
+        let job = self.java_download.take().expect("job checked above");
+        self.finish_java_download(job.target, job.major, result);
+        true
     }
 
     // --- Launch ---
@@ -376,7 +1056,10 @@ impl LessState {
         if index >= self.accounts.len() {
             return;
         }
+        self.sync_active_settings();
         self.active_account = index;
+        self.load_active_settings();
+        self.persist_profiles();
         let username = self.accounts[index].username.clone();
         self.add_log(LogLevel::Info, format!("[Auth] Switched active account to {username}"));
         self.toast(
@@ -474,8 +1157,12 @@ impl LessState {
             account.uuid = format!("{id:08x}-0000-4000-8000-{id:012x}");
         }
         let username = account.username.clone();
+        self.sync_active_settings();
         self.accounts.push(account);
         self.active_account = self.accounts.len() - 1;
+        self.load_active_settings();
+        self.sync_active_settings();
+        self.persist_profiles();
         self.close_dialog();
         if kind == AccountKind::Microsoft {
             self.add_log(
@@ -534,6 +1221,9 @@ impl LessState {
 pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
     s.clock = t;
     let mut dirty = false;
+    if s.poll_java_download() {
+        dirty = true;
+    }
     let updates = s.launch.poll(t);
     if !updates.is_empty() {
         for update in updates {

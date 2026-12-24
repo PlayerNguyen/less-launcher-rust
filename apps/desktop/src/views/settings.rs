@@ -1,14 +1,12 @@
 //! Settings view: grouped, quiet preference cards.
 
-use less_core::LogLevel;
 use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Palette};
-use rune::{Align, El, TextStyle, Tx, col, row, text, text_input};
+use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
+use rune::{Align, Color, El, TextStyle, Tx, col, el, row, text, text_input};
 
-use crate::state::{LessState, ToastKind};
-use crate::views::text_field;
-use crate::widgets::{action_button, divider, section_header};
+use crate::state::LessState;
+use crate::widgets::{action_button, active_badge, divider, section_header};
 
 pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
@@ -95,7 +93,105 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
                 ),
         );
 
-    // --- Java ---
+    // --- Java profiles ---
+    let mut java_list = col().key("java-profile-list").w_full().gap(2.0);
+    if s.java_profiles.is_empty() {
+        java_list = java_list.child(
+            text(i18n::tr(lang, Key::SettingsJavaProfilesEmpty))
+                .font(text_style::SMALL)
+                .color(p.muted)
+                .py(8.0),
+        );
+    }
+    for (idx, profile) in s.java_profiles.iter().enumerate() {
+        let active = idx == s.active_java_profile;
+        let installed = LessState::java_profile_installed(profile);
+        let subtitle = match &profile.path {
+            Some(path) if installed => path.clone(),
+            Some(path) => format!(
+                "{} · {}",
+                i18n::tr(lang, Key::SettingsJavaProfileMissing),
+                path
+            ),
+            None => i18n::tr(lang, Key::SettingsJavaProfileMissing).to_string(),
+        };
+        if idx > 0 {
+            java_list = java_list.child(divider(p));
+        }
+        java_list = java_list.child(
+            row()
+                .key(format!("java-profile-{}", profile.id))
+                .role("button")
+                .label(profile.name.clone())
+                .focusable(true)
+                .w_full()
+                .padding(13.0)
+                .pl(14.0)
+                .pr(14.0)
+                .center_y()
+                .justify_between()
+                .gap(12.0)
+                .fill(if active { p.card_hover } else { Color::TRANSPARENT })
+                .hover(p.card_hover)
+                .on_press(move |s: &mut LessState, _tx: &mut Tx| {
+                    s.open_java_profile_dialog(idx);
+                })
+                .child(
+                    row()
+                        .center_y()
+                        .gap(12.0)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .child(
+                            el()
+                                .size(36.0, 36.0)
+                                .radius(9.0)
+                                .center()
+                                .fill(p.raised)
+                                .border(1.0, p.line_soft)
+                                .shrink()
+                                .child(icon(Icon::Cpu, 16.0, p.accent_bright)),
+                        )
+                        .child(
+                            col()
+                                .grow(1.0)
+                                .min_w(0.0)
+                                .gap(2.0)
+                                .child(
+                                    row()
+                                        .center_y()
+                                        .gap(8.0)
+                                        .child(
+                                            text(profile.name.clone())
+                                                .font(text_style::BODY_SEMIBOLD)
+                                                .color(p.text_strong)
+                                                .truncate(),
+                                        )
+                                        .child(
+                                            text(format!("Java {}", profile.major))
+                                                .font(text_style::CAPTION)
+                                                .color(p.faint),
+                                        ),
+                                )
+                                .child(
+                                    text(subtitle)
+                                        .font(text_style::SMALL)
+                                        .color(if installed { p.muted } else { p.amber })
+                                        .truncate(),
+                                ),
+                        ),
+                )
+                .child(
+                    row()
+                        .center_y()
+                        .gap(8.0)
+                        .children(active.then(|| {
+                            active_badge(p, i18n::tr(lang, Key::SettingsJavaProfileActive))
+                        }))
+                        .child(icon(Icon::ChevronRight, 14.0, p.dim)),
+                ),
+        );
+    }
     let java_card = col()
         .key("settings-java")
         .w_full()
@@ -107,81 +203,40 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
                 .w_full()
                 .px(18.0)
                 .py(16.0)
-                .gap(8.0)
-                .child(
-                    text(i18n::tr(lang, Key::SettingsJavaPath))
-                        .font(text_style::BODY_SEMIBOLD)
-                        .color(p.text_strong),
-                )
+                .gap(12.0)
                 .child(
                     row()
                         .w_full()
-                        .center_y()
-                        .gap(8.0)
-                        .child(text_field(
-                            p,
-                            &s.java_path,
-                            "java-path",
-                            i18n::tr(lang, Key::SettingsJavaPath),
-                            "/usr/lib/jvm/java-21-openjdk/bin/java",
-                            text_style::mono(12.0, 400.0),
-                            |s: &mut LessState| &mut s.java_path,
-                        ))
+                        .items_center()
+                        .justify_between()
+                        .gap(12.0)
+                        .child(
+                            col()
+                                .gap(3.0)
+                                .grow(1.0)
+                                .min_w(0.0)
+                                .child(
+                                    text(i18n::tr(lang, Key::SettingsJavaProfilesTitle))
+                                        .font(text_style::BODY_SEMIBOLD)
+                                        .color(p.text_strong),
+                                )
+                                .child(
+                                    text(i18n::tr(lang, Key::SettingsJavaProfilesHint))
+                                        .font(text_style::SMALL)
+                                        .color(p.muted),
+                                ),
+                        )
                         .child(action_button(
                             p,
-                            "java-detect",
-                            i18n::tr(lang, Key::SettingsAutoDetect),
-                            None,
+                            "java-profile-add",
+                            i18n::tr(lang, Key::SettingsJavaProfileAdd),
+                            Some(Icon::Plus),
                             ButtonKind::Secondary,
                             ButtonSize::Regular,
-                            |s: &mut LessState, tx: &mut Tx| {
-                                s.add_log(LogLevel::Info, "[System] Auto-detected OpenJDK 21.0.5 LTS (64-bit)");
-                                s.toast(i18n::tr(s.lang, Key::SettingsAutoDetectToast), ToastKind::Success);
-                                s.arm_timers(tx);
-                            },
+                            |s: &mut LessState, tx: &mut Tx| s.add_java_profile(tx),
                         )),
-                ),
-        )
-        .child(divider(p))
-        .child(
-            col()
-                .key("settings-jvm")
-                .w_full()
-                .px(18.0)
-                .py(16.0)
-                .gap(8.0)
-                .child(
-                    row()
-                        .w_full()
-                        .center_y()
-                        .justify_between()
-                        .child(
-                            text(i18n::tr(lang, Key::SettingsJvmArgs))
-                                .font(text_style::BODY_SEMIBOLD)
-                                .color(p.text_strong),
-                        )
-                        .child(
-                            text(i18n::tr(lang, Key::SettingsJvmAuto))
-                                .font(text_style::CAPTION)
-                                .color(p.faint),
-                        ),
                 )
-                .child(
-                    text_input(&s.jvm_args, TextStyle::new(12.0, 400.0).mono())
-                        .key("jvm-args")
-                        .label(i18n::tr(lang, Key::SettingsJvmArgs))
-                        .placeholder("-XX:+UseG1GC ...", p.faint)
-                        .color(p.text)
-                        .w_full()
-                        .h(72.0)
-                        .px(11.0)
-                        .py(9.0)
-                        .radius(9.0)
-                        .fill(p.field)
-                        .border(1.0, p.line)
-                        .focus_border(p.accent_bright)
-                        .on_edit(|s: &mut LessState| &mut s.jvm_args),
-                ),
+                .child(java_list),
         );
 
     // --- Display ---

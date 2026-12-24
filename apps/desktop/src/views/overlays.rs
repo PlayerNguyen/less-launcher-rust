@@ -4,11 +4,11 @@ use less_core::AccountKind;
 use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon};
-use rune::{Align, Color, El, Side, TextStyle, Tx, col, el, row, text};
+use rune::{Align, Color, El, Side, TextStyle, Tx, col, el, row, text, text_input};
 
 use crate::state::{Dialog, LessState, ToastKind};
 use crate::views::text_field;
-use crate::widgets::{action_button, instance_summary};
+use crate::widgets::{action_button, active_badge, divider, instance_summary};
 
 pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let lang = s.lang;
@@ -105,18 +105,22 @@ fn backdrop(dialog: El) -> El {
         .child(dialog)
 }
 
-fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
+fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
     col()
         .key(key)
         .role("dialog")
-        .label(title)
-        .w(440.0)
-        .padding(24.0)
-        .gap(18.0)
+        .w(width)
+        .padding(padding)
+        .gap(gap)
         .radius(16.0)
         .fill(p.card)
         .border(1.0, p.line)
         .shadow(18.0, 48.0, Color::BLACK.alpha(0.55))
+}
+
+fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
+    modal_panel(p, key, 440.0, 24.0, 18.0)
+        .label(title)
         .modal(true, |s: &mut LessState| s.close_dialog())
         .child(
             row()
@@ -364,6 +368,536 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
         |s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx),
     ));
     backdrop(body)
+}
+
+pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
+    let Some(index) = s.java_dialog else {
+        return el();
+    };
+    let Some(profile) = s.java_profiles.get(index) else {
+        return el();
+    };
+    let installed = LessState::java_profile_installed(profile);
+    let active = index == s.active_java_profile;
+    let status = if installed {
+        i18n::tr(lang, Key::SettingsJavaProfileInstalled)
+    } else {
+        i18n::tr(lang, Key::SettingsJavaProfileMissing)
+    };
+    let title = {
+        let draft = s.java_name.text.trim();
+        if draft.is_empty() {
+            profile.name.clone()
+        } else {
+            draft.to_string()
+        }
+    };
+    let subtitle = format!("Java {} · {status}", profile.major);
+
+    let header = row()
+        .w_full()
+        .items_center()
+        .justify_between()
+        .gap(12.0)
+        .child(
+            row()
+                .center_y()
+                .gap(12.0)
+                .grow(1.0)
+                .min_w(0.0)
+                .child(
+                    el()
+                        .size(38.0, 38.0)
+                        .radius(10.0)
+                        .center()
+                        .fill(p.raised)
+                        .border(1.0, p.line_soft)
+                        .shrink()
+                        .child(icon(Icon::Cpu, 18.0, p.accent_bright)),
+                )
+                .child(
+                    col()
+                        .gap(2.0)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .child(
+                            text(title.clone())
+                                .font(TextStyle::new(18.0, 600.0).tracking(-0.3))
+                                .color(p.text_strong)
+                                .truncate(),
+                        )
+                        .child(
+                            row()
+                                .center_y()
+                                .gap(6.0)
+                                .child(dot(if installed { p.accent_bright } else { p.amber }, 6.0))
+                                .child(text(subtitle).font(text_style::SMALL).color(p.muted)),
+                        ),
+                ),
+        )
+        .child(
+            el()
+                .key("java-profile-dialog-close")
+                .role("button")
+                .label(i18n::tr(lang, Key::DialogClose))
+                .focusable(true)
+                .size(30.0, 30.0)
+                .center()
+                .radius(8.0)
+                .hover(p.raised)
+                .on_press(|s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog())
+                .child(icon(Icon::X, 15.0, p.muted)),
+        );
+
+    let name_input = text_field(
+        p,
+        &s.java_name,
+        "java-profile-name",
+        i18n::tr(lang, Key::SettingsJavaProfileName),
+        "Java 21",
+        TextStyle::new(13.0, 500.0),
+        |s: &mut LessState| &mut s.java_name,
+    );
+
+    let mut shell = modal_panel(p, "java-profile-dialog", 540.0, 22.0, 16.0)
+        .label(title.clone())
+        .modal(true, |s: &mut LessState| s.close_java_profile_dialog())
+        .child(header)
+        .child(divider(p))
+        .child(
+            col()
+                .w_full()
+                .gap(6.0)
+                .child(field_label(p, i18n::tr(lang, Key::SettingsJavaProfileName)))
+                .child(name_input),
+        );
+
+    let cancel_button = || {
+        action_button(
+            p,
+            "java-profile-cancel",
+            i18n::tr(lang, Key::Cancel),
+            None,
+            ButtonKind::Ghost,
+            ButtonSize::Regular,
+            |s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog(),
+        )
+    };
+    let delete_button = action_button(
+        p,
+        "java-profile-delete",
+        i18n::tr(lang, Key::SettingsJavaProfileDelete),
+        Some(Icon::Trash),
+        ButtonKind::Ghost,
+        ButtonSize::Regular,
+        move |s: &mut LessState, tx: &mut Tx| s.delete_java_profile(index, tx),
+    );
+
+    if installed {
+        let current_path = s.java_path.text.trim().to_string();
+        let path_display = row()
+            .key("java-path-display")
+            .h(38.0)
+            .px(11.0)
+            .grow(1.0)
+            .min_w(0.0)
+            .center_y()
+            .radius(9.0)
+            .fill(p.field)
+            .border(1.0, p.line)
+            .child(
+                text(if current_path.is_empty() {
+                    i18n::tr(lang, Key::SettingsJavaProfilePath).to_string()
+                } else {
+                    current_path
+                })
+                .font(text_style::mono(12.0, 400.0))
+                .color(if s.java_path.text.trim().is_empty() {
+                    p.faint
+                } else {
+                    p.text
+                })
+                .grow(1.0)
+                .min_w(0.0)
+                .truncate(),
+            );
+        let browse_button = el()
+            .key("java-path-browse")
+            .role("button")
+            .label(i18n::tr(lang, Key::SettingsJavaProfileBrowse))
+            .focusable(true)
+            .size(38.0, 38.0)
+            .center()
+            .radius(9.0)
+            .fill(p.field)
+            .border(1.0, p.line)
+            .hover(p.raised)
+            .on_press(|s: &mut LessState, tx: &mut Tx| {
+                let title = i18n::tr(s.lang, Key::SettingsJavaProfileBrowse).to_string();
+                let mut options = rune::FileDialogOptions {
+                    title,
+                    ..Default::default()
+                };
+                options = options.add_to_recent(false);
+                if cfg!(target_os = "windows") {
+                    options = options.filter("Java", &["exe"]);
+                }
+                tx.open_file(options, |s: &mut LessState, result, tx| match result {
+                    Ok(Some(path)) => s.set_java_path_from_picker(path, tx),
+                    Ok(None) => {}
+                    Err(error) => {
+                        let message = i18n::tf(
+                            s.lang,
+                            Key::SettingsJavaProfileBrowseFailed,
+                            &[("error", &error.to_string())],
+                        );
+                        s.add_log(less_core::LogLevel::Error, format!("[System] {message}"));
+                        s.toast(message, ToastKind::Warning);
+                        s.arm_timers(tx);
+                    }
+                });
+            })
+            .child(icon(Icon::FolderOpen, 16.0, p.muted));
+        let jvm_input = text_input(&s.jvm_args, TextStyle::new(12.0, 400.0).mono())
+            .key("jvm-args")
+            .label(i18n::tr(lang, Key::SettingsJvmArgs))
+            .placeholder("-XX:+UseG1GC ...", p.faint)
+            .color(p.text)
+            .w_full()
+            .h(96.0)
+            .px(11.0)
+            .py(9.0)
+            .radius(9.0)
+            .fill(p.field)
+            .border(1.0, p.line)
+            .focus_border(p.accent_bright)
+            .on_edit(|s: &mut LessState| &mut s.jvm_args);
+
+        shell = shell
+            .child(divider(p))
+            .child(
+                col()
+                    .w_full()
+                    .gap(8.0)
+                    .child(
+                        row()
+                            .w_full()
+                            .center_y()
+                            .justify_between()
+                            .gap(8.0)
+                            .child(field_label(p, i18n::tr(lang, Key::SettingsJavaProfilePath)))
+                            .child(action_button(
+                                p,
+                                "java-detect",
+                                i18n::tr(lang, Key::SettingsAutoDetect),
+                                None,
+                                ButtonKind::Ghost,
+                                ButtonSize::Small,
+                                |s: &mut LessState, tx: &mut Tx| s.detect_java_for_dialog(tx),
+                            )),
+                    )
+                    .child(
+                        row()
+                            .w_full()
+                            .center_y()
+                            .gap(8.0)
+                            .child(path_display)
+                            .child(browse_button),
+                    ),
+            )
+            .child(divider(p))
+            .child(
+                col()
+                    .w_full()
+                    .gap(8.0)
+                    .child(
+                        row()
+                            .w_full()
+                            .center_y()
+                            .justify_between()
+                            .child(field_label(p, i18n::tr(lang, Key::SettingsJvmArgs)))
+                            .child(
+                                text(i18n::tr(lang, Key::SettingsJvmAuto))
+                                    .font(text_style::CAPTION)
+                                    .color(p.faint),
+                            ),
+                    )
+                    .child(jvm_input),
+            )
+            .child(divider(p))
+            .child(
+                row()
+                    .w_full()
+                    .justify_between()
+                    .center_y()
+                    .gap(8.0)
+                    .child(
+                        row()
+                            .center_y()
+                            .gap(8.0)
+                            .child(if active {
+                                active_badge(p, i18n::tr(lang, Key::SettingsJavaProfileActive))
+                            } else {
+                                action_button(
+                                    p,
+                                    "java-profile-use",
+                                    i18n::tr(lang, Key::SettingsJavaProfileUse),
+                                    Some(Icon::Check),
+                                    ButtonKind::Secondary,
+                                    ButtonSize::Regular,
+                                    move |s: &mut LessState, tx: &mut Tx| {
+                                        s.use_java_profile(index, tx)
+                                    },
+                                )
+                            })
+                            .child(delete_button),
+                    )
+                    .child(
+                        row()
+                            .center_y()
+                            .gap(8.0)
+                            .child(cancel_button())
+                            .child(action_button(
+                                p,
+                                "java-profile-save",
+                                i18n::tr(lang, Key::SettingsJavaProfileSave),
+                                Some(Icon::Check),
+                                ButtonKind::Primary,
+                                ButtonSize::Regular,
+                                |s: &mut LessState, tx: &mut Tx| s.save_java_profile_dialog(tx),
+                            )),
+                    ),
+            );
+    } else {
+        let mut major_row = row()
+            .key("java-profile-major-selector")
+            .w_full()
+            .center_y()
+            .gap(8.0);
+        for &major in less_jre::DEFAULT_JRE_MAJORS {
+            major_row = major_row.child(action_button(
+                p,
+                format!("java-major-{major}"),
+                format!("Java {major}"),
+                None,
+                if major == profile.major {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Secondary
+                },
+                ButtonSize::Small,
+                move |s: &mut LessState, tx: &mut Tx| s.set_java_profile_major(index, major, tx),
+            ));
+        }
+        shell = shell
+            .child(divider(p))
+            .child(
+                col()
+                    .w_full()
+                    .gap(6.0)
+                    .child(field_label(p, i18n::tr(lang, Key::SettingsJavaProfileMajor)))
+                    .child(major_row),
+            )
+            .child(
+                col()
+                    .w_full()
+                    .gap(10.0)
+                    .child(
+                        row()
+                            .w_full()
+                            .center_y()
+                            .justify_between()
+                            .gap(8.0)
+                            .child(
+                                text(i18n::tr(lang, Key::SettingsJreHint))
+                                    .grow(1.0)
+                                    .min_w(0.0)
+                                    .wrap()
+                                    .font(text_style::SMALL.lh(18.0))
+                                    .color(p.muted),
+                            )
+                            .child(action_button(
+                                p,
+                                "java-detect",
+                                i18n::tr(lang, Key::SettingsAutoDetect),
+                                None,
+                                ButtonKind::Secondary,
+                                ButtonSize::Regular,
+                                |s: &mut LessState, tx: &mut Tx| s.detect_java_for_dialog(tx),
+                            )),
+                    )
+                    .child(jre_download_table(s, p)),
+            );
+        if let Some(job) = &s.java_download
+            && job.target == index
+        {
+            let major = job.major.to_string();
+            shell = shell.child(
+                row()
+                    .key("jre-download-progress")
+                    .w_full()
+                    .center_y()
+                    .gap(8.0)
+                    .child(dot(p.amber, 6.0))
+                    .child(
+                        text(i18n::tf(
+                            lang,
+                            Key::SettingsJreDownloading,
+                            &[("major", &major)],
+                        ))
+                        .font(text_style::SMALL)
+                        .color(p.amber),
+                    ),
+            );
+        }
+        let downloaded = less_jre::scan_java_roots(&[s.jre_install_root()]);
+        if !downloaded.is_empty() {
+            let mut list = col().key("java-available-runtimes").w_full().gap(6.0);
+            for (i, installation) in downloaded.into_iter().enumerate() {
+                let executable = installation.executable.to_string_lossy().into_owned();
+                let label = installation
+                    .major
+                    .map(|major| format!("Java {major}"))
+                    .unwrap_or_else(|| "Java".to_string());
+                let path_for_press = std::path::PathBuf::from(executable.clone());
+                list = list.child(
+                    row()
+                        .key(format!("java-available-{i}"))
+                        .w_full()
+                        .center_y()
+                        .gap(10.0)
+                        .child(
+                            text(label)
+                                .font(text_style::mono(11.5, 600.0))
+                                .color(p.text_strong),
+                        )
+                        .child(
+                            text(executable)
+                                .font(text_style::mono(10.0, 400.0))
+                                .color(p.muted)
+                                .grow(1.0)
+                                .min_w(0.0)
+                                .truncate(),
+                        )
+                        .child(action_button(
+                            p,
+                            format!("java-available-use-{i}"),
+                            i18n::tr(lang, Key::SettingsJavaProfileUse),
+                            Some(Icon::Check),
+                            ButtonKind::Secondary,
+                            ButtonSize::Small,
+                            move |s: &mut LessState, tx: &mut Tx| {
+                                s.set_java_path_from_picker(path_for_press.clone(), tx)
+                            },
+                        )),
+                );
+            }
+            shell = shell.child(divider(p)).child(
+                col()
+                    .w_full()
+                    .gap(6.0)
+                    .child(
+                        text(i18n::tr(lang, Key::SettingsJavaAvailableTitle))
+                            .font(text_style::CAPTION)
+                            .color(p.faint),
+                    )
+                    .child(list),
+            );
+        }
+        shell = shell
+            .child(divider(p))
+            .child(
+                row()
+                    .w_full()
+                    .justify_between()
+                    .center_y()
+                    .gap(8.0)
+                    .child(delete_button)
+                    .child(cancel_button()),
+            );
+    }
+    backdrop(shell)
+}
+
+fn jre_download_table(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
+    let provider = less_jre::Adoptium::new();
+    let platform = less_jre::JrePlatform::current();
+    let mut installed_majors: Vec<u32> = s
+        .java_profiles
+        .iter()
+        .filter(|profile| LessState::java_profile_installed(profile))
+        .map(|profile| profile.major)
+        .collect();
+    for installation in less_jre::scan_java_roots(&[s.jre_install_root()]) {
+        if let Some(major) = installation.major
+            && !installed_majors.contains(&major)
+        {
+            installed_majors.push(major);
+        }
+    }
+    let mut table = col()
+        .key("jre-download-table")
+        .w_full()
+        .gap(6.0)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .gap(10.0)
+                .px(2.0)
+                .child(
+                    text(i18n::tr(lang, Key::SettingsJreVersion))
+                        .font(text_style::CAPTION)
+                        .color(p.faint)
+                        .w(74.0),
+                )
+                .child(
+                    text(i18n::tr(lang, Key::SettingsJreUrl))
+                        .font(text_style::CAPTION)
+                        .color(p.faint)
+                        .grow(1.0),
+                )
+                .child(el().w(96.0)),
+        );
+    for &major in less_jre::DEFAULT_JRE_MAJORS {
+        if installed_majors.contains(&major) {
+            continue;
+        }
+        let url = provider.download_url(major, platform);
+        table = table.child(divider(p)).child(
+            row()
+                .key(format!("jre-row-{major}"))
+                .w_full()
+                .center_y()
+                .gap(10.0)
+                .child(
+                    text(format!("Java {major}"))
+                        .font(text_style::mono(11.5, 600.0))
+                        .color(p.text_strong)
+                        .w(74.0),
+                )
+                .child(
+                    text(url)
+                        .font(text_style::mono(10.0, 400.0))
+                        .color(p.muted)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .truncate(),
+                )
+                .child(action_button(
+                    p,
+                    format!("jre-download-{major}"),
+                    i18n::tr(lang, Key::SettingsJreDownload),
+                    Some(Icon::Download),
+                    ButtonKind::Secondary,
+                    ButtonSize::Small,
+                    move |s: &mut LessState, tx: &mut Tx| s.download_jre(major, tx),
+                )),
+        );
+    }
+    table
 }
 
 pub fn toasts(s: &LessState, p: &Palette) -> El {

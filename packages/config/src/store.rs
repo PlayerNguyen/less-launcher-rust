@@ -99,7 +99,7 @@ mod tests {
         let store = ConfigStore::new(&path);
         let mut config = LauncherConfig::default();
         config.set_lang(less_i18n::Lang::En);
-        config.java_path = "/opt/java/bin/java".into();
+        config.java_path = Some("/opt/java/bin/java".into());
         config.default_ram_gb = 10;
         store.save(&config).unwrap();
         assert!(path.exists());

@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use less_core::{Account, AccountKind};
+use less_core::{Account, AccountKind, AppSettings};
 use less_error::{Error, Result};
 
 use crate::types::{Profile, ProfileData, ProfileKind};
@@ -23,6 +23,7 @@ impl Profile {
             kind,
             uuid: uuid.into(),
             instances_dir: None,
+            settings: AppSettings::default(),
         }
     }
 
@@ -40,6 +41,7 @@ impl Profile {
             kind: ProfileKind::from_account_kind(account.kind),
             uuid: account.uuid.clone(),
             instances_dir: None,
+            settings: AppSettings::default(),
         }
     }
 
@@ -146,6 +148,30 @@ impl ProfileData {
         Ok(())
     }
 
+    /// Returns the active profile's settings, or defaults when no profile is active.
+    pub fn active_settings(&self) -> AppSettings {
+        self.active_profile()
+            .map(|profile| profile.settings.clone())
+            .unwrap_or_default()
+    }
+
+    /// Replaces the active profile's settings.
+    ///
+    /// Returns [`Error::NotFound`] when no profile is active or the active id is missing.
+    pub fn set_active_settings(&mut self, settings: AppSettings) -> Result<()> {
+        let id = self
+            .active
+            .clone()
+            .ok_or_else(|| Error::NotFound("active profile".to_string()))?;
+        let profile = self
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.id == id)
+            .ok_or_else(|| Error::NotFound(format!("profile {id}")))?;
+        profile.settings = settings;
+        Ok(())
+    }
+
     /// Repairs the `active` id if it points to a missing profile (falls back to the first one).
     pub fn normalize(&mut self) {
         if self.active_profile().is_none() {
@@ -194,6 +220,43 @@ mod tests {
         data.active = Some("ghost".into());
         data.normalize();
         assert_eq!(data.active.as_deref(), Some("acc-offline-1"));
+    }
+
+    #[test]
+    fn profiles_keep_independent_settings() {
+        let mut data = ProfileData::default();
+        data.upsert(Profile::offline(1, "Steve")).unwrap();
+        data.upsert(Profile::offline(2, "Alex")).unwrap();
+        assert_eq!(data.active_settings().language, "en");
+        assert_eq!(data.active_settings(), AppSettings::default());
+
+        let mut steve = AppSettings::default();
+        steve.language = "vi".into();
+        steve.java_path = Some("/jdk/temurin-21/bin/java".into());
+        steve.width = 1920;
+        steve.height = 1080;
+        steve.jvm_args = "-Xmx8G".into();
+        steve.auto_open_console = false;
+        data.set_active_settings(steve.clone()).unwrap();
+        assert_eq!(data.active_settings(), steve);
+
+        data.set_active("acc-offline-2").unwrap();
+        assert_eq!(data.active_settings(), AppSettings::default());
+
+        let mut alex = AppSettings::default();
+        alex.java_path = Some("/jdk/temurin-17/bin/java".into());
+        alex.width = 1600;
+        data.set_active_settings(alex.clone()).unwrap();
+
+        data.set_active("acc-offline-1").unwrap();
+        assert_eq!(data.find("acc-offline-1").unwrap().settings, steve);
+        assert_eq!(data.find("acc-offline-2").unwrap().settings, alex);
+
+        data.active = Some("ghost".into());
+        assert!(matches!(
+            data.set_active_settings(AppSettings::default()),
+            Err(Error::NotFound(_))
+        ));
     }
 
     #[test]

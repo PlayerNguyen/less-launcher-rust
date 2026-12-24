@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use less_core::AccountKind;
+use less_core::{AccountKind, AppSettings};
 use serde::{Deserialize, Serialize};
 
 /// Account kind stored with a profile.
@@ -50,6 +50,10 @@ pub struct Profile {
     /// TODO: per-profile instance storage/lifecycle is not implemented yet; this field is
     /// persisted so the layout is ready when instances become profile-scoped.
     pub instances_dir: Option<PathBuf>,
+    /// Settings owned by this profile (Java, JVM args, window size, console behaviour).
+    ///
+    /// Missing `settings` in older `profile.json` files fall back to [`AppSettings::default`].
+    pub settings: AppSettings,
 }
 
 impl Default for Profile {
@@ -60,6 +64,7 @@ impl Default for Profile {
             kind: ProfileKind::Offline,
             uuid: String::new(),
             instances_dir: None,
+            settings: AppSettings::default(),
         }
     }
 }

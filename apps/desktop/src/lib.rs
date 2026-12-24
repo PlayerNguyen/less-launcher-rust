@@ -46,7 +46,11 @@ pub fn run() {
     if let Err(err) = less_profile::ensure_app_profile() {
         eprintln!("[LessLauncher] Could not ensure app profile: {err}");
     }
-    rune::run(app_spec());
+    let spec = AppSpec {
+        init: state::load_persisted_state,
+        ..app_spec()
+    };
+    rune::run(spec);
 }
 
 #[cfg(test)]
@@ -83,6 +87,20 @@ mod tests {
         rt.update(|s, _| s.draft_username.replace_text(username));
         rt.frame(0.0);
         click(rt, "onboarding-submit");
+    }
+
+    fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "less-launcher-fake-{tag}-{}-{unique}.exe",
+            std::process::id()
+        ));
+        std::fs::write(&path, b"fake").unwrap();
+        let text = path.to_string_lossy().into_owned();
+        (path, text)
     }
 
     #[test]
@@ -258,7 +276,7 @@ mod tests {
         rt.update(|s, _| s.nav = Nav::Discover);
         rt.frame(0.0);
         assert!(rt.find("modpack-Fabulously Optimized").is_some());
-        let (x, y) = rt.find("filter-Tối ưu FPS").unwrap();
+        let (x, y) = rt.find("filter-Performance boost").unwrap();
         rt.pointer_down(x, y);
         rt.pointer_up(x, y);
         rt.frame(0.0);
@@ -308,26 +326,28 @@ mod tests {
     #[test]
     fn switching_language_updates_ui_and_seed_content() {
         let mut rt = runtime();
-        assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
-        rt.update(|s, tx| s.set_lang(less_i18n::Lang::En, tx));
-        rt.frame(0.0);
         assert_eq!(rt.state.lang, less_i18n::Lang::En);
         assert!(rt.state.news().iter().any(|n| n.tag == "NEW"));
         assert_eq!(rt.state.selected_instance().last_played, "Today");
 
-        rt.update(|s, _| s.nav = Nav::Discover);
-        rt.frame(0.0);
-        assert!(rt.find("filter-Performance boost").is_some());
-        assert!(rt.find("filter-Tối ưu FPS").is_none());
-
-        // Switching back restores the Vietnamese labels.
         rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
         rt.frame(0.0);
+        assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+        assert_eq!(rt.state.selected_instance().last_played, "Hôm nay");
+
+        rt.update(|s, _| s.nav = Nav::Discover);
+        rt.frame(0.0);
         assert!(rt.find("filter-Tối ưu FPS").is_some());
+        assert!(rt.find("filter-Performance boost").is_none());
+
+        // Switching back restores the English labels.
+        rt.update(|s, tx| s.set_lang(less_i18n::Lang::En, tx));
+        rt.frame(0.0);
+        assert!(rt.find("filter-Performance boost").is_some());
     }
 
     #[test]
-    fn language_selectbox_picks_english_from_settings() {
+    fn language_selectbox_picks_vietnamese_from_settings() {
         let mut rt = runtime();
         rt.update(|s, _| s.nav = Nav::Settings);
         rt.frame(0.0);
@@ -337,13 +357,348 @@ mod tests {
         rt.frame(0.0);
         assert!(rt.state.lang_select_open);
 
-        let (x, y) = rt.find("language-select-option-en").unwrap();
+        let (x, y) = rt.find("language-select-option-vi").unwrap();
         rt.pointer_down(x, y);
         rt.pointer_up(x, y);
         rt.frame(0.0);
-        assert_eq!(rt.state.lang, less_i18n::Lang::En);
+        assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
         assert!(!rt.state.lang_select_open);
         assert!(rt.find("language-select-trigger").is_some());
+    }
+
+    #[test]
+    fn each_profile_keeps_its_own_language() {
+        let mut rt = runtime();
+        let steve_id = rt.state.accounts[0].id.clone();
+        let alex_id = rt.state.accounts[1].id.clone();
+        assert_eq!(rt.state.lang, less_i18n::Lang::En);
+
+        rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.settings_for(&steve_id).language, "vi");
+
+        rt.update(|s, tx| s.switch_account(1, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.lang, less_i18n::Lang::En);
+        assert_eq!(rt.state.settings_for(&alex_id).language, "en");
+
+        rt.update(|s, tx| s.switch_account(0, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+    }
+
+    #[test]
+    fn existing_profile_skips_onboarding_and_opens_main_screen() {
+        let mut data = less_profile::ProfileData::default();
+        let mut profile = less_profile::Profile::offline(1, "Steve");
+        let mut settings = less_core::AppSettings::default();
+        settings.language = "vi".into();
+        settings.java_path = Some("/jdk/steve/bin/java".into());
+        settings.width = 1920;
+        profile.settings = settings;
+        data.upsert(profile).unwrap();
+        let mut rt = onboarding_runtime();
+        rt.update(|s, _| *s = crate::state::state_from_profile_data(&data));
+        rt.frame(0.0);
+
+        assert!(rt.state.onboarded);
+        assert_eq!(rt.state.accounts.len(), 1);
+        assert_eq!(rt.state.active_account().username, "Steve");
+        assert_eq!(rt.state.java_path.text, "/jdk/steve/bin/java");
+        assert_eq!(rt.state.res_width.text, "1920");
+        assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+        assert_eq!(rt.state.nav, Nav::Home);
+        assert!(rt.find("onboarding").is_none());
+        assert!(rt.find("view-home").is_some());
+    }
+
+    #[test]
+    fn onboarding_persists_profile_and_next_launch_skips_it() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "less-launcher-profile-persist-{}-{unique}",
+            std::process::id()
+        ));
+        let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+
+        let mut rt = onboarding_runtime();
+        rt.update(|s, _| s.profile_store = Some(store.clone()));
+        rt.frame(0.0);
+        assert!(!rt.state.onboarded);
+        assert!(rt.find("onboarding").is_some());
+
+        submit_onboarding(&mut rt, "Miner_01");
+        assert!(rt.state.onboarded);
+        let saved = store.load().unwrap();
+        assert_eq!(saved.profiles.len(), 1);
+        assert_eq!(saved.profiles[0].username, "Miner_01");
+        assert_eq!(saved.profiles[0].settings.language, "en");
+        assert_eq!(saved.active.as_deref(), Some(saved.profiles[0].id.as_str()));
+
+        let reopened = crate::state::state_from_profile_data(&saved);
+        assert!(reopened.onboarded);
+        assert_eq!(reopened.active_account().username, "Miner_01");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn java_profile_popup_downloads_when_missing_and_edits_jvm_args_when_installed() {
+        let (fake_java_path, fake_java) = temp_fake_java("java");
+
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.nav = Nav::Settings;
+            s.java_profiles[0].path = Some(fake_java.clone());
+            s.open_java_profile_dialog(0);
+        });
+        rt.frame(0.0);
+        assert!(rt.find("java-profile-dialog").is_some());
+        assert!(rt.find("java-profile-name").is_some());
+        assert!(rt.find("java-path-display").is_some());
+        assert!(rt.find("java-path-browse").is_some());
+        assert!(rt.find("java-detect").is_some());
+        assert!(rt.find("java-path").is_none());
+        assert!(rt.find("jvm-args").is_some());
+        assert!(rt.find("jre-download-table").is_none());
+
+        // Title can be renamed and native picker results update the draft path.
+        rt.update(|s, _| s.java_name.replace_text("My Java 21"));
+        rt.update(|s, tx| s.set_java_path_from_picker(fake_java.clone().into(), tx));
+        rt.frame(0.0);
+        click(&mut rt, "java-profile-save");
+        assert_eq!(rt.state.java_profiles[0].name, "My Java 21");
+        assert_eq!(rt.state.java_profiles[0].path.as_deref(), Some(fake_java.as_str()));
+        rt.update(|s, _| s.open_java_profile_dialog(0));
+        rt.frame(0.0);
+
+        rt.update(|s, _| {
+            s.close_java_profile_dialog();
+            s.java_profiles[0].path = None;
+            s.open_java_profile_dialog(0);
+        });
+        rt.frame(0.0);
+        assert!(rt.find("jre-download-table").is_some());
+        assert!(rt.find("jre-row-21").is_some());
+        assert!(rt.find("jre-download-21").is_some());
+        assert!(rt.find("jvm-args").is_none());
+
+        let _ = std::fs::remove_file(&fake_java_path);
+    }
+
+    #[test]
+    fn java_profile_list_opens_popup_and_add_button_creates_profile() {
+        let mut rt = runtime();
+        click(&mut rt, "nav-settings");
+        assert!(rt.find("settings-java").is_some());
+        assert!(rt.find("java-profile-java-21").is_some());
+
+        click(&mut rt, "java-profile-java-21");
+        assert_eq!(rt.state.java_dialog, Some(0));
+        assert!(rt.find("java-profile-dialog").is_some());
+
+        click(&mut rt, "java-profile-cancel");
+        assert_eq!(rt.state.java_dialog, None);
+        assert!(rt.find("java-profile-dialog").is_none());
+
+        click(&mut rt, "java-profile-add");
+        assert_eq!(rt.state.java_profiles.len(), 2);
+        assert_eq!(rt.state.java_dialog, Some(1));
+        assert!(rt.find("java-profile-dialog").is_some());
+        assert!(rt.find("jre-download-table").is_some());
+
+        // Save a JVM argument profile and persist it in the player's settings.
+        let (fake_java_path, fake_java) = temp_fake_java("save");
+        rt.update(|s, _| {
+            s.java_profiles[1].path = Some(fake_java.clone());
+            s.close_java_profile_dialog();
+            s.open_java_profile_dialog(1);
+            s.jvm_args.replace_text("-Xmx4G");
+        });
+        rt.frame(0.0);
+        click(&mut rt, "java-profile-save");
+        assert_eq!(rt.state.java_dialog, None);
+        let saved = rt.state.settings_for(&rt.state.accounts[0].id.clone());
+        assert_eq!(saved.java_profiles.len(), 2);
+        assert_eq!(saved.java_profiles[1].jvm_args, "-Xmx4G");
+        let _ = std::fs::remove_file(&fake_java_path);
+    }
+
+    #[test]
+    fn java_profiles_can_be_deleted_and_installed_majors_are_not_offered_for_download() {
+        let (fake_java_path, fake_java) = temp_fake_java("delete");
+
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.nav = Nav::Settings;
+            s.java_profiles[0].path = Some(fake_java.clone());
+        });
+        rt.frame(0.0);
+        rt.update(|s, tx| s.add_java_profile(tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.java_profiles.len(), 2);
+        assert_eq!(rt.state.java_dialog, Some(1));
+        // Java 21 is already installed by the first profile, so it is not offered again.
+        assert!(rt.find("jre-row-21").is_none());
+        assert!(rt.find("jre-row-17").is_some());
+        assert!(rt.find("jre-download-17").is_some());
+        assert!(rt.find("java-profile-major-selector").is_some());
+
+        // Pick a specific major version for the new profile before downloading/detecting.
+        click(&mut rt, "java-major-17");
+        assert_eq!(rt.state.java_profiles[1].major, 17);
+        assert_eq!(rt.state.java_profiles[1].name, "Java 17");
+        assert_eq!(rt.state.java_profiles[1].path, None);
+
+        click(&mut rt, "java-profile-delete");
+        assert_eq!(rt.state.java_profiles.len(), 1);
+        assert_eq!(rt.state.java_dialog, None);
+        assert_eq!(rt.state.java_profiles[0].id, "java-21");
+
+        // The last Java profile can be deleted too; the list becomes empty.
+        rt.update(|s, _| s.open_java_profile_dialog(0));
+        rt.frame(0.0);
+        click(&mut rt, "java-profile-delete");
+        assert!(rt.state.java_profiles.is_empty());
+        assert_eq!(rt.state.java_dialog, None);
+        assert!(rt.state.java_path.text.is_empty());
+        let saved = rt.state.settings_for(&rt.state.accounts[0].id.clone());
+        assert!(saved.java_profiles.is_empty());
+        assert_eq!(saved.java_path, None);
+        rt.frame(0.0);
+        assert!(rt.find("settings-java").is_some());
+
+        let _ = std::fs::remove_file(&fake_java_path);
+    }
+
+    #[test]
+    fn background_java_download_result_is_applied_on_poll() {
+        let (fake_java, _) = temp_fake_java("download");
+
+        let mut rt = runtime();
+        rt.update(|s, _| s.nav = Nav::Settings);
+        rt.frame(0.0);
+        rt.update(|s, tx| s.add_java_profile(tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.java_dialog, Some(1));
+        assert!(rt.find("jre-download-table").is_some());
+
+        let slot = std::sync::Arc::new(std::sync::Mutex::new(Some(
+            Ok::<std::path::PathBuf, String>(fake_java.clone()),
+        )));
+        rt.update(|s, _| {
+            s.java_download = Some(crate::state::JavaDownloadJob {
+                target: 1,
+                major: 17,
+                result: slot.clone(),
+                cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+                install_dir: std::env::temp_dir().join("less-launcher-unused-install"),
+            });
+        });
+        rt.frame(0.0);
+        assert!(rt.state.java_download.is_none());
+        assert_eq!(rt.state.java_profiles[1].major, 17);
+        assert_eq!(
+            rt.state.java_profiles[1].path.as_deref(),
+            Some(fake_java.to_string_lossy().as_ref())
+        );
+        assert!(rt.find("jvm-args").is_some());
+        assert!(rt.find("jre-download-table").is_none());
+        let _ = std::fs::remove_file(&fake_java);
+    }
+
+    #[test]
+    fn deleting_profile_while_downloading_cancels_and_removes_downloaded_files() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let install_dir = std::env::temp_dir().join(format!(
+            "less-launcher-active-download-{}-{unique}",
+            std::process::id()
+        ));
+        let bin = install_dir.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("java.exe"), b"partial").unwrap();
+
+        let mut rt = runtime();
+        rt.update(|s, _| s.nav = Nav::Settings);
+        rt.frame(0.0);
+        rt.update(|s, tx| s.add_java_profile(tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.java_dialog, Some(1));
+
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let cancel_for_state = cancel.clone();
+        let dir_for_state = install_dir.clone();
+        rt.update(|s, _| {
+            s.java_download = Some(crate::state::JavaDownloadJob {
+                target: 1,
+                major: 17,
+                result: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                cancel: cancel_for_state.clone(),
+                install_dir: dir_for_state.clone(),
+            });
+        });
+        rt.frame(0.0);
+        assert!(rt.find("jre-download-progress").is_some());
+
+        click(&mut rt, "java-profile-delete");
+        assert!(rt.state.java_download.is_none());
+        assert!(cancel.load(std::sync::atomic::Ordering::SeqCst));
+        assert_eq!(rt.state.java_profiles.len(), 1);
+        assert!(!install_dir.exists());
+    }
+
+    #[test]
+    fn each_profile_keeps_its_own_settings_when_switching_accounts() {
+        let mut rt = runtime();
+        let steve_id = rt.state.accounts[0].id.clone();
+        let alex_id = rt.state.accounts[1].id.clone();
+
+        rt.update(|s, _| {
+            s.java_path.replace_text("/jdk/steve/bin/java");
+            s.jvm_args.replace_text("-Xmx8G");
+            s.res_width.replace_text("1920");
+            s.res_height.replace_text("1080");
+            s.auto_console = false;
+        });
+        rt.frame(0.0);
+        rt.update(|s, tx| s.switch_account(1, tx));
+        rt.frame(0.0);
+
+        // Alex starts with defaults, not Steve's settings.
+        assert_eq!(
+            rt.state.java_path.text,
+            less_core::AppSettings::default().java_path.unwrap_or_default()
+        );
+        assert_eq!(rt.state.res_width.text, "1280");
+        assert!(rt.state.auto_console);
+
+        rt.update(|s, _| {
+            s.java_path.replace_text("/jdk/alex/bin/java");
+            s.res_width.replace_text("1600");
+        });
+        rt.frame(0.0);
+        assert_eq!(rt.state.settings_for(&steve_id).jvm_args, "-Xmx8G");
+        assert_eq!(
+            rt.state.settings_for(&steve_id).java_path.as_deref(),
+            Some("/jdk/steve/bin/java")
+        );
+
+        rt.update(|s, tx| s.switch_account(0, tx));
+        rt.frame(0.0);
+        assert_eq!(rt.state.java_path.text, "/jdk/steve/bin/java");
+        assert_eq!(rt.state.jvm_args.text, "-Xmx8G");
+        assert_eq!(rt.state.res_width.text, "1920");
+        assert_eq!(rt.state.res_height.text, "1080");
+        assert!(!rt.state.auto_console);
+        assert_eq!(
+            rt.state.settings_for(&alex_id).java_path.as_deref(),
+            Some("/jdk/alex/bin/java")
+        );
     }
 
     #[test]
