@@ -11,6 +11,7 @@
     "test:e2e": "cargo test -p less-launcher --test e2e -- --test-threads=1",
     "check:duplicates": "jscpd",
     "gen:icons": "bun scripts/gen-lucide-icons.ts",
+    "gen:blocks": "bun scripts/gen-block-icons.ts",
     "gen:notices": "bun scripts/gen-third-party-notices.ts"
   },
   "devDependencies": {
