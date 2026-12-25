@@ -1,0 +1,107 @@
+//! Root view: title bar, sidebar, scrollable content, launch bar and overlays.
+//!
+//! Every UI piece lives in its own module under `components/`.
+
+mod accounts;
+mod active_badge;
+mod add_account_dialog;
+mod console;
+mod create_instance_dialog;
+mod dialog;
+mod discover;
+mod grid_rows;
+mod home;
+mod instance_menu;
+mod instance_summary;
+mod instances;
+mod java_profile_dialog;
+mod jre_download_table;
+mod launch_bar;
+mod logo_mark;
+mod nav_item;
+mod onboarding;
+mod settings;
+mod sidebar;
+mod status_ready;
+mod titlebar;
+mod titlebar_icon_button;
+mod toasts;
+
+use less_core::Nav;
+use less_ui::Palette;
+use rune::{Cx, El, ScrollSpec, col, el, row};
+
+use crate::state::{Dialog, LessState};
+
+pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
+    let p = Palette::dark();
+    if !s.onboarded {
+        return onboarding::view(s, &p);
+    }
+    let mut overlays = Vec::new();
+    let content = match s.nav {
+        Nav::Home => home::view(s, &p),
+        Nav::Instances => instances::view(s, &p),
+        Nav::Discover => discover::view(s, &p),
+        Nav::Accounts => accounts::view(s, &p),
+        Nav::Console => console::view(s, &p),
+        Nav::Settings => settings::view(s, &p, &mut overlays),
+    };
+    let screen = col()
+        .key("app-window")
+        .w_full()
+        .h_full()
+        .fill(p.bg)
+        .child(titlebar::titlebar(
+            &p,
+            s.lang,
+            cx.is_maximized(),
+            s.sidebar_compact,
+        ))
+        .child(el().w_full().h(less_ui::control::BORDER).fill(p.line_soft))
+        .child(
+            row()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .child(sidebar::sidebar(s, &p))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_h(0.0)
+                        .fill(p.bg)
+                        .child(
+                            col()
+                                .key("content-scroll")
+                                .grow(1.0)
+                                .min_h(0.0)
+                                .scroll(ScrollSpec::default())
+                                .px(less_ui::spacing::S7)
+                                .pt(less_ui::spacing::S6)
+                                .pb(less_ui::spacing::S8)
+                                .gap(less_ui::spacing::S5)
+                                .child(content),
+                        )
+                        .child(el().w_full().h(less_ui::control::BORDER).fill(p.line_soft))
+                        .child(launch_bar::launch_bar(s, &p)),
+                ),
+        );
+
+    if s.dialog != Dialog::None {
+        dialog::dialog(s, &p, &mut overlays);
+    }
+    if s.instance_menu_open {
+        overlays.extend(instance_menu::instance_menu(s, &p));
+    }
+    if s.java_dialog.is_some() {
+        overlays.push(java_profile_dialog::java_profile_dialog(s, &p));
+    }
+    if !s.toasts.is_empty() {
+        overlays.push(toasts::toasts(s, &p));
+    }
+    el().key("less-root")
+        .w_full()
+        .h_full()
+        .child(screen.w_full().h_full())
+        .children(overlays)
+}

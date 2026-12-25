@@ -1,0 +1,200 @@
+//! Instances view: searchable card grid of installed Minecraft configurations.
+
+use less_core::Instance;
+use less_i18n::{self as i18n, Key};
+use less_ui::text_style;
+use less_ui::{
+    ButtonKind, ButtonSize, Icon, Palette, action_button, card, control, dot, icon, motion,
+    placeholder_text, radius, spacing, watermark,
+};
+use rune::{El, Tx, col, el, row, text};
+
+use super::grid_rows::grid_rows;
+use crate::state::{Dialog, LessState};
+use less_ui::search_field;
+use less_ui::section_header;
+
+pub fn view(s: &LessState, p: &Palette) -> El {
+    let lang = s.lang;
+    let filtered = s.filtered_instances();
+    let subtitle = i18n::tf(
+        lang,
+        Key::InstancesSubtitle,
+        &[("name", &s.active_account().username)],
+    );
+    let body: El = if s.instances.is_empty() {
+        placeholder_text(p, i18n::tr(lang, Key::InstancesEmptyNone))
+    } else if filtered.is_empty() {
+        placeholder_text(p, i18n::tr(lang, Key::InstancesEmpty))
+    } else {
+        let cells = grid_rows(&filtered, 4, spacing::S4, |_, inst| {
+            instance_card(s, p, inst)
+        });
+        col().w_full().gap(spacing::S4).children(cells)
+    };
+
+    col()
+        .key("view-instances")
+        .w_full()
+        .gap(spacing::S5)
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(spacing::S4)
+                .child(section_header(
+                    p,
+                    i18n::tr(lang, Key::InstancesTitle),
+                    &subtitle,
+                ))
+                .child(
+                    row()
+                        .center_y()
+                        .gap(spacing::S2)
+                        .child(search_field(
+                            p,
+                            &s.instance_query,
+                            "instance-search",
+                            i18n::tr(lang, Key::InstancesSearchLabel),
+                            i18n::tr(lang, Key::InstancesSearchPlaceholder),
+                            240.0,
+                            |s: &mut LessState| &mut s.instance_query,
+                        ))
+                        .child(action_button(
+                            p,
+                            "instance-create",
+                            i18n::tr(lang, Key::InstancesCreate),
+                            Some(Icon::Plus),
+                            ButtonKind::Primary,
+                            ButtonSize::Regular,
+                            |s: &mut LessState, tx: &mut Tx| {
+                                s.open_dialog(Dialog::CreateInstance);
+                                s.arm_timers(tx);
+                            },
+                        )),
+                ),
+        )
+        .child(body)
+}
+
+fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
+    let lang = s.lang;
+    let selected = inst.id == s.selected_instance;
+    let hue = p.loader_color(inst.loader);
+    let id = inst.id.clone();
+    let border = if selected {
+        p.accent_bright.alpha(0.45)
+    } else {
+        p.line_soft
+    };
+
+    card(p)
+        .key(format!("instance-card-{}", inst.id))
+        .role("button")
+        .label(i18n::tf(
+            lang,
+            Key::SelectInstanceLabel,
+            &[("name", &inst.name)],
+        ))
+        .focusable(true)
+        .w_full()
+        .border(control::BORDER, border)
+        .clip_rounded(radius::R2XL)
+        .hover(p.card_hover)
+        .motion(motion::SNAPPY)
+        .on_press(move |s: &mut LessState, tx: &mut Tx| s.select_instance(&id, tx))
+        .child(
+            row()
+                .w_full()
+                .h(70.0)
+                .px(spacing::S3_5)
+                .center_y()
+                .justify_between()
+                .fill(hue.alpha(0.08))
+                .child(
+                    row()
+                        .center_y()
+                        .gap(spacing::S2_5)
+                        .child(
+                            el().size(34.0, 34.0)
+                                .radius(radius::LG)
+                                .center()
+                                .fill(hue.alpha(0.15))
+                                .child(icon(Icon::Box, 17.0, hue)),
+                        )
+                        .child(
+                            col()
+                                .gap(spacing::PX)
+                                .child(
+                                    text(i18n::loader_label(lang, inst.loader))
+                                        .font(text_style::SM_SEMIBOLD)
+                                        .color(hue),
+                                )
+                                .child(
+                                    text(format!("Minecraft {}", inst.version))
+                                        .font(text_style::CAPTION)
+                                        .color(p.faint),
+                                ),
+                        ),
+                )
+                .child(watermark(Icon::Box, 56.0, hue.alpha(0.22))),
+        )
+        .child(
+            col()
+                .w_full()
+                .px(spacing::S4)
+                .py(spacing::S3_5)
+                .gap(spacing::S1_5)
+                .child(
+                    text(inst.name.clone())
+                        .font(text_style::LG)
+                        .color(p.text_strong)
+                        .truncate(),
+                )
+                .child(
+                    text(format!(
+                        "{}  ·  {}",
+                        inst.ram_label(),
+                        i18n::playtime_label(lang, inst.playtime_hours)
+                    ))
+                    .font(text_style::SM)
+                    .color(p.muted),
+                )
+                .child(
+                    row()
+                        .w_full()
+                        .center_y()
+                        .justify_between()
+                        .pt(spacing::S3)
+                        .mt(spacing::S2)
+                        .border_sides([control::BORDER, 0.0, 0.0, 0.0], p.line_soft)
+                        .child(
+                            text(i18n::tf(
+                                lang,
+                                Key::HomeLastPlayed,
+                                &[("when", &inst.last_played)],
+                            ))
+                            .font(text_style::CAPTION)
+                            .color(p.faint),
+                        )
+                        .child(if selected {
+                            row()
+                                .center_y()
+                                .gap(spacing::S1_5)
+                                .child(dot(p.accent_bright, 6.0))
+                                .child(
+                                    text(i18n::tr(lang, Key::InstancesSelected))
+                                        .font(text_style::SM_MED)
+                                        .color(p.accent_bright),
+                                )
+                        } else {
+                            row().child(
+                                text(i18n::tr(lang, Key::InstancesChoose))
+                                    .font(text_style::SM)
+                                    .color(p.faint),
+                            )
+                        }),
+                ),
+        )
+}
