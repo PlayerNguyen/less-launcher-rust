@@ -475,6 +475,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-worker"
+version = "0.0.1"
+
+[[package]]
 name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
