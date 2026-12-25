@@ -39,33 +39,6 @@ Or with Cargo:
 cargo build --workspace
 ```
 
-### Build version and environment
-
-The version shown in the title bar and onboarding is resolved at compile time by the
-`less-version` package:
-
-- Version source: `LESS_LAUNCHER_VERSION` (for example `1.2.3` or `v1.2.3`), otherwise
-  `GITHUB_REF_NAME` when `GITHUB_REF_TYPE=tag`, otherwise the workspace `CARGO_PKG_VERSION`.
-- Build environment: `LESS_LAUNCHER_BUILD_ENV` (`development`/`dev`, `staging`,
-  `production`/`release`, or a custom label). When unset, Cargo's `PROFILE` is used: `debug`
-  maps to `development`, `release` maps to `production`.
-- Display format: production shows `v1.2.3`, development shows `v1.2.3-dev`, staging shows
-  `v1.2.3-staging`, and custom environments append a normalized slug such as `-qa-preview`.
-- The same core version is passed to Minecraft as `${launcher_version}`.
-
-Examples:
-
-```sh
-# Local debug build -> v0.0.1-dev
-cargo build -p less-launcher
-
-# Release build using the workspace version -> v0.0.1
-LESS_LAUNCHER_VERSION=0.0.1 LESS_LAUNCHER_BUILD_ENV=production cargo build --release -p less-launcher
-
-# Release tagged build -> v1.2.3
-LESS_LAUNCHER_VERSION=v1.2.3 cargo build --release -p less-launcher
-```
-
 ### Run app
 
 ```sh
