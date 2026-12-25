@@ -223,9 +223,6 @@ pub fn build_launch_command(
         collect_arguments(&arguments.jvm, &platform, &vars, &mut jvm_args);
         collect_arguments(&arguments.game, &platform, &vars, &mut game_args);
     }
-    if let Some(argument) = &resolved.log_argument {
-        jvm_args.push(expand(argument, &vars));
-    }
     if let Some(template) = &resolved.minecraft_arguments
         && resolved.arguments.is_none()
     {
@@ -234,6 +231,9 @@ pub fn build_launch_command(
         }
     }
 
+    // Legacy versions have no `arguments.jvm`, so add the classpath/native JVM args before
+    // appending the logging argument. Otherwise the logging arg alone would make `jvm_args`
+    // non-empty and the classpath would be missing.
     if jvm_args.is_empty() {
         jvm_args.push(format!(
             "-Djava.library.path={}",
@@ -241,6 +241,9 @@ pub fn build_launch_command(
         ));
         jvm_args.push("-cp".to_string());
         jvm_args.push(expand("${classpath}", &vars));
+    }
+    if let Some(argument) = &resolved.log_argument {
+        jvm_args.push(expand(argument, &vars));
     }
     if let Some(ram_mb) = options.ram_mb {
         jvm_args.insert(0, format!("-Xmx{ram_mb}M"));
@@ -363,6 +366,53 @@ mod tests {
         assert_eq!(argv[0], "java");
         assert_eq!(command.classpath.len(), 2);
         assert!(command.jvm_args.contains(&command.classpath.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>().join(";")));
+    }
+
+    #[test]
+    fn legacy_logging_config_still_gets_classpath_and_natives_args() {
+        let details: VersionDetails = serde_json::from_value(serde_json::json!({
+            "id": "1.8.6",
+            "mainClass": "net.minecraft.client.main.Main",
+            "minecraftArguments": "--username ${auth_player_name} --version ${version_name}",
+            "downloads": {
+                "client": { "url": "https://example.invalid/client.jar", "sha1": "c", "size": 1 }
+            },
+            "libraries": [
+                { "name": "com.example:lib:1.0", "downloads": { "artifact": { "url": "https://example.invalid/lib.jar" } } }
+            ],
+            "logging": {
+                "client": {
+                    "argument": "-Dlog4j.configurationFile=${path}",
+                    "file": {
+                        "id": "client-1.7.xml",
+                        "sha1": "abc",
+                        "size": 10,
+                        "url": "https://example.invalid/log.xml"
+                    }
+                }
+            }
+        }))
+        .unwrap();
+        let resolved = crate::resolve::resolve_version(&details, &Platform::windows()).unwrap();
+        let options = LaunchOptions::new("1.8.6", paths())
+            .with_auth(AuthInfo::offline("Steve", "uuid"))
+            .with_platform(Platform::windows());
+        let command = build_launch_command(&resolved, &options).unwrap();
+        assert!(command.jvm_args.contains(&"-Djava.library.path=/root/natives".to_string()));
+        assert!(command.jvm_args.contains(&"-cp".to_string()));
+        assert!(
+            command
+                .jvm_args
+                .iter()
+                .any(|arg| arg.contains("lib-1.0.jar") && arg.contains("1.8.6.jar")),
+            "classpath missing: {:?}",
+            command.jvm_args
+        );
+        assert!(command
+            .jvm_args
+            .iter()
+            .any(|arg| arg.starts_with("-Dlog4j.configurationFile=")));
+        assert_eq!(command.main_class, "net.minecraft.client.main.Main");
     }
 
     #[test]
