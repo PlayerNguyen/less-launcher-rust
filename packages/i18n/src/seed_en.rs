@@ -12,6 +12,8 @@ pub fn instances() -> Vec<Instance> {
             playtime_hours: 42.5,
             last_played: "Today".into(),
             description: "The original survival experience, tuned for high performance. JVM flags are preconfigured for low latency and steady FPS.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
         Instance {
             id: "fabric-cobblemon".into(),
@@ -23,6 +25,8 @@ pub fn instances() -> Vec<Instance> {
             playtime_hours: 118.2,
             last_played: "Yesterday".into(),
             description: "A smooth blend of Pokémon and Minecraft on Fabric with a high-quality 3D resource pack.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
         Instance {
             id: "better-mc-4".into(),
@@ -34,6 +38,8 @@ pub fn instances() -> Vec<Instance> {
             playtime_hours: 24.0,
             last_played: "3 days ago".into(),
             description: "Expand Minecraft with 250+ adventure mods, dungeons, new bosses and a rich quest system.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
         Instance {
             id: "atm10".into(),
@@ -45,6 +51,8 @@ pub fn instances() -> Vec<Instance> {
             playtime_hours: 9.4,
             last_played: "Last week".into(),
             description: "All the Mods 10 — a large-scale mix of tech, magic and automation for the latest Minecraft version.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
     ]
 }

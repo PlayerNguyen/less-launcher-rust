@@ -18,6 +18,10 @@ pub struct Instance {
     pub playtime_hours: f32,
     pub last_played: String,
     pub description: String,
+    /// Extra per-instance JVM arguments appended to the active Java profile arguments.
+    pub jvm_args: String,
+    /// Extra per-instance game arguments appended when launching.
+    pub game_args: String,
 }
 
 impl Default for Instance {
@@ -32,6 +36,8 @@ impl Default for Instance {
             playtime_hours: 0.0,
             last_played: String::new(),
             description: String::new(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         }
     }
 }

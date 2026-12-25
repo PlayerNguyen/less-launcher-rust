@@ -63,6 +63,8 @@ mod tests {
             playtime_hours: 0.0,
             last_played: String::new(),
             description: String::new(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         }
     }
 

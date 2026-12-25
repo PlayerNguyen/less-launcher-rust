@@ -1,5 +1,8 @@
 //! Application state, actions and timer polling.
 
+mod instance_actions;
+mod instance_delete;
+mod instance_edit;
 mod java;
 mod launch;
 mod profile;
@@ -7,6 +10,7 @@ mod scenes;
 mod settings;
 mod wizard;
 
+pub use instance_edit::InstanceEditDraft;
 pub use scenes::apply_scene;
 
 use std::collections::HashMap;
@@ -19,7 +23,7 @@ use less_core::{
     Account, AccountKind, AppSettings, Instance, JavaProfile, LogEntry, LogFilter, LogLevel,
     Modpack, ModpackFilter, Nav,
 };
-use less_i18n::{self as i18n, Key, Lang};
+use less_i18n::{self as i18n, Lang};
 use less_launch::{LaunchEndpoints, LaunchSession, MicrosoftAuthConfig};
 use rune::{TextEdit, Tx};
 
@@ -38,10 +42,12 @@ pub struct Toast {
     pub expires_at: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Dialog {
     None,
     CreateInstance,
+    EditInstance(String),
+    DeleteInstance(String),
     AddAccount,
 }
 
@@ -66,6 +72,9 @@ pub enum Scene {
     MenuOpen,
     EmptyConsole,
     CompactSidebar,
+    EditDialog,
+    DeleteDialog,
+    InstanceActionsMenu,
 }
 
 /// Background Minecraft version manifest fetch tracked by the UI state.
@@ -164,6 +173,14 @@ pub struct LessState {
     pub wizard_values: HashMap<String, TextEdit>,
     pub draft_username: TextEdit,
     pub draft_account_kind: AccountKind,
+    /// Draft values while the edit-instance dialog is open.
+    pub instance_edit: Option<InstanceEditDraft>,
+    /// Whether the delete-instance dialog should also remove the instance folder.
+    pub delete_instance_remove_files: bool,
+    /// Id of the instance whose actions dropdown is open, if any.
+    pub instance_actions_menu: Option<String>,
+    /// Element key the actions dropdown is anchored to.
+    pub instance_actions_anchor: String,
     pub next_instance_seq: u32,
     pub next_account_seq: u32,
 }
@@ -247,6 +264,10 @@ impl Default for LessState {
             wizard_values: HashMap::new(),
             draft_username: TextEdit::default(),
             draft_account_kind: AccountKind::Offline,
+            instance_edit: None,
+            delete_instance_remove_files: false,
+            instance_actions_menu: None,
+            instance_actions_anchor: String::new(),
             next_instance_seq: 1,
             next_account_seq: 1,
         }
@@ -376,6 +397,7 @@ impl LessState {
     pub fn switch_view(&mut self, nav: Nav) {
         self.nav = nav;
         self.instance_menu_open = false;
+        self.instance_actions_menu = None;
     }
 
     pub fn select_instance(&mut self, id: &str, tx: &mut Tx) {
@@ -383,12 +405,8 @@ impl LessState {
             return;
         };
         self.selected_instance = inst.id.clone();
-        let name = inst.name.clone();
         self.instance_menu_open = false;
-        self.toast(
-            i18n::tf(self.lang, Key::ToastSelected, &[("name", &name)]),
-            ToastKind::Info,
-        );
+        self.instance_actions_menu = None;
         self.arm_timers(tx);
     }
 

@@ -10,11 +10,22 @@ use less_ui::{
 use rune::{El, Tx, col, el, row, text};
 
 use super::grid_rows::grid_rows;
+use super::instance_actions;
 use crate::state::{Dialog, LessState};
 use less_ui::search_field;
 use less_ui::section_header;
 
-pub fn view(s: &LessState, p: &Palette) -> El {
+const WIDE_GRID_BREAKPOINT: f32 = 1240.0;
+
+fn grid_columns(window_width: f32) -> usize {
+    if window_width < WIDE_GRID_BREAKPOINT {
+        3
+    } else {
+        4
+    }
+}
+
+pub fn view(s: &LessState, p: &Palette, window_width: f32) -> El {
     let lang = s.lang;
     let filtered = s.filtered_instances();
     let subtitle = i18n::tf(
@@ -22,12 +33,13 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         Key::InstancesSubtitle,
         &[("name", &s.active_account().username)],
     );
+    let columns = grid_columns(window_width);
     let body: El = if s.instances.is_empty() {
         placeholder_text(p, i18n::tr(lang, Key::InstancesEmptyNone))
     } else if filtered.is_empty() {
         placeholder_text(p, i18n::tr(lang, Key::InstancesEmpty))
     } else {
-        let cells = grid_rows(&filtered, 4, spacing::S4, |_, inst| {
+        let cells = grid_rows(&filtered, columns, spacing::S4, |_, inst| {
             instance_card(s, p, inst)
         });
         col().w_full().gap(spacing::S4).children(cells)
@@ -166,6 +178,7 @@ fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
                         .w_full()
                         .center_y()
                         .justify_between()
+                        .gap(spacing::S2)
                         .pt(spacing::S3)
                         .mt(spacing::S2)
                         .border_sides([control::BORDER, 0.0, 0.0, 0.0], p.line_soft)
@@ -176,25 +189,19 @@ fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
                                 &[("when", &inst.last_played)],
                             ))
                             .font(text_style::CAPTION)
-                            .color(p.faint),
+                            .color(p.faint)
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .truncate(),
                         )
-                        .child(if selected {
-                            row()
-                                .center_y()
-                                .gap(spacing::S1_5)
-                                .child(dot(p.accent_bright, 6.0))
-                                .child(
-                                    text(i18n::tr(lang, Key::InstancesSelected))
-                                        .font(text_style::SM_MED)
-                                        .color(p.accent_bright),
-                                )
-                        } else {
-                            row().child(
-                                text(i18n::tr(lang, Key::InstancesChoose))
-                                    .font(text_style::SM)
-                                    .color(p.faint),
-                            )
-                        }),
+                        .children(selected.then(|| dot(p.accent_bright, 6.0)))
+                        .child(instance_actions::more_button(
+                            p,
+                            lang,
+                            format!("instance-more-{}", inst.id),
+                            inst.id.clone(),
+                            format!("instance-more-{}", inst.id),
+                        )),
                 ),
         )
 }

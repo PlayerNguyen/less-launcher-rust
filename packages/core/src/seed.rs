@@ -12,6 +12,8 @@ pub fn seed_instances() -> Vec<Instance> {
             playtime_hours: 42.5,
             last_played: "Hôm nay".into(),
             description: "Trải nghiệm sinh tồn nguyên bản tối ưu hóa hiệu năng cao. Đã cấu hình sẵn JVM flags cho độ trễ thấp và FPS ổn định.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
         Instance {
             id: "fabric-cobblemon".into(),
@@ -23,6 +25,8 @@ pub fn seed_instances() -> Vec<Instance> {
             playtime_hours: 118.2,
             last_played: "Hôm qua".into(),
             description: "Bộ modpack kết hợp Pokémon và Minecraft mượt mà trên nền tảng Fabric cùng gói tài nguyên 3D chất lượng cao.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
         Instance {
             id: "better-mc-4".into(),
@@ -34,6 +38,8 @@ pub fn seed_instances() -> Vec<Instance> {
             playtime_hours: 24.0,
             last_played: "3 ngày trước".into(),
             description: "Mở rộng thế giới Minecraft với hơn 250+ mod phiêu lưu, hầm ngục, boss mới và hệ thống nhiệm vụ phong phú.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
         Instance {
             id: "atm10".into(),
@@ -45,6 +51,8 @@ pub fn seed_instances() -> Vec<Instance> {
             playtime_hours: 9.4,
             last_played: "Tuần trước".into(),
             description: "All the Mods 10 — Tổ hợp công nghệ, phép thuật và tự động hóa quy mô lớn dành cho phiên bản Minecraft mới nhất.".into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         },
     ]
 }

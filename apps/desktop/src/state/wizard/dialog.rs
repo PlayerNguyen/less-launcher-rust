@@ -7,9 +7,11 @@ use crate::state::{Dialog, LessState};
 
 impl LessState {
     pub fn open_dialog(&mut self, dialog: Dialog) {
-        self.dialog = dialog;
+        self.close_instance_actions_menu();
         self.dialog_error = None;
-        match dialog {
+        self.instance_edit = None;
+        self.delete_instance_remove_files = false;
+        match &dialog {
             Dialog::CreateInstance => {
                 let provider_id = less_instance::available_providers()
                     .first()
@@ -23,20 +25,35 @@ impl LessState {
                     self.start_manifest_fetch();
                 }
             }
+            Dialog::EditInstance(id) => {
+                if !self.begin_edit_instance(id) {
+                    self.dialog = Dialog::None;
+                    return;
+                }
+            }
+            Dialog::DeleteInstance(id) => {
+                if !self.begin_delete_instance(id) {
+                    self.dialog = Dialog::None;
+                    return;
+                }
+            }
             Dialog::AddAccount => {
                 self.draft_username.replace_text("");
                 self.draft_account_kind = AccountKind::Offline;
             }
             Dialog::None => {}
         }
+        self.dialog = dialog;
     }
 
     pub fn close_dialog(&mut self) {
         self.dialog = Dialog::None;
         self.dialog_error = None;
         self.wizard_select_open = None;
+        self.instance_edit = None;
+        self.delete_instance_remove_files = false;
+        self.close_instance_actions_menu();
     }
-
 
     pub fn cycle_draft_account_kind(&mut self) {
         self.draft_account_kind = match self.draft_account_kind {

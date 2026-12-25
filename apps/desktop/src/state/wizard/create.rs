@@ -91,6 +91,8 @@ impl LessState {
             playtime_hours: 0.0,
             last_played: i18n::tr(self.lang, Key::InstanceNeverPlayed).into(),
             description: i18n::tr(self.lang, Key::InstanceNewDescription).into(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         };
         let loader = instance.loader;
         let name = instance.name.clone();

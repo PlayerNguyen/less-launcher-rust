@@ -1,6 +1,6 @@
 //! "Chơi" (Play / Home) view: hero for the selected instance, release feed, quick switcher.
 
-use less_core::{LogLevel, Nav};
+use less_core::Nav;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{
@@ -9,8 +9,9 @@ use less_ui::{
 };
 use rune::{El, Tx, col, el, row, text};
 
+use super::instance_actions;
 use super::instance_summary::instance_summary;
-use crate::state::{Dialog, LessState, ToastKind};
+use crate::state::{Dialog, LessState};
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     col()
@@ -98,72 +99,15 @@ fn hero(s: &LessState, p: &Palette) -> El {
                 let Some(instance) = s.selected_instance().cloned() else {
                     return;
                 };
-                let folder = match s.instance_game_dir(&instance) {
-                    Ok(folder) => folder,
-                    Err(error) => {
-                        let message = i18n::tf(
-                            s.lang,
-                            Key::HomeFolderFailed,
-                            &[("error", &error)],
-                        );
-                        s.add_log(
-                            LogLevel::Error,
-                            format!("[Launcher] Could not open instance folder for {}: {error}", instance.name),
-                        );
-                        s.toast(message, ToastKind::Warning);
-                        s.arm_timers(tx);
-                        return;
-                    }
-                };
-                if let Err(error) = std::fs::create_dir_all(&folder) {
-                    let error = error.to_string();
-                    let message = i18n::tf(
-                        s.lang,
-                        Key::HomeFolderFailed,
-                        &[("error", &error)],
-                    );
-                    s.add_log(
-                        LogLevel::Error,
-                        format!(
-                            "[Launcher] Could not create instance folder {}: {error}",
-                            folder.display()
-                        ),
-                    );
-                    s.toast(message, ToastKind::Warning);
-                    s.arm_timers(tx);
-                    return;
-                }
-                match tx.open_path(&folder) {
-                    Ok(()) => {
-                        s.add_log(
-                            LogLevel::Info,
-                            format!(
-                                "[Launcher] Opening instance folder for {}: {}",
-                                instance.name,
-                                folder.display()
-                            ),
-                        );
-                        s.toast(i18n::tr(s.lang, Key::HomeFolderToast), ToastKind::Info);
-                    }
-                    Err(error) => {
-                        let error = error.to_string();
-                        let message = i18n::tf(
-                            s.lang,
-                            Key::HomeFolderFailed,
-                            &[("error", &error)],
-                        );
-                        s.add_log(
-                            LogLevel::Error,
-                            format!(
-                                "[Launcher] Could not open instance folder {}: {error}",
-                                folder.display()
-                            ),
-                        );
-                        s.toast(message, ToastKind::Warning);
-                    }
-                }
-                s.arm_timers(tx);
+                s.open_instance_folder(&instance.id, tx);
             },
+        ))
+        .child(instance_actions::more_button(
+            p,
+            lang,
+            "hero-more".into(),
+            inst.id.clone(),
+            "hero-more".into(),
         ))
         .child(action_button(
             p,

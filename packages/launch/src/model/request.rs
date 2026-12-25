@@ -86,6 +86,15 @@ impl LaunchRequest {
         self
     }
 
+    pub fn with_game_args<I, S>(mut self, args: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.extra_game_args = args.into_iter().map(Into::into).collect();
+        self
+    }
+
     pub fn with_ram_mb(mut self, ram_mb: u32) -> Self {
         self.ram_mb = ram_mb;
         self

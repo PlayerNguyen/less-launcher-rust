@@ -56,6 +56,11 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("menu-open", |s| apply_scene(s, Scene::MenuOpen)),
     ("empty-console", |s| apply_scene(s, Scene::EmptyConsole)),
     ("compact-sidebar", |s| apply_scene(s, Scene::CompactSidebar)),
+    ("edit-dialog", |s| apply_scene(s, Scene::EditDialog)),
+    ("delete-dialog", |s| apply_scene(s, Scene::DeleteDialog)),
+    ("instance-actions-menu", |s| {
+        apply_scene(s, Scene::InstanceActionsMenu)
+    }),
 ];
 
 pub fn app_spec() -> AppSpec<LessState> {
