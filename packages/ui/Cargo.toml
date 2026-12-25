@@ -6,4 +6,5 @@ license = "MIT"
 
 [dependencies]
 rune = { workspace = true }
+rune-kit = { workspace = true }
 less-core = { path = "../core" }

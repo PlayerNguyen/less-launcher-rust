@@ -3,8 +3,8 @@
 use less_core::initials_of;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
-use less_ui::{Icon, Palette, dot, icon, watermark};
-use rune::{Align, El, TextStyle, Tx, col, el, row, text, text_input};
+use less_ui::{Icon, Palette, card, control, dot, icon, radius, spacing, watermark};
+use rune::{Align, El, Tx, col, el, row, text, text_input};
 
 use crate::state::LessState;
 use crate::widgets::logo_mark;
@@ -17,60 +17,93 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     } else {
         typed.to_string()
     };
-    let initials = if typed.is_empty() { "?".to_string() } else { initials_of(typed) };
+    let initials = if typed.is_empty() {
+        "?".to_string()
+    } else {
+        initials_of(typed)
+    };
     let has_error = s.onboarding_error.is_some();
 
     // --- Left editorial panel ---
     let brand = row()
         .center_y()
-        .gap(9.0)
+        .gap(spacing::S2)
         .child(logo_mark(p, 24.0))
-        .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
+        .child(
+            text("Less Launcher")
+                .font(text_style::BRAND)
+                .color(p.text_strong),
+        )
         .child(
             text("v0.0.1-alpha")
                 .font(text_style::mono(10.5, 500.0))
                 .color(p.faint)
-                .ml(2.0),
+                .ml(spacing::S0_5),
         );
 
     let intro = col()
-        .gap(16.0)
+        .gap(spacing::S4)
         .max_w(520.0)
         .child(
             row()
                 .center_y()
-                .gap(10.0)
-                .child(el().w(22.0).h(1.0).fill(p.accent_bright).a11y_hidden())
-                .child(text(i18n::tr(lang, Key::OnboardingSetupBadge)).font(text_style::SMALL_MED).color(p.accent_bright)),
+                .gap(spacing::S2_5)
+                .child(
+                    el().w(spacing::S5)
+                        .h(control::BORDER)
+                        .fill(p.accent_bright)
+                        .a11y_hidden(),
+                )
+                .child(
+                    text(i18n::tr(lang, Key::OnboardingSetupBadge))
+                        .font(text_style::SM_MED)
+                        .color(p.accent_bright),
+                ),
         )
         .child(
             col()
-                .gap(0.0)
-                .child(text(i18n::tr(lang, Key::OnboardingHeadline1)).font(text_style::DISPLAY).color(p.text_strong))
-                .child(text(i18n::tr(lang, Key::OnboardingHeadline2)).font(text_style::DISPLAY).color(p.accent_bright)),
+                .gap(spacing::S0)
+                .child(
+                    text(i18n::tr(lang, Key::OnboardingHeadline1))
+                        .font(text_style::XXXL)
+                        .color(p.text_strong),
+                )
+                .child(
+                    text(i18n::tr(lang, Key::OnboardingHeadline2))
+                        .font(text_style::XXXL)
+                        .color(p.accent_bright),
+                ),
         )
         .child(
             text(i18n::tr(lang, Key::OnboardingIntro))
                 .w_full()
                 .max_w(430.0)
                 .wrap()
-                .font(TextStyle::new(14.0, 400.0).lh(22.0))
+                .font(text_style::BODY_LG)
                 .color(p.muted),
         );
 
     let footer = row()
         .center_y()
-        .gap(10.0)
-        .child(text("Less Launcher").font(text_style::CAPTION).color(p.faint))
+        .gap(spacing::S2_5)
+        .child(
+            text("Less Launcher")
+                .font(text_style::CAPTION)
+                .color(p.faint),
+        )
         .child(dot(p.dim, 3.0))
-        .child(text(i18n::tr(lang, Key::OnboardingFooter)).font(text_style::CAPTION).color(p.faint));
+        .child(
+            text(i18n::tr(lang, Key::OnboardingFooter))
+                .font(text_style::CAPTION)
+                .color(p.faint),
+        );
 
     let left = col()
         .grow(1.0)
         .min_w(0.0)
         .h_full()
         .fill(p.bg)
-        .clip_rounded(0.0)
+        .clip_rounded(radius::NONE)
         .child(
             row()
                 .absolute(0.0, 0.0)
@@ -78,15 +111,15 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .h_full()
                 .justify_end()
                 .items_end()
-                .pr(12.0)
-                .pb(4.0)
+                .pr(spacing::S3)
+                .pb(spacing::S1)
                 .child(watermark(Icon::Box, 380.0, p.accent_bright.alpha(0.05))),
         )
         .child(
             col()
                 .w_full()
                 .h_full()
-                .padding(52.0)
+                .padding(spacing::S12)
                 .justify_between()
                 .child(brand)
                 .child(intro)
@@ -94,21 +127,17 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         );
 
     // --- Right form panel ---
-    let preview = row()
+    let preview = card(p)
         .w_full()
-        .padding(14.0)
+        .padding(spacing::S3_5)
         .center_y()
-        .gap(12.0)
-        .radius(12.0)
-        .fill(p.card)
-        .border(1.0, p.line_soft)
+        .gap(spacing::S3)
         .child(
-            el()
-                .size(46.0, 46.0)
-                .radius(12.0)
+            el().size(control::AVATAR_LG, control::AVATAR_LG)
+                .radius(radius::XL)
                 .center()
                 .fill(p.accent_soft)
-                .border(1.0, p.accent_line)
+                .border(control::BORDER, p.accent_line)
                 .shrink()
                 .child(
                     text(initials)
@@ -120,11 +149,15 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             col()
                 .grow(1.0)
                 .min_w(0.0)
-                .gap(2.0)
+                .gap(spacing::S0_5)
                 .child(
                     text(preview_name)
-                        .font(TextStyle::new(15.0, 600.0))
-                        .color(if typed.is_empty() { p.muted } else { p.text_strong })
+                        .font(text_style::CARD_TITLE)
+                        .color(if typed.is_empty() {
+                            p.muted
+                        } else {
+                            p.text_strong
+                        })
                         .truncate(),
                 )
                 .child(
@@ -134,17 +167,17 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 ),
         );
 
-    let mut input = text_input(&s.draft_username, TextStyle::new(14.0, 500.0))
+    let mut input = text_input(&s.draft_username, text_style::INPUT_LG)
         .key("onboarding-username")
         .label(i18n::tr(lang, Key::OnboardingUsernameLabel))
         .placeholder(i18n::tr(lang, Key::OnboardingUsernamePlaceholder), p.faint)
         .color(p.text_strong)
         .w_full()
-        .h(44.0)
-        .px(12.0)
-        .radius(10.0)
+        .h(control::FIELD_LG)
+        .px(spacing::S3)
+        .radius(radius::XL)
         .fill(p.field)
-        .border(1.0, if has_error { p.red } else { p.line })
+        .border(control::BORDER, if has_error { p.red } else { p.line })
         .focus_border(if has_error { p.red } else { p.accent_bright })
         .align_y(Align::Center)
         .autofocus()
@@ -161,8 +194,12 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 
     let mut fields = col()
         .w_full()
-        .gap(7.0)
-        .child(text(i18n::tr(lang, Key::OnboardingUsernameLabel)).font(text_style::SMALL_MED).color(p.text))
+        .gap(spacing::S2)
+        .child(
+            text(i18n::tr(lang, Key::OnboardingUsernameLabel))
+                .font(text_style::SM_MED)
+                .color(p.text),
+        )
         .child(input)
         .child(
             text(i18n::tr(lang, Key::OnboardingUsernameHint))
@@ -173,7 +210,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         fields = fields.child(
             text(error.clone())
                 .key("onboarding-error")
-                .font(text_style::SMALL_MED)
+                .font(text_style::SM_MED)
                 .color(p.red_soft),
         );
     }
@@ -184,10 +221,10 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .label(i18n::tr(lang, Key::OnboardingSubmitLabel))
         .focusable(true)
         .w_full()
-        .h(46.0)
+        .h(control::FIELD_LG)
         .center()
-        .gap(8.0)
-        .radius(10.0)
+        .gap(spacing::S2)
+        .radius(radius::XL)
         .fill(p.accent)
         .hover(p.accent_hover)
         .press(p.accent_hover)
@@ -195,7 +232,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .on_press(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx))
         .child(
             text(i18n::tr(lang, Key::OnboardingSubmitText))
-                .font(TextStyle::new(13.5, 700.0))
+                .font(text_style::BUTTON_BOLD)
                 .color(p.accent_ink)
                 .a11y_hidden(),
         )
@@ -205,25 +242,30 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .key("onboarding-card")
         .w_full()
         .max_w(396.0)
-        .gap(22.0)
+        .gap(spacing::S6)
         .child(
             col()
-                .gap(6.0)
+                .gap(spacing::S1_5)
                 .child(
                     text(i18n::tr(lang, Key::OnboardingTitle))
-                        .font(TextStyle::new(26.0, 600.0).tracking(-0.6))
+                        .font(text_style::HEADLINE)
                         .color(p.text_strong),
                 )
                 .child(
                     text(i18n::tr(lang, Key::OnboardingSubtitle))
-                        .font(text_style::SMALL)
+                        .font(text_style::SM)
                         .color(p.muted),
                 ),
         )
         .child(preview)
         .child(fields)
         .child(submit)
-        .child(el().w_full().h(1.0).fill(p.line_soft).a11y_hidden())
+        .child(
+            el().w_full()
+                .h(control::BORDER)
+                .fill(p.line_soft)
+                .a11y_hidden(),
+        )
         .child(
             text(i18n::tr(lang, Key::OnboardingFootnote))
                 .w_full()
@@ -236,9 +278,9 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .w(510.0)
         .h_full()
         .fill(p.panel)
-        .border_sides([0.0, 0.0, 0.0, 1.0], p.line_soft)
+        .border_sides([0.0, 0.0, 0.0, control::BORDER], p.line_soft)
         .center()
-        .padding(48.0)
+        .padding(spacing::S12)
         .child(form);
 
     row()

@@ -3,20 +3,18 @@
 use less_core::LogFilter;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
-use rune::{Color, El, ScrollSpec, Tx, col, el, row, text};
+use less_ui::{
+    ButtonKind, ButtonSize, Icon, Palette, action_button, card, control, icon, radius, segment,
+    segmented_bar, spacing,
+};
+use rune::{El, ScrollSpec, Tx, col, el, row, text};
 
 use crate::state::LessState;
-use crate::widgets::{action_button, section_header};
+use crate::widgets::section_header;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
-    let mut segmented = row()
-        .padding(3.0)
-        .gap(2.0)
-        .radius(10.0)
-        .fill(p.field)
-        .border(1.0, p.line);
+    let mut segmented = segmented_bar(p);
     for filter in LogFilter::ALL {
         let active = s.log_filter == filter;
         let active_color = match filter {
@@ -25,28 +23,20 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             LogFilter::Warn => p.amber,
             LogFilter::Error => p.red_soft,
         };
-        segmented = segmented.child(
-            el()
-                .key(format!("log-filter-{}", filter.label()))
-                .role("button")
-                .label(i18n::tf(lang, Key::ConsoleFilterLabel, &[("level", filter.label())]))
-                .focusable(true)
-                .px(10.0)
-                .py(5.0)
-                .radius(7.0)
-                .fill(if active { p.raised } else { Color::TRANSPARENT })
-                .hover(p.raised)
-                .on_press(move |s: &mut LessState, tx: &mut Tx| {
-                    s.log_filter = filter;
-                    s.arm_timers(tx);
-                })
-                .child(
-                    text(filter.label())
-                        .font(text_style::mono(11.0, 600.0))
-                        .color(if active { active_color } else { p.faint })
-                        .a11y_hidden(),
-                ),
-        );
+        segmented = segmented.child(segment(
+            p,
+            format!("log-filter-{}", filter.label()),
+            i18n::tf(lang, Key::ConsoleFilterLabel, &[("level", filter.label())]),
+            active,
+            text(filter.label())
+                .font(text_style::mono(11.0, 600.0))
+                .color(if active { active_color } else { p.faint })
+                .a11y_hidden(),
+            move |s: &mut LessState, tx: &mut Tx| {
+                s.log_filter = filter;
+                s.arm_timers(tx);
+            },
+        ));
     }
 
     let logs: Vec<_> = s.visible_logs().collect();
@@ -55,28 +45,24 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .padding(16.0)
-        .gap(7.0)
+        .padding(spacing::S4)
+        .gap(spacing::S1_5)
         .scroll(ScrollSpec::stick_bottom())
         .selection_group(true);
 
     if logs.is_empty() {
         output = output.child(
-            el()
-                .w_full()
-                .grow(1.0)
-                .center()
-                .child(
-                    col()
-                        .center()
-                        .gap(8.0)
-                        .child(icon(Icon::Terminal, 20.0, p.dim))
-                        .child(
-                            text(i18n::tr(lang, Key::ConsoleEmpty))
-                                .font(text_style::SMALL)
-                                .color(p.faint),
-                        ),
-                ),
+            el().w_full().grow(1.0).center().child(
+                col()
+                    .center()
+                    .gap(spacing::S2)
+                    .child(icon(Icon::Terminal, 20.0, p.dim))
+                    .child(
+                        text(i18n::tr(lang, Key::ConsoleEmpty))
+                            .font(text_style::SM)
+                            .color(p.faint),
+                    ),
+            ),
         );
     } else {
         for (i, entry) in logs.iter().enumerate() {
@@ -85,7 +71,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     .key(format!("log-{i}"))
                     .w_full()
                     .items_start()
-                    .gap(10.0)
+                    .gap(spacing::S2_5)
                     .child(
                         text(format!("[{}]", entry.time))
                             .font(text_style::mono(11.0, 400.0))
@@ -95,7 +81,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                             .selection_color(p.accent.alpha(0.35)),
                     )
                     .child(
-                        el().w(44.0).shrink().child(
+                        el().w(spacing::S11).shrink().child(
                             text(entry.level.label())
                                 .font(text_style::mono(11.0, 600.0))
                                 .color(p.log_color(entry.level))
@@ -118,33 +104,39 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         }
     }
 
-    let log_panel = col()
+    let log_panel = card(p)
         .key("console-card")
         .w_full()
         .h(440.0)
-        .radius(14.0)
+        .clip_rounded(radius::R2XL)
         .fill(p.bg_deep)
-        .border(1.0, p.line_soft)
-        .clip_rounded(14.0)
         .child(
             row()
                 .w_full()
-                .h(38.0)
-                .px(16.0)
+                .h(control::NAV_ITEM)
+                .px(spacing::S4)
                 .center_y()
                 .justify_between()
-                .border_sides([0.0, 0.0, 1.0, 0.0], p.line_soft)
+                .border_sides([0.0, 0.0, control::BORDER, 0.0], p.line_soft)
                 .child(
                     row()
                         .center_y()
-                        .gap(8.0)
+                        .gap(spacing::S2)
                         .child(icon(Icon::Terminal, 13.0, p.faint))
-                        .child(text("client.log").font(text_style::mono(11.5, 500.0)).color(p.muted)),
+                        .child(
+                            text("client.log")
+                                .font(text_style::mono(11.5, 500.0))
+                                .color(p.muted),
+                        ),
                 )
                 .child(
-                    text(i18n::tf(lang, Key::ConsoleLines, &[("count", &logs.len().to_string())]))
-                        .font(text_style::CAPTION)
-                        .color(p.faint),
+                    text(i18n::tf(
+                        lang,
+                        Key::ConsoleLines,
+                        &[("count", &logs.len().to_string())],
+                    ))
+                    .font(text_style::CAPTION)
+                    .color(p.faint),
                 ),
         )
         .child(output);
@@ -152,13 +144,13 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     col()
         .key("view-console")
         .w_full()
-        .gap(16.0)
+        .gap(spacing::S4)
         .child(
             row()
                 .w_full()
                 .items_center()
                 .justify_between()
-                .gap(12.0)
+                .gap(spacing::S3)
                 .child(section_header(
                     p,
                     i18n::tr(lang, Key::ConsoleTitle),
@@ -167,7 +159,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .child(
                     row()
                         .center_y()
-                        .gap(8.0)
+                        .gap(spacing::S2)
                         .child(segmented)
                         .child(action_button(
                             p,

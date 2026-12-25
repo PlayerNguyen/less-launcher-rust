@@ -2,43 +2,30 @@
 
 use less_core::AccountKind;
 use less_i18n::{self as i18n, Key, Lang};
-use less_instance::{
-    ARG_INSTANCE_NAME, WizardArgumentKind, available_providers, find_provider,
-};
+use less_instance::{ARG_INSTANCE_NAME, WizardArgumentKind, available_providers, find_provider};
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot, icon};
-use rune::{
-    Align, Color, El, ScrollSpec, Side, TextStyle, Tx, col, el, row, text, text_input,
+use less_ui::{
+    ButtonKind, ButtonSize, Icon, IconButtonKind, Palette, SelectOption, SelectSpec, action_button,
+    control, divider, dot, elevation, form_field, icon, icon_button, list_row, modal_backdrop,
+    modal_header, modal_panel, popover_panel, radius, scrim, select_overlays, select_trigger,
+    spacing, text_field,
 };
+use rune::{Align, Color, El, Side, Tx, col, el, row, text, text_input};
 
 use crate::state::{Dialog, LessState, ToastKind};
-use crate::views::text_field;
-use crate::widgets::{action_button, active_badge, divider, instance_summary};
+use crate::widgets::{active_badge, instance_summary};
 
 pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let lang = s.lang;
-    let scrim = el()
-        .key("menu-scrim")
-        .absolute(0.0, 0.0)
-        .w_full()
-        .h_full()
-        .on_press(|s: &mut LessState, tx: &mut Tx| {
-            s.instance_menu_open = false;
-            s.arm_timers(tx);
-        });
+    let close_scrim = scrim("menu-scrim", |s: &mut LessState, tx: &mut Tx| {
+        s.instance_menu_open = false;
+        s.arm_timers(tx);
+    });
 
-    let mut menu = col()
-        .key("instance-menu")
+    let mut menu = popover_panel(p, "instance-menu", 340.0, spacing::S1_5, spacing::PX)
         .role("menu")
         .label(i18n::tr(lang, Key::LaunchSelectInstance))
-        .w(340.0)
-        .padding(6.0)
-        .gap(1.0)
-        .radius(14.0)
-        .fill(p.card)
-        .border(1.0, p.line)
-        .shadow(14.0, 36.0, Color::BLACK.alpha(0.5))
-        .anchored("instance-trigger", Side::Top, Align::Start, 8.0)
+        .anchored("instance-trigger", Side::Top, Align::Start, spacing::S2)
         .on_escape(|s: &mut LessState, tx: &mut Tx| {
             s.instance_menu_open = false;
             s.arm_timers(tx);
@@ -47,9 +34,9 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
             text(i18n::tr(lang, Key::LaunchSelectInstance))
                 .font(text_style::CAPTION)
                 .color(p.faint)
-                .px(10.0)
-                .pt(8.0)
-                .pb(5.0),
+                .px(spacing::S2_5)
+                .pt(spacing::S2)
+                .pb(spacing::S1),
         );
 
     if s.instances.is_empty() {
@@ -57,8 +44,12 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
             row()
                 .key("menu-empty")
                 .w_full()
-                .padding(10.0)
-                .child(text(i18n::tr(lang, Key::QuickEmpty)).font(text_style::SMALL).color(p.muted)),
+                .padding(spacing::S2_5)
+                .child(
+                    text(i18n::tr(lang, Key::QuickEmpty))
+                        .font(text_style::SM)
+                        .color(p.muted),
+                ),
         );
     }
 
@@ -67,19 +58,23 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
         let id = inst.id.clone();
         let hue = p.loader_color(inst.loader);
         menu = menu.child(
-            row()
+            list_row(p)
                 .key(format!("menu-instance-{}", inst.id))
                 .role("button")
-                .label(i18n::tf(lang, Key::SelectInstanceLabel, &[("name", &inst.name)]))
+                .label(i18n::tf(
+                    lang,
+                    Key::SelectInstanceLabel,
+                    &[("name", &inst.name)],
+                ))
                 .focusable(true)
-                .w_full()
-                .padding(9.0)
-                .center_y()
+                .padding(spacing::S2_5)
+                .gap(spacing::S2_5)
                 .justify_between()
-                .gap(10.0)
-                .radius(9.0)
-                .fill(if selected { p.raised } else { Color::TRANSPARENT })
-                .hover(p.card_hover)
+                .fill(if selected {
+                    p.raised
+                } else {
+                    Color::TRANSPARENT
+                })
                 .on_press(move |s: &mut LessState, tx: &mut Tx| s.select_instance(&id, tx))
                 .child(instance_summary(
                     p,
@@ -98,7 +93,7 @@ pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
                 .children(selected.then(|| icon(Icon::Check, 15.0, p.accent_bright))),
         );
     }
-    vec![scrim, menu]
+    vec![close_scrim, menu]
 }
 
 /// Pushes the active dialog (and any popup overlays such as an open wizard select) into
@@ -116,64 +111,22 @@ pub fn dialog(s: &LessState, p: &Palette, overlays: &mut Vec<El>) {
     }
 }
 
-fn backdrop(dialog: El) -> El {
-    el()
-        .key("dialog-backdrop")
-        .absolute(0.0, 0.0)
-        .w_full()
-        .h_full()
-        .center()
-        .fill(Color::BLACK.alpha(0.55))
-        .child(dialog)
-}
-
-const DIALOG_WIDTH: f32 = 440.0;
-const DIALOG_PADDING: f32 = 24.0;
+const DIALOG_WIDTH: f32 = control::DIALOG_SM;
+const DIALOG_PADDING: f32 = spacing::S6;
 const DIALOG_INNER_WIDTH: f32 = DIALOG_WIDTH - DIALOG_PADDING * 2.0;
 
-fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
-    col()
-        .key(key)
-        .role("dialog")
-        .w(width)
-        .padding(padding)
-        .gap(gap)
-        .radius(16.0)
-        .fill(p.card)
-        .border(1.0, p.line)
-        .shadow(18.0, 48.0, Color::BLACK.alpha(0.55))
-}
-
 fn dialog_shell(p: &Palette, key: &'static str, title: &str, subtitle: &str, lang: Lang) -> El {
-    modal_panel(p, key, DIALOG_WIDTH, DIALOG_PADDING, 18.0)
+    modal_panel(p, key, DIALOG_WIDTH, DIALOG_PADDING, spacing::S5)
         .label(title)
         .modal(true, |s: &mut LessState| s.close_dialog())
-        .child(
-            row()
-                .w_full()
-                .items_start()
-                .justify_between()
-                .gap(12.0)
-                .child(
-                    col()
-                        .gap(4.0)
-                        .child(text(title).font(TextStyle::new(18.0, 600.0).tracking(-0.3)).color(p.text_strong))
-                        .child(text(subtitle).font(text_style::SMALL.lh(18.0)).color(p.muted)),
-                )
-                .child(
-                    el()
-                        .key("dialog-close")
-                        .role("button")
-                        .label(i18n::tr(lang, Key::DialogClose))
-                        .focusable(true)
-                        .size(28.0, 28.0)
-                        .center()
-                        .radius(7.0)
-                        .hover(p.raised)
-                        .on_press(|s: &mut LessState, _tx: &mut Tx| s.close_dialog())
-                        .child(icon(Icon::X, 15.0, p.muted)),
-                ),
-        )
+        .child(modal_header(
+            p,
+            title,
+            subtitle,
+            "dialog-close",
+            i18n::tr(lang, Key::DialogClose),
+            |s: &mut LessState, _tx: &mut Tx| s.close_dialog(),
+        ))
 }
 
 fn dialog_footer(
@@ -186,7 +139,7 @@ fn dialog_footer(
     row()
         .w_full()
         .justify_end()
-        .gap(8.0)
+        .gap(spacing::S2)
         .child(action_button(
             p,
             "dialog-cancel",
@@ -208,28 +161,43 @@ fn dialog_footer(
 }
 
 fn field_label(p: &Palette, label: &str) -> El {
-    text(label).font(text_style::SMALL_MED).color(p.text)
+    text(label).font(text_style::SM_MED).color(p.text)
 }
 
 fn caption_label(p: &Palette, label: &str) -> El {
     text(label).font(text_style::CAPTION).color(p.muted)
 }
 
-fn create_instance_dialog(
-    s: &LessState,
+fn finish_dialog(
     p: &Palette,
-    select_overlays: &mut Vec<El>,
+    lang: Lang,
+    mut body: El,
+    error: Option<&String>,
+    submit_key: &'static str,
+    submit_label: &str,
+    on_submit: impl Fn(&mut LessState, &mut Tx) + 'static,
 ) -> El {
+    if let Some(error) = error {
+        body = body.child(
+            text(error.clone())
+                .font(text_style::SM_MED)
+                .color(p.red_soft),
+        );
+    }
+    body = body.child(dialog_footer(p, lang, submit_key, submit_label, on_submit));
+    modal_backdrop(body)
+}
+
+fn create_instance_dialog(s: &LessState, p: &Palette, wizard_overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let providers = available_providers();
-    let selected_provider = find_provider(&s.wizard_provider)
-        .or_else(|| providers.first().copied());
+    let selected_provider =
+        find_provider(&s.wizard_provider).or_else(|| providers.first().copied());
 
-    let mut provider_buttons = row().w_full().gap(8.0);
+    let mut provider_buttons = row().w_full().gap(spacing::S2);
     for provider in providers {
         let provider_id = provider.id().to_string();
-        let selected = selected_provider
-            .is_some_and(|selected| selected.id() == provider.id());
+        let selected = selected_provider.is_some_and(|selected| selected.id() == provider.id());
         provider_buttons = provider_buttons.child(
             action_button(
                 p,
@@ -260,7 +228,7 @@ fn create_instance_dialog(
     .child(
         col()
             .w_full()
-            .gap(6.0)
+            .gap(spacing::S1_5)
             .child(field_label(p, i18n::tr(lang, Key::FieldInstanceProvider)))
             .child(provider_buttons),
     );
@@ -271,19 +239,17 @@ fn create_instance_dialog(
             text(provider_desc)
                 .w_full()
                 .wrap()
-                .font(text_style::SMALL.lh(18.0))
+                .font(text_style::SM.lh(18.0))
                 .color(p.muted),
         );
-        let wizard = s
-            .wizard_definition()
-            .unwrap_or_else(|| provider.wizard());
+        let wizard = s.wizard_definition().unwrap_or_else(|| provider.wizard());
         for argument in &wizard.arguments {
             let arg_label = i18n::wizard_argument_label(lang, argument.id);
             let mut label_row = row()
                 .w_full()
                 .items_center()
                 .justify_between()
-                .gap(8.0)
+                .gap(spacing::S2)
                 .child(field_label(p, &arg_label));
             if argument.id == ARG_INSTANCE_NAME {
                 label_row = label_row.child(action_button(
@@ -296,7 +262,7 @@ fn create_instance_dialog(
                     |s: &mut LessState, _tx: &mut Tx| s.randomize_wizard_name(),
                 ));
             }
-            let mut field = col().w_full().gap(6.0).child(label_row);
+            let mut field = col().w_full().gap(spacing::S1_5).child(label_row);
             if let Some(help) = i18n::wizard_argument_help(lang, argument.id) {
                 field = field.child(caption_label(p, help));
             }
@@ -309,29 +275,22 @@ fn create_instance_dialog(
                         .get(argument.id)
                         .cloned()
                         .unwrap_or_default();
-                    let input = text_input(&edit, TextStyle::new(13.0, 400.0))
-                        .key(format!("wizard-arg-{}", argument.id))
-                        .label(arg_label)
-                        .placeholder(&placeholder, p.faint)
-                        .color(p.text)
-                        .w_full()
-                        .h(38.0)
-                        .px(11.0)
-                        .radius(9.0)
-                        .fill(p.field)
-                        .border(1.0, p.line)
-                        .focus_border(p.accent_bright)
-                        .align_y(Align::Center)
-                        .autofocus()
-                        .select_all_on_focus(true)
-                        .on_edit(move |s: &mut LessState| {
+                    let input = text_field(
+                        p,
+                        &edit,
+                        format!("wizard-arg-{}", argument.id),
+                        arg_label,
+                        &placeholder,
+                        text_style::INPUT,
+                        move |s: &mut LessState| {
                             s.wizard_values
                                 .get_mut(&arg_id)
                                 .expect("wizard argument initialized")
-                        })
-                        .on_submit(|s: &mut LessState, tx: &mut Tx| {
-                            s.submit_create_instance(tx)
-                        });
+                        },
+                    )
+                    .autofocus()
+                    .select_all_on_focus(true)
+                    .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx));
                     field = field.child(input);
                 }
                 WizardArgumentKind::Select { options } => {
@@ -340,32 +299,26 @@ fn create_instance_dialog(
                         .get(argument.id)
                         .map(|edit| edit.text.trim().to_string())
                         .unwrap_or_default();
-                    let current_label = options
+                    let select_options: Vec<SelectOption> = options
                         .iter()
-                        .find(|option| option.value == current)
-                        .map(|option| option.label.clone())
-                        .unwrap_or_else(|| current.clone());
+                        .map(|option| SelectOption::new(option.value.clone(), option.label.clone()))
+                        .collect();
                     let open = s.wizard_select_open.as_deref() == Some(argument.id);
-                    let trigger_key = format!("wizard-arg-{}-trigger", argument.id);
+                    let prefix = format!("wizard-arg-{}", argument.id);
+                    let trigger_key = format!("{prefix}-trigger");
+                    let spec = SelectSpec::new(
+                        prefix,
+                        trigger_key,
+                        arg_label,
+                        i18n::tr(lang, Key::FieldMcVersion),
+                        select_options,
+                        (!current.is_empty()).then_some(current),
+                        open,
+                    )
+                    .with_menu_width(DIALOG_INNER_WIDTH);
                     let toggle_id = argument.id.to_string();
-                    let trigger = row()
-                        .key(trigger_key.clone())
-                        .role("button")
-                        .label(&arg_label)
-                        .focusable(true)
-                        .w_full()
-                        .h(38.0)
-                        .px(11.0)
-                        .center_y()
-                        .justify_between()
-                        .gap(8.0)
-                        .radius(9.0)
-                        .fill(p.field)
-                        .border(1.0, if open { p.accent_bright } else { p.line })
-                        .hover(p.raised)
-                        .press(p.raised_2)
-                        .motion(rune::tok::motion::SNAPPY)
-                        .on_press(move |s: &mut LessState, tx: &mut Tx| {
+                    let trigger =
+                        select_trigger(p, &spec, move |s: &mut LessState, tx: &mut Tx| {
                             s.wizard_select_open =
                                 if s.wizard_select_open.as_deref() == Some(toggle_id.as_str()) {
                                     None
@@ -373,99 +326,24 @@ fn create_instance_dialog(
                                     Some(toggle_id.clone())
                                 };
                             s.arm_timers(tx);
-                        })
-                        .child(
-                            text(if current_label.is_empty() {
-                                i18n::tr(lang, Key::FieldMcVersion).to_string()
-                            } else {
-                                current_label
-                            })
-                            .font(TextStyle::new(13.0, 400.0))
-                            .color(if current.is_empty() { p.faint } else { p.text })
-                            .grow(1.0)
-                            .min_w(0.0)
-                            .truncate(),
-                        )
-                        .child(icon(Icon::ChevronDown, 14.0, p.faint));
+                        });
                     field = field.child(trigger);
 
-                    if open && !options.is_empty() {
-                        select_overlays.push(
-                            el()
-                                .key("wizard-select-scrim")
-                                .absolute(0.0, 0.0)
-                                .w_full()
-                                .h_full()
-                                .on_press(|s: &mut LessState, tx: &mut Tx| {
-                                    s.wizard_select_open = None;
-                                    s.arm_timers(tx);
-                                }),
-                        );
-                        let mut menu = col()
-                            .key(format!("wizard-arg-{}-menu", argument.id))
-                            .role("listbox")
-                            .label(&arg_label)
-                            .w(DIALOG_INNER_WIDTH)
-                            .max_h(226.0)
-                            .min_h(0.0)
-                            .padding(4.0)
-                            .gap(1.0)
-                            .radius(12.0)
-                            .fill(p.card)
-                            .border(1.0, p.line)
-                            .shadow(12.0, 32.0, Color::BLACK.alpha(0.45))
-                            .anchored(trigger_key, Side::Bottom, Align::Start, 6.0)
-                            .scroll(ScrollSpec::default())
-                            .on_escape(|s: &mut LessState, tx: &mut Tx| {
+                    if open {
+                        let option_id = argument.id.to_string();
+                        wizard_overlays.extend(select_overlays(
+                            p,
+                            &spec,
+                            |s: &mut LessState, tx: &mut Tx| {
                                 s.wizard_select_open = None;
                                 s.arm_timers(tx);
-                            });
-                        for option in options {
-                            let option_id = argument.id.to_string();
-                            let value = option.value.clone();
-                            let selected = option.value == current;
-                            menu = menu.child(
-                                row()
-                                    .key(format!(
-                                        "wizard-arg-{}-option-{}",
-                                        argument.id, option.value
-                                    ))
-                                    .role("button")
-                                    .label(option.label.clone())
-                                    .focusable(true)
-                                    .w_full()
-                                    .h(32.0)
-                                    .px(10.0)
-                                    .center_y()
-                                    .justify_between()
-                                    .gap(8.0)
-                                    .radius(7.0)
-                                    .fill(if selected {
-                                        p.raised
-                                    } else {
-                                        Color::TRANSPARENT
-                                    })
-                                    .hover(p.card_hover)
-                                    .press(p.raised_2)
-                                    .on_press(move |s: &mut LessState, tx: &mut Tx| {
-                                        s.set_wizard_value(&option_id, &value);
-                                        s.wizard_select_open = None;
-                                        s.arm_timers(tx);
-                                    })
-                                    .child(
-                                        text(option.label.clone())
-                                            .font(text_style::SMALL_MED)
-                                            .color(if selected { p.accent_bright } else { p.text })
-                                            .grow(1.0)
-                                            .min_w(0.0)
-                                            .truncate(),
-                                    )
-                                    .children(selected.then(|| {
-                                        icon(Icon::Check, 14.0, p.accent_bright)
-                                    })),
-                            );
-                        }
-                        select_overlays.push(menu);
+                            },
+                            move |s: &mut LessState, value: &str, tx: &mut Tx| {
+                                s.set_wizard_value(&option_id, value);
+                                s.wizard_select_open = None;
+                                s.arm_timers(tx);
+                            },
+                        ));
                     }
                 }
             }
@@ -479,11 +357,11 @@ fn create_instance_dialog(
                 .key("wizard-manifest-status")
                 .w_full()
                 .center_y()
-                .gap(8.0)
+                .gap(spacing::S2)
                 .child(dot(p.amber, 6.0))
                 .child(
                     text(i18n::tr(lang, Key::WizardManifestLoading))
-                        .font(text_style::SMALL)
+                        .font(text_style::SM)
                         .color(p.amber),
                 ),
         );
@@ -493,7 +371,7 @@ fn create_instance_dialog(
                 .key("wizard-manifest-status")
                 .w_full()
                 .wrap()
-                .font(text_style::SMALL.lh(18.0))
+                .font(text_style::SM.lh(18.0))
                 .color(p.amber),
         );
     }
@@ -503,29 +381,26 @@ fn create_instance_dialog(
             text(i18n::tr(lang, Key::WizardProviderNote))
                 .w_full()
                 .wrap()
-                .font(text_style::SMALL.lh(18.0))
+                .font(text_style::SM.lh(18.0))
                 .color(p.faint),
         )
         .child(
             text(i18n::tr(lang, Key::CreateInstanceNote))
                 .w_full()
                 .wrap()
-                .font(text_style::SMALL.lh(18.0))
+                .font(text_style::SM.lh(18.0))
                 .color(p.faint),
         );
 
-    if let Some(error) = &s.dialog_error {
-        body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));
-    }
-
-    body = body.child(dialog_footer(
+    finish_dialog(
         p,
         lang,
+        body,
+        s.dialog_error.as_ref(),
         "dialog-create",
         i18n::tr(lang, Key::CreateInstanceSubmit),
         |s: &mut LessState, tx: &mut Tx| s.submit_create_instance(tx),
-    ));
-    backdrop(body)
+    )
 }
 
 fn add_account_dialog(s: &LessState, p: &Palette) -> El {
@@ -536,10 +411,9 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
         "draft-username",
         i18n::tr(lang, Key::FieldUsername),
         i18n::tr(lang, Key::PlaceholderUsername),
-        TextStyle::new(13.0, 400.0),
+        text_style::INPUT,
         |s: &mut LessState| &mut s.draft_username,
     )
-    .w_full()
     .autofocus()
     .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx));
 
@@ -548,27 +422,39 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
         AccountKind::Microsoft => i18n::tr(lang, Key::AddAccountNoteMicrosoft),
     };
     let (kind_color, kind_text) = match s.draft_account_kind {
-        AccountKind::Microsoft => (p.accent_bright, i18n::account_kind_label(lang, AccountKind::Microsoft)),
-        AccountKind::Offline => (p.amber, i18n::account_kind_label(lang, AccountKind::Offline)),
+        AccountKind::Microsoft => (
+            p.accent_bright,
+            i18n::account_kind_label(lang, AccountKind::Microsoft),
+        ),
+        AccountKind::Offline => (
+            p.amber,
+            i18n::account_kind_label(lang, AccountKind::Offline),
+        ),
     };
 
-    let mut body = dialog_shell(
+    let body = dialog_shell(
         p,
         "dialog-add-account",
         i18n::tr(lang, Key::AddAccountTitle),
         i18n::tr(lang, Key::AddAccountSubtitle),
         lang,
     )
-    .child(col().w_full().gap(6.0).child(field_label(p, i18n::tr(lang, Key::FieldUsername))).child(username_input))
+    .child(form_field(
+        p,
+        i18n::tr(lang, Key::FieldUsername),
+        None,
+        None,
+        username_input,
+    ))
     .child(
         col()
             .w_full()
-            .gap(6.0)
+            .gap(spacing::S1_5)
             .child(caption_label(p, i18n::tr(lang, Key::FieldAccountKind)))
             .child(
                 row()
                     .center_y()
-                    .gap(10.0)
+                    .gap(spacing::S2_5)
                     .child(action_button(
                         p,
                         "draft-account-kind",
@@ -581,30 +467,37 @@ fn add_account_dialog(s: &LessState, p: &Palette) -> El {
                     .child(
                         row()
                             .center_y()
-                            .gap(6.0)
+                            .gap(spacing::S1_5)
                             .child(dot(kind_color, 6.0))
                             .child(
-                                text(i18n::tf(lang, Key::AccountKindSwitchHint, &[("kind", kind_text)]))
-                                    .font(text_style::CAPTION)
-                                    .color(p.faint),
+                                text(i18n::tf(
+                                    lang,
+                                    Key::AccountKindSwitchHint,
+                                    &[("kind", kind_text)],
+                                ))
+                                .font(text_style::CAPTION)
+                                .color(p.faint),
                             ),
                     ),
             )
-            .child(text(note).w_full().wrap().font(text_style::SMALL.lh(18.0)).color(p.muted)),
+            .child(
+                text(note)
+                    .w_full()
+                    .wrap()
+                    .font(text_style::SM.lh(18.0))
+                    .color(p.muted),
+            ),
     );
 
-    if let Some(error) = &s.dialog_error {
-        body = body.child(text(error.clone()).font(text_style::SMALL_MED).color(p.red_soft));
-    }
-
-    body = body.child(dialog_footer(
+    finish_dialog(
         p,
         lang,
+        body,
+        s.dialog_error.as_ref(),
         "dialog-add-account-submit",
         i18n::tr(lang, Key::AccountsAdd),
         |s: &mut LessState, tx: &mut Tx| s.submit_add_account(tx),
-    ));
-    backdrop(body)
+    )
 }
 
 pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
@@ -636,56 +529,51 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
         .w_full()
         .items_center()
         .justify_between()
-        .gap(12.0)
+        .gap(spacing::S3)
         .child(
             row()
                 .center_y()
-                .gap(12.0)
+                .gap(spacing::S3)
                 .grow(1.0)
                 .min_w(0.0)
                 .child(
-                    el()
-                        .size(38.0, 38.0)
-                        .radius(10.0)
+                    el().size(control::ICON_TILE_LG, control::ICON_TILE_LG)
+                        .radius(radius::XL)
                         .center()
                         .fill(p.raised)
-                        .border(1.0, p.line_soft)
+                        .border(control::BORDER, p.line_soft)
                         .shrink()
                         .child(icon(Icon::Cpu, 18.0, p.accent_bright)),
                 )
                 .child(
                     col()
-                        .gap(2.0)
+                        .gap(spacing::S0_5)
                         .grow(1.0)
                         .min_w(0.0)
                         .child(
                             text(title.clone())
-                                .font(TextStyle::new(18.0, 600.0).tracking(-0.3))
+                                .font(text_style::DIALOG_TITLE)
                                 .color(p.text_strong)
                                 .truncate(),
                         )
                         .child(
                             row()
                                 .center_y()
-                                .gap(6.0)
+                                .gap(spacing::S1_5)
                                 .child(dot(if installed { p.accent_bright } else { p.amber }, 6.0))
-                                .child(text(subtitle).font(text_style::SMALL).color(p.muted)),
+                                .child(text(subtitle).font(text_style::SM).color(p.muted)),
                         ),
                 ),
         )
-        .child(
-            el()
-                .key("java-profile-dialog-close")
-                .role("button")
-                .label(i18n::tr(lang, Key::DialogClose))
-                .focusable(true)
-                .size(30.0, 30.0)
-                .center()
-                .radius(8.0)
-                .hover(p.raised)
-                .on_press(|s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog())
-                .child(icon(Icon::X, 15.0, p.muted)),
-        );
+        .child(icon_button(
+            p,
+            "java-profile-dialog-close",
+            i18n::tr(lang, Key::DialogClose),
+            Icon::X,
+            IconButtonKind::Ghost,
+            control::BUTTON_SM,
+            |s: &mut LessState, _tx: &mut Tx| s.close_java_profile_dialog(),
+        ));
 
     let name_input = text_field(
         p,
@@ -693,22 +581,28 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
         "java-profile-name",
         i18n::tr(lang, Key::SettingsJavaProfileName),
         "Java 21",
-        TextStyle::new(13.0, 500.0),
+        text_style::INPUT_MED,
         |s: &mut LessState| &mut s.java_name,
     );
 
-    let mut shell = modal_panel(p, "java-profile-dialog", 540.0, 22.0, 16.0)
-        .label(title.clone())
-        .modal(true, |s: &mut LessState| s.close_java_profile_dialog())
-        .child(header)
-        .child(divider(p))
-        .child(
-            col()
-                .w_full()
-                .gap(6.0)
-                .child(field_label(p, i18n::tr(lang, Key::SettingsJavaProfileName)))
-                .child(name_input),
-        );
+    let mut shell = modal_panel(
+        p,
+        "java-profile-dialog",
+        control::DIALOG_LG,
+        spacing::S5,
+        spacing::S4,
+    )
+    .label(title.clone())
+    .modal(true, |s: &mut LessState| s.close_java_profile_dialog())
+    .child(header)
+    .child(divider(p))
+    .child(form_field(
+        p,
+        i18n::tr(lang, Key::SettingsJavaProfileName),
+        None,
+        None,
+        name_input,
+    ));
 
     let cancel_button = || {
         action_button(
@@ -735,14 +629,14 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
         let current_path = s.java_path.text.trim().to_string();
         let path_display = row()
             .key("java-path-display")
-            .h(38.0)
-            .px(11.0)
+            .h(control::FIELD)
+            .px(spacing::S3)
             .grow(1.0)
             .min_w(0.0)
             .center_y()
-            .radius(9.0)
+            .radius(radius::LG)
             .fill(p.field)
-            .border(1.0, p.line)
+            .border(control::BORDER, p.line)
             .child(
                 text(if current_path.is_empty() {
                     i18n::tr(lang, Key::SettingsJavaProfilePath).to_string()
@@ -759,18 +653,14 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                 .min_w(0.0)
                 .truncate(),
             );
-        let browse_button = el()
-            .key("java-path-browse")
-            .role("button")
-            .label(i18n::tr(lang, Key::SettingsJavaProfileBrowse))
-            .focusable(true)
-            .size(38.0, 38.0)
-            .center()
-            .radius(9.0)
-            .fill(p.field)
-            .border(1.0, p.line)
-            .hover(p.raised)
-            .on_press(|s: &mut LessState, tx: &mut Tx| {
+        let browse_button = icon_button(
+            p,
+            "java-path-browse",
+            i18n::tr(lang, Key::SettingsJavaProfileBrowse),
+            Icon::FolderOpen,
+            IconButtonKind::Field,
+            control::FIELD,
+            |s: &mut LessState, tx: &mut Tx| {
                 let title = i18n::tr(s.lang, Key::SettingsJavaProfileBrowse).to_string();
                 let mut options = rune::FileDialogOptions {
                     title,
@@ -794,20 +684,20 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                         s.arm_timers(tx);
                     }
                 });
-            })
-            .child(icon(Icon::FolderOpen, 16.0, p.muted));
-        let jvm_input = text_input(&s.jvm_args, TextStyle::new(12.0, 400.0).mono())
+            },
+        );
+        let jvm_input = text_input(&s.jvm_args, text_style::mono(12.0, 400.0))
             .key("jvm-args")
             .label(i18n::tr(lang, Key::SettingsJvmArgs))
             .placeholder("-XX:+UseG1GC ...", p.faint)
             .color(p.text)
             .w_full()
-            .h(96.0)
-            .px(11.0)
-            .py(9.0)
-            .radius(9.0)
+            .h(spacing::S24)
+            .px(spacing::S3)
+            .py(spacing::S2_5)
+            .radius(radius::LG)
             .fill(p.field)
-            .border(1.0, p.line)
+            .border(control::BORDER, p.line)
             .focus_border(p.accent_bright)
             .on_edit(|s: &mut LessState| &mut s.jvm_args);
 
@@ -816,13 +706,13 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
             .child(
                 col()
                     .w_full()
-                    .gap(8.0)
+                    .gap(spacing::S2)
                     .child(
                         row()
                             .w_full()
                             .center_y()
                             .justify_between()
-                            .gap(8.0)
+                            .gap(spacing::S2)
                             .child(field_label(p, i18n::tr(lang, Key::SettingsJavaProfilePath)))
                             .child(action_button(
                                 p,
@@ -838,7 +728,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                         row()
                             .w_full()
                             .center_y()
-                            .gap(8.0)
+                            .gap(spacing::S2)
                             .child(path_display)
                             .child(browse_button),
                     ),
@@ -847,7 +737,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
             .child(
                 col()
                     .w_full()
-                    .gap(8.0)
+                    .gap(spacing::S2)
                     .child(
                         row()
                             .w_full()
@@ -868,11 +758,11 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                     .w_full()
                     .justify_between()
                     .center_y()
-                    .gap(8.0)
+                    .gap(spacing::S2)
                     .child(
                         row()
                             .center_y()
-                            .gap(8.0)
+                            .gap(spacing::S2)
                             .child(if active {
                                 active_badge(p, i18n::tr(lang, Key::SettingsJavaProfileActive))
                             } else {
@@ -893,7 +783,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                     .child(
                         row()
                             .center_y()
-                            .gap(8.0)
+                            .gap(spacing::S2)
                             .child(cancel_button())
                             .child(action_button(
                                 p,
@@ -911,7 +801,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
             .key("java-profile-major-selector")
             .w_full()
             .center_y()
-            .gap(8.0);
+            .gap(spacing::S2);
         for &major in less_jre::DEFAULT_JRE_MAJORS {
             major_row = major_row.child(action_button(
                 p,
@@ -932,26 +822,29 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
             .child(
                 col()
                     .w_full()
-                    .gap(6.0)
-                    .child(field_label(p, i18n::tr(lang, Key::SettingsJavaProfileMajor)))
+                    .gap(spacing::S1_5)
+                    .child(field_label(
+                        p,
+                        i18n::tr(lang, Key::SettingsJavaProfileMajor),
+                    ))
                     .child(major_row),
             )
             .child(
                 col()
                     .w_full()
-                    .gap(10.0)
+                    .gap(spacing::S2_5)
                     .child(
                         row()
                             .w_full()
                             .center_y()
                             .justify_between()
-                            .gap(8.0)
+                            .gap(spacing::S2)
                             .child(
                                 text(i18n::tr(lang, Key::SettingsJreHint))
                                     .grow(1.0)
                                     .min_w(0.0)
                                     .wrap()
-                                    .font(text_style::SMALL.lh(18.0))
+                                    .font(text_style::SM.lh(18.0))
                                     .color(p.muted),
                             )
                             .child(action_button(
@@ -975,7 +868,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                     .key("jre-download-progress")
                     .w_full()
                     .center_y()
-                    .gap(8.0)
+                    .gap(spacing::S2)
                     .child(dot(p.amber, 6.0))
                     .child(
                         text(i18n::tf(
@@ -983,14 +876,17 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                             Key::SettingsJreDownloading,
                             &[("major", &major)],
                         ))
-                        .font(text_style::SMALL)
+                        .font(text_style::SM)
                         .color(p.amber),
                     ),
             );
         }
         let downloaded = less_jre::scan_java_roots(&[s.jre_install_root()]);
         if !downloaded.is_empty() {
-            let mut list = col().key("java-available-runtimes").w_full().gap(6.0);
+            let mut list = col()
+                .key("java-available-runtimes")
+                .w_full()
+                .gap(spacing::S1_5);
             for (i, installation) in downloaded.into_iter().enumerate() {
                 let executable = installation.executable.to_string_lossy().into_owned();
                 let label = installation
@@ -999,11 +895,10 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                     .unwrap_or_else(|| "Java".to_string());
                 let path_for_press = std::path::PathBuf::from(executable.clone());
                 list = list.child(
-                    row()
+                    list_row(p)
                         .key(format!("java-available-{i}"))
-                        .w_full()
-                        .center_y()
-                        .gap(10.0)
+                        .padding(spacing::S0)
+                        .gap(spacing::S2_5)
                         .child(
                             text(label)
                                 .font(text_style::mono(11.5, 600.0))
@@ -1033,7 +928,7 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
             shell = shell.child(divider(p)).child(
                 col()
                     .w_full()
-                    .gap(6.0)
+                    .gap(spacing::S1_5)
                     .child(
                         text(i18n::tr(lang, Key::SettingsJavaAvailableTitle))
                             .font(text_style::CAPTION)
@@ -1042,19 +937,17 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                     .child(list),
             );
         }
-        shell = shell
-            .child(divider(p))
-            .child(
-                row()
-                    .w_full()
-                    .justify_between()
-                    .center_y()
-                    .gap(8.0)
-                    .child(delete_button)
-                    .child(cancel_button()),
-            );
+        shell = shell.child(divider(p)).child(
+            row()
+                .w_full()
+                .justify_between()
+                .center_y()
+                .gap(spacing::S2)
+                .child(delete_button)
+                .child(cancel_button()),
+        );
     }
-    backdrop(shell)
+    modal_backdrop(shell)
 }
 
 fn jre_download_table(s: &LessState, p: &Palette) -> El {
@@ -1077,13 +970,13 @@ fn jre_download_table(s: &LessState, p: &Palette) -> El {
     let mut table = col()
         .key("jre-download-table")
         .w_full()
-        .gap(6.0)
+        .gap(spacing::S1_5)
         .child(
             row()
                 .w_full()
                 .center_y()
-                .gap(10.0)
-                .px(2.0)
+                .gap(spacing::S2_5)
+                .px(spacing::S0_5)
                 .child(
                     text(i18n::tr(lang, Key::SettingsJreVersion))
                         .font(text_style::CAPTION)
@@ -1096,7 +989,7 @@ fn jre_download_table(s: &LessState, p: &Palette) -> El {
                         .color(p.faint)
                         .grow(1.0),
                 )
-                .child(el().w(96.0)),
+                .child(el().w(spacing::S24)),
         );
     for &major in less_jre::DEFAULT_JRE_MAJORS {
         if installed_majors.contains(&major) {
@@ -1108,7 +1001,7 @@ fn jre_download_table(s: &LessState, p: &Palette) -> El {
                 .key(format!("jre-row-{major}"))
                 .w_full()
                 .center_y()
-                .gap(10.0)
+                .gap(spacing::S2_5)
                 .child(
                     text(format!("Java {major}"))
                         .font(text_style::mono(11.5, 600.0))
@@ -1145,10 +1038,10 @@ pub fn toasts(s: &LessState, p: &Palette) -> El {
         .h_full()
         .justify_end()
         .items_end()
-        .pt(24.0)
-        .pb(104.0)
-        .px(24.0)
-        .gap(8.0)
+        .pt(spacing::S6)
+        .pb(spacing::S24)
+        .px(spacing::S6)
+        .gap(spacing::S2)
         .inert()
         .a11y_hidden();
     for toast in &s.toasts {
@@ -1160,16 +1053,24 @@ pub fn toasts(s: &LessState, p: &Palette) -> El {
         layer = layer.child(
             row()
                 .key(format!("toast-{}", toast.id))
-                .px(14.0)
-                .py(10.0)
+                .px(spacing::S3_5)
+                .py(spacing::S2_5)
                 .center_y()
-                .gap(9.0)
-                .radius(10.0)
+                .gap(spacing::S2)
+                .radius(radius::XL)
                 .fill(p.card)
-                .border(1.0, p.line)
-                .shadow(8.0, 24.0, Color::BLACK.alpha(0.45))
+                .border(control::BORDER, p.line)
+                .shadow(
+                    elevation::SHADOW_MD_Y,
+                    elevation::SHADOW_MD_BLUR,
+                    Color::BLACK.alpha(elevation::TOAST_ALPHA),
+                )
                 .child(dot(color, 6.0))
-                .child(text(toast.message.clone()).font(text_style::SMALL_MED).color(p.text_strong)),
+                .child(
+                    text(toast.message.clone())
+                        .font(text_style::SM_MED)
+                        .color(p.text_strong),
+                ),
         );
     }
     layer

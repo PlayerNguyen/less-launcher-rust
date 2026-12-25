@@ -15,12 +15,14 @@ const SCENES: &[&str] = &[
     "default",
     "onboarding",
     "home",
+    "home-empty",
     "onboarding-error",
     "instances",
     "discover",
     "accounts",
     "console",
     "settings",
+    "settings-language-select",
     "create-dialog",
     "create-dialog-select",
     "add-account-dialog",
@@ -39,10 +41,7 @@ fn temp_root() -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    std::env::temp_dir().join(format!(
-        "less-launcher-e2e-{}-{unique}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("less-launcher-e2e-{}-{unique}", std::process::id()))
 }
 
 fn run_bin(args: &[&str], app_data_dir: &Path) -> Output {
@@ -54,7 +53,8 @@ fn run_bin(args: &[&str], app_data_dir: &Path) -> Output {
 }
 
 fn assert_png(path: &Path, scene: &str) {
-    let bytes = fs::read(path).unwrap_or_else(|err| panic!("scene {scene}: cannot read PNG: {err}"));
+    let bytes =
+        fs::read(path).unwrap_or_else(|err| panic!("scene {scene}: cannot read PNG: {err}"));
     assert!(
         bytes.len() > 24,
         "scene {scene}: PNG too small ({} bytes)",
@@ -85,7 +85,11 @@ fn cli_lists_all_scenes() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let listed: Vec<&str> = stdout.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let listed: Vec<&str> = stdout
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
     for scene in SCENES {
         assert!(
             listed.contains(scene),
@@ -106,14 +110,7 @@ fn renders_all_scenes_headlessly_and_bootstraps_app_data() {
         let snap_arg = snap.to_str().expect("temp snapshot path must be UTF-8");
         let output = run_bin(
             &[
-                "--scene",
-                scene,
-                "--snap",
-                snap_arg,
-                "--size",
-                "1360x860",
-                "--scale",
-                "1",
+                "--scene", scene, "--snap", snap_arg, "--size", "1360x860", "--scale", "1",
             ],
             &app_data,
         );

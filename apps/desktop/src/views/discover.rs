@@ -3,12 +3,15 @@
 use less_core::ModpackFilter;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette, icon};
-use rune::{Color, El, TextStyle, Tx, col, el, row, text};
+use less_ui::{
+    ButtonKind, ButtonSize, Icon, Palette, action_button, card, control, icon, motion,
+    placeholder_text, radius, segment, segmented_bar, spacing,
+};
+use rune::{El, Tx, col, el, row, text};
 
 use crate::state::LessState;
 use crate::views::{grid_rows, search_field};
-use crate::widgets::{action_button, placeholder_text, section_header};
+use crate::widgets::section_header;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
@@ -16,56 +19,43 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     let body: El = if filtered.is_empty() {
         placeholder_text(p, i18n::tr(lang, Key::DiscoverEmpty))
     } else {
-        let cells = grid_rows(&filtered, 3, 16.0, |_, item| {
+        let cells = grid_rows(&filtered, 3, spacing::S4, |_, item| {
             let (idx, pack) = *item;
             modpack_card(s, p, idx, pack)
         });
-        col().w_full().gap(16.0).children(cells)
+        col().w_full().gap(spacing::S4).children(cells)
     };
 
-    let mut segmented = row()
-        .padding(3.0)
-        .gap(2.0)
-        .radius(10.0)
-        .fill(p.field)
-        .border(1.0, p.line);
+    let mut segmented = segmented_bar(p);
     for filter in ModpackFilter::ALL {
         let active = s.modpack_filter == filter;
         let filter_label = i18n::modpack_filter_label(lang, filter);
-        segmented = segmented.child(
-            el()
-                .key(format!("filter-{}", filter_label))
-                .role("button")
-                .label(filter_label)
-                .focusable(true)
-                .px(12.0)
-                .py(6.0)
-                .radius(7.0)
-                .fill(if active { p.raised } else { Color::TRANSPARENT })
-                .hover(p.raised)
-                .on_press(move |s: &mut LessState, tx: &mut Tx| {
-                    s.modpack_filter = filter;
-                    s.arm_timers(tx);
-                })
-                .child(
-                    text(filter_label)
-                        .font(text_style::SMALL_MED)
-                        .color(if active { p.text_strong } else { p.muted })
-                        .a11y_hidden(),
-                ),
-        );
+        segmented = segmented.child(segment(
+            p,
+            format!("filter-{}", filter_label),
+            filter_label,
+            active,
+            text(filter_label)
+                .font(text_style::SM_MED)
+                .color(if active { p.text_strong } else { p.muted })
+                .a11y_hidden(),
+            move |s: &mut LessState, tx: &mut Tx| {
+                s.modpack_filter = filter;
+                s.arm_timers(tx);
+            },
+        ));
     }
 
     col()
         .key("view-discover")
         .w_full()
-        .gap(18.0)
+        .gap(spacing::S5)
         .child(
             row()
                 .w_full()
                 .items_center()
                 .justify_between()
-                .gap(16.0)
+                .gap(spacing::S4)
                 .child(section_header(
                     p,
                     i18n::tr(lang, Key::DiscoverTitle),
@@ -91,15 +81,19 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
     let installed = s.installed(&pack.name);
     let footer_button: El = if installed {
         row()
-            .px(10.0)
-            .h(30.0)
+            .px(spacing::S2_5)
+            .h(control::BUTTON_SM)
             .center_y()
-            .gap(6.0)
-            .radius(8.0)
+            .gap(spacing::S1_5)
+            .radius(radius::LG)
             .fill(p.accent_soft)
-            .border(1.0, p.accent_line)
+            .border(control::BORDER, p.accent_line)
             .child(icon(Icon::Check, 13.0, p.accent_bright))
-            .child(text(i18n::tr(lang, Key::DiscoverInstalled)).font(text_style::SMALL_SEMIBOLD).color(p.accent_bright))
+            .child(
+                text(i18n::tr(lang, Key::DiscoverInstalled))
+                    .font(text_style::SM_SEMIBOLD)
+                    .color(p.accent_bright),
+            )
     } else {
         action_button(
             p,
@@ -112,21 +106,19 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
         )
     };
 
-    col()
+    card(p)
         .key(format!("modpack-{}", pack.name))
         .w_full()
         .min_h(182.0)
-        .padding(16.0)
-        .gap(8.0)
+        .padding(spacing::S4)
+        .gap(spacing::S2)
         .justify_between()
-        .radius(14.0)
-        .fill(p.card)
-        .border(1.0, p.line_soft)
         .hover(p.card_hover)
+        .motion(motion::SNAPPY)
         .child(
             col()
                 .w_full()
-                .gap(7.0)
+                .gap(spacing::S2)
                 .child(
                     row()
                         .w_full()
@@ -135,26 +127,33 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
                         .child(
                             row()
                                 .center_y()
-                                .gap(8.0)
+                                .gap(spacing::S2)
                                 .child(
-                                    el()
-                                        .size(28.0, 28.0)
-                                        .radius(8.0)
+                                    el().size(control::ICON_TILE_SM, control::ICON_TILE_SM)
+                                        .radius(radius::LG)
                                         .center()
                                         .fill(hue.alpha(0.13))
                                         .child(icon(Icon::Box, 14.0, hue)),
                                 )
-                                .child(text(i18n::loader_label(lang, pack.loader)).font(text_style::SMALL_MED).color(hue)),
+                                .child(
+                                    text(i18n::loader_label(lang, pack.loader))
+                                        .font(text_style::SM_MED)
+                                        .color(hue),
+                                ),
                         )
                         .child(
-                            text(i18n::tf(lang, Key::DiscoverDownloads, &[("count", &pack.downloads)]))
-                                .font(text_style::CAPTION)
-                                .color(p.faint),
+                            text(i18n::tf(
+                                lang,
+                                Key::DiscoverDownloads,
+                                &[("count", &pack.downloads)],
+                            ))
+                            .font(text_style::CAPTION)
+                            .color(p.faint),
                         ),
                 )
                 .child(
                     text(pack.name.clone())
-                        .font(TextStyle::new(15.0, 600.0))
+                        .font(text_style::CARD_TITLE)
                         .color(p.text_strong),
                 )
                 .child(
@@ -162,7 +161,7 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
                         .w_full()
                         .wrap()
                         .max_lines(2)
-                        .font(text_style::SMALL.lh(18.0))
+                        .font(text_style::SM.lh(18.0))
                         .color(p.muted),
                 ),
         )
@@ -171,8 +170,8 @@ fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpac
                 .w_full()
                 .center_y()
                 .justify_between()
-                .pt(12.0)
-                .border_sides([1.0, 0.0, 0.0, 0.0], p.line_soft)
+                .pt(spacing::S3)
+                .border_sides([control::BORDER, 0.0, 0.0, 0.0], p.line_soft)
                 .child(
                     text(format!("MC {}", pack.version))
                         .font(text_style::CAPTION)

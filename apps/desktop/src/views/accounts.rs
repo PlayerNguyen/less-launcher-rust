@@ -3,21 +3,21 @@
 use less_core::AccountKind;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
-use less_ui::{ButtonKind, ButtonSize, Icon, Palette, dot};
+use less_ui::{
+    ButtonKind, ButtonSize, Icon, Palette, action_button, card, control, divider, dot, list_row,
+    radius, spacing,
+};
 use rune::{El, Tx, col, el, row, text};
 
 use crate::state::{Dialog, LessState};
-use crate::widgets::{action_button, divider, section_header};
+use crate::widgets::section_header;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
-    let mut list = col()
+    let mut list = card(p)
         .key("accounts-card")
         .w_full()
-        .radius(14.0)
-        .fill(p.card)
-        .border(1.0, p.line_soft)
-        .clip_rounded(14.0);
+        .clip_rounded(radius::R2XL);
     for (idx, acc) in s.accounts.iter().enumerate() {
         if idx > 0 {
             list = list.child(divider(p));
@@ -26,25 +26,25 @@ pub fn view(s: &LessState, p: &Palette) -> El {
     }
     if s.accounts.is_empty() {
         list = list.child(
-            el()
-                .w_full()
-                .padding(24.0)
-                .center()
-                .child(text(i18n::tr(lang, Key::AccountsEmpty)).font(text_style::SMALL).color(p.muted)),
+            el().w_full().padding(spacing::S6).center().child(
+                text(i18n::tr(lang, Key::AccountsEmpty))
+                    .font(text_style::SM)
+                    .color(p.muted),
+            ),
         );
     }
 
     col()
         .key("view-accounts")
         .w_full()
-        .max_w(820.0)
-        .gap(18.0)
+        .max_w(control::ACCOUNTS_MAX)
+        .gap(spacing::S5)
         .child(
             row()
                 .w_full()
                 .items_center()
                 .justify_between()
-                .gap(16.0)
+                .gap(spacing::S4)
                 .child(section_header(
                     p,
                     i18n::tr(lang, Key::AccountsTitle),
@@ -76,39 +76,45 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
     let trailing: El = if active {
         row()
             .center_y()
-            .gap(7.0)
+            .gap(spacing::S1_5)
             .child(dot(p.accent_bright, 6.0))
-            .child(text(i18n::tr(lang, Key::AccountsActive)).font(text_style::SMALL_MED).color(p.accent_bright))
+            .child(
+                text(i18n::tr(lang, Key::AccountsActive))
+                    .font(text_style::SM_MED)
+                    .color(p.accent_bright),
+            )
     } else {
-        row().child(text(i18n::tr(lang, Key::AccountsChoose)).font(text_style::SMALL).color(p.faint))
+        row().child(
+            text(i18n::tr(lang, Key::AccountsChoose))
+                .font(text_style::SM)
+                .color(p.faint),
+        )
     };
 
-    row()
+    list_row(p)
         .key(format!("account-card-{}", acc.id))
         .role("button")
-        .label(i18n::tf(lang, Key::AccountsUseLabel, &[("name", &acc.username)]))
+        .label(i18n::tf(
+            lang,
+            Key::AccountsUseLabel,
+            &[("name", &acc.username)],
+        ))
         .focusable(true)
-        .w_full()
-        .padding(16.0)
-        .pl(18.0)
-        .pr(18.0)
-        .center_y()
+        .padding(spacing::S4)
+        .gap(spacing::S3)
+        .radius(radius::NONE)
         .justify_between()
-        .gap(12.0)
         .fill(if active { p.card_hover } else { p.card })
-        .hover(p.card_hover)
-        .motion(rune::tok::motion::SNAPPY)
         .on_press(move |s: &mut LessState, tx: &mut Tx| s.switch_account(idx, tx))
         .child(
             row()
                 .center_y()
-                .gap(12.0)
+                .gap(spacing::S3)
                 .grow(1.0)
                 .min_w(0.0)
                 .child(
-                    el()
-                        .size(40.0, 40.0)
-                        .radius(10.0)
+                    el().size(control::ICON_TILE_LG, control::ICON_TILE_LG)
+                        .radius(radius::XL)
                         .center()
                         .fill(tile_fill)
                         .shrink()
@@ -122,13 +128,22 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
                     col()
                         .grow(1.0)
                         .min_w(0.0)
-                        .gap(2.0)
-                        .child(text(acc.username.clone()).font(text_style::BODY_SEMIBOLD).color(p.text_strong).truncate())
+                        .gap(spacing::S0_5)
                         .child(
-                            text(format!("{}  ·  {}", i18n::account_kind_label(lang, acc.kind), acc.short_uuid()))
-                                .font(text_style::SMALL)
-                                .color(p.muted)
+                            text(acc.username.clone())
+                                .font(text_style::BASE_SEMIBOLD)
+                                .color(p.text_strong)
                                 .truncate(),
+                        )
+                        .child(
+                            text(format!(
+                                "{}  ·  {}",
+                                i18n::account_kind_label(lang, acc.kind),
+                                acc.short_uuid()
+                            ))
+                            .font(text_style::SM)
+                            .color(p.muted)
+                            .truncate(),
                         ),
                 ),
         )

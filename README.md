@@ -61,6 +61,23 @@ bun run check:duplicates # duplicate-code check (max 1%)
 
 CI runs these checks automatically on pushes and pull requests.
 
+## UI design tokens and components
+
+The shared UI layer lives in `packages/ui`:
+
+- `less_ui::tokens` holds Tailwind-style scales (`spacing::S4`, `radius::R2XL`, `color`,
+  `text_style`, `control`, `elevation`, `motion`) plus the semantic `Palette`.
+- `less_ui::components` holds the reusable Rune components: cards/panels, buttons, icon buttons,
+  section headers, empty states, stats, form fields, text/search inputs, selects/dropdowns,
+  modals/popovers, list rows, segmented controls, switches and sliders.
+- `less_ui::themed_kit` maps the palette, radii, typography and elevation into `rune-kit` so
+  kit controls match the launcher look.
+
+When adding or changing views, compose these components and reference tokens instead of
+hardcoding radii, paddings, colors or typography. Representative states are rendered by the
+headless e2e snapshot scenes (`home-empty`, `settings`, `settings-language-select`,
+`create-dialog`, `create-dialog-select`, `empty-console`, and others).
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Third-party notices (including Lucide icons) are in
