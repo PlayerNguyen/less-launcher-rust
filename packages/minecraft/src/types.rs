@@ -82,6 +82,9 @@ pub struct VersionDetails {
     /// Client/server jar downloads.
     #[serde(default)]
     pub downloads: VersionDownloads,
+    /// Logging configuration (log4j config file) to download and pass to the game.
+    #[serde(default)]
+    pub logging: Option<LoggingConfig>,
     /// Required Java runtime metadata.
     #[serde(rename = "javaVersion", default)]
     pub java_version: Option<JavaVersion>,
@@ -151,6 +154,44 @@ pub struct AssetIndexRef {
     #[serde(rename = "totalSize", default)]
     pub total_size: Option<u64>,
     /// URL to download the asset index JSON.
+    pub url: String,
+}
+
+/// Logging configuration block in a version JSON (`logging`).
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct LoggingConfig {
+    /// Client-side logging configuration.
+    #[serde(default)]
+    pub client: Option<LoggingClient>,
+}
+
+/// Client logging entry (`logging.client`).
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct LoggingClient {
+    /// JVM argument template such as `-Dlog4j.configurationFile=${path}`.
+    #[serde(default)]
+    pub argument: Option<String>,
+    /// Downloadable log configuration file.
+    #[serde(default)]
+    pub file: Option<LogFile>,
+    /// Logging backend type (`log4j2-xml`, ...).
+    #[serde(rename = "type", default)]
+    pub kind: Option<String>,
+}
+
+/// Download metadata for a log configuration file (`logging.client.file`).
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub struct LogFile {
+    /// File id, also used as the file name under `assets/log_configs/`.
+    pub id: String,
+    /// SHA1 checksum, if provided.
+    #[serde(default)]
+    pub sha1: Option<String>,
+    /// File size in bytes, if provided.
+    #[serde(default)]
+    pub size: Option<u64>,
+    /// Download URL.
+    #[serde(default)]
     pub url: String,
 }
 
@@ -412,10 +453,16 @@ pub struct ResolvedVersion {
     pub main_class: String,
     /// Required Java major version (`8` when the manifest does not specify one).
     pub java_major: u32,
+    /// Official Mojang runtime component (for example `java-runtime-epsilon`), if specified.
+    pub java_component: Option<String>,
     /// Asset index name from `assets` (defaults to `legacy`).
     pub assets: String,
     /// Asset index metadata (URL, sha1, size).
     pub asset_index: Option<AssetIndexRef>,
+    /// Log configuration file download metadata, if any.
+    pub log_config: Option<LogFile>,
+    /// JVM argument template for the log configuration (`-Dlog4j.configurationFile=${path}`).
+    pub log_argument: Option<String>,
     /// Client jar download task, if the version has one.
     pub client: Option<DownloadTask>,
     /// Resolved libraries (classpath artifacts and native jars).

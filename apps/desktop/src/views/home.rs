@@ -103,12 +103,73 @@ fn hero(s: &LessState, p: &Palette) -> El {
             ButtonKind::Secondary,
             ButtonSize::Small,
             |s: &mut LessState, tx: &mut Tx| {
-                let name = s
-                    .selected_instance()
-                    .map(|inst| inst.name.clone())
-                    .unwrap_or_default();
-                s.add_log(LogLevel::Info, format!("[Launcher] Opening instance folder for {name}..."));
-                s.toast(i18n::tr(s.lang, Key::HomeFolderToast), ToastKind::Info);
+                let Some(instance) = s.selected_instance().cloned() else {
+                    return;
+                };
+                let folder = match s.instance_game_dir(&instance) {
+                    Ok(folder) => folder,
+                    Err(error) => {
+                        let message = i18n::tf(
+                            s.lang,
+                            Key::HomeFolderFailed,
+                            &[("error", &error)],
+                        );
+                        s.add_log(
+                            LogLevel::Error,
+                            format!("[Launcher] Could not open instance folder for {}: {error}", instance.name),
+                        );
+                        s.toast(message, ToastKind::Warning);
+                        s.arm_timers(tx);
+                        return;
+                    }
+                };
+                if let Err(error) = std::fs::create_dir_all(&folder) {
+                    let error = error.to_string();
+                    let message = i18n::tf(
+                        s.lang,
+                        Key::HomeFolderFailed,
+                        &[("error", &error)],
+                    );
+                    s.add_log(
+                        LogLevel::Error,
+                        format!(
+                            "[Launcher] Could not create instance folder {}: {error}",
+                            folder.display()
+                        ),
+                    );
+                    s.toast(message, ToastKind::Warning);
+                    s.arm_timers(tx);
+                    return;
+                }
+                match tx.open_path(&folder) {
+                    Ok(()) => {
+                        s.add_log(
+                            LogLevel::Info,
+                            format!(
+                                "[Launcher] Opening instance folder for {}: {}",
+                                instance.name,
+                                folder.display()
+                            ),
+                        );
+                        s.toast(i18n::tr(s.lang, Key::HomeFolderToast), ToastKind::Info);
+                    }
+                    Err(error) => {
+                        let error = error.to_string();
+                        let message = i18n::tf(
+                            s.lang,
+                            Key::HomeFolderFailed,
+                            &[("error", &error)],
+                        );
+                        s.add_log(
+                            LogLevel::Error,
+                            format!(
+                                "[Launcher] Could not open instance folder {}: {error}",
+                                folder.display()
+                            ),
+                        );
+                        s.toast(message, ToastKind::Warning);
+                    }
+                }
                 s.arm_timers(tx);
             },
         ))

@@ -14,7 +14,10 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub use download::{download_jre, download_jre_cancellable, find_java_home};
+pub use download::{
+    download_jre, download_jre_cancellable, download_jre_cancellable_with_scratch,
+    find_java_home, install_jre_archive,
+};
 pub use provider::{
     Adoptium, DEFAULT_JRE_MAJORS, JreArch, JreOs, JrePlatform, JreProvider, JreRelease,
 };

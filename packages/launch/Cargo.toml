@@ -5,4 +5,20 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
-less-core = { path = "../core" }
+less-auth = { workspace = true }
+less-core = { workspace = true }
+less-error = { workspace = true }
+less-hasher = { workspace = true }
+less-http-client = { workspace = true }
+less-jre = { workspace = true }
+less-logging = { workspace = true }
+less-minecraft = { workspace = true }
+less-paths = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+less-auth = { workspace = true }
+less-hasher = { workspace = true }
+less-http-client = { workspace = true }

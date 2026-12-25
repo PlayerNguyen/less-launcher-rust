@@ -1,6 +1,7 @@
 //! Pure domain model for Less Launcher. No UI, no I/O, no Rune dependency.
 
 mod account;
+mod app_data;
 mod instance;
 mod loader;
 mod log;
@@ -11,6 +12,7 @@ mod seed;
 mod settings;
 
 pub use account::*;
+pub use app_data::*;
 pub use instance::*;
 pub use loader::*;
 pub use log::*;

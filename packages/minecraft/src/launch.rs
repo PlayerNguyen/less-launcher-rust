@@ -174,6 +174,10 @@ pub fn build_launch_command(
     vars.insert("clientid", options.auth.client_id.clone());
     vars.insert("auth_xuid", options.auth.xuid.clone());
     vars.insert(
+        "auth_session",
+        format!("token:{}:{}", options.auth.access_token, options.auth.uuid),
+    );
+    vars.insert(
         "user_type",
         if options.auth.user_type.is_empty() {
             "legacy".to_string()
@@ -194,6 +198,19 @@ pub fn build_launch_command(
     vars.insert("launcher_version", env!("CARGO_PKG_VERSION").to_string());
     vars.insert("user_properties", "{}".to_string());
     vars.insert("game_assets", assets_dir.to_string_lossy().to_string());
+    if let Some(log) = &resolved.log_config {
+        vars.insert(
+            "path",
+            options
+                .paths
+                .root
+                .join("assets")
+                .join("log_configs")
+                .join(&log.id)
+                .to_string_lossy()
+                .to_string(),
+        );
+    }
     if let Some((width, height)) = options.resolution {
         vars.insert("resolution_width", width.to_string());
         vars.insert("resolution_height", height.to_string());
@@ -214,6 +231,9 @@ pub fn build_launch_command(
         }
     }
 
+    // Legacy versions have no `arguments.jvm`, so add the classpath/native JVM args before
+    // appending the logging argument. Otherwise the logging arg alone would make `jvm_args`
+    // non-empty and the classpath would be missing.
     if jvm_args.is_empty() {
         jvm_args.push(format!(
             "-Djava.library.path={}",
@@ -221,6 +241,9 @@ pub fn build_launch_command(
         ));
         jvm_args.push("-cp".to_string());
         jvm_args.push(expand("${classpath}", &vars));
+    }
+    if let Some(argument) = &resolved.log_argument {
+        jvm_args.push(expand(argument, &vars));
     }
     if let Some(ram_mb) = options.ram_mb {
         jvm_args.insert(0, format!("-Xmx{ram_mb}M"));
@@ -346,6 +369,53 @@ mod tests {
     }
 
     #[test]
+    fn legacy_logging_config_still_gets_classpath_and_natives_args() {
+        let details: VersionDetails = serde_json::from_value(serde_json::json!({
+            "id": "1.8.6",
+            "mainClass": "net.minecraft.client.main.Main",
+            "minecraftArguments": "--username ${auth_player_name} --version ${version_name}",
+            "downloads": {
+                "client": { "url": "https://example.invalid/client.jar", "sha1": "c", "size": 1 }
+            },
+            "libraries": [
+                { "name": "com.example:lib:1.0", "downloads": { "artifact": { "url": "https://example.invalid/lib.jar" } } }
+            ],
+            "logging": {
+                "client": {
+                    "argument": "-Dlog4j.configurationFile=${path}",
+                    "file": {
+                        "id": "client-1.7.xml",
+                        "sha1": "abc",
+                        "size": 10,
+                        "url": "https://example.invalid/log.xml"
+                    }
+                }
+            }
+        }))
+        .unwrap();
+        let resolved = crate::resolve::resolve_version(&details, &Platform::windows()).unwrap();
+        let options = LaunchOptions::new("1.8.6", paths())
+            .with_auth(AuthInfo::offline("Steve", "uuid"))
+            .with_platform(Platform::windows());
+        let command = build_launch_command(&resolved, &options).unwrap();
+        assert!(command.jvm_args.contains(&"-Djava.library.path=/root/natives".to_string()));
+        assert!(command.jvm_args.contains(&"-cp".to_string()));
+        assert!(
+            command
+                .jvm_args
+                .iter()
+                .any(|arg| arg.contains("lib-1.0.jar") && arg.contains("1.8.6.jar")),
+            "classpath missing: {:?}",
+            command.jvm_args
+        );
+        assert!(command
+            .jvm_args
+            .iter()
+            .any(|arg| arg.starts_with("-Dlog4j.configurationFile=")));
+        assert_eq!(command.main_class, "net.minecraft.client.main.Main");
+    }
+
+    #[test]
     fn macos_gets_conditional_jvm_arg() {
         let resolved = resolved_with_args();
         let options = LaunchOptions::new("1.21.4", paths()).with_platform(Platform::macos());
@@ -374,14 +444,58 @@ mod tests {
     }
 
     #[test]
+    fn logging_argument_and_auth_session_placeholders_expand() {
+        let details: VersionDetails = serde_json::from_value(serde_json::json!({
+            "id": "26.4.1",
+            "mainClass": "net.minecraft.client.main.Main",
+            "logging": {
+                "client": {
+                    "argument": "-Dlog4j.configurationFile=${path}",
+                    "file": {
+                        "id": "client-1.12.xml",
+                        "sha1": "abc",
+                        "size": 10,
+                        "url": "https://example.invalid/log.xml"
+                    },
+                    "type": "log4j2-xml"
+                }
+            },
+            "arguments": {
+                "jvm": ["-cp", "${classpath}"],
+                "game": ["--session", "${auth_session}"]
+            }
+        }))
+        .unwrap();
+        let resolved = crate::resolve::resolve_version(&details, &Platform::windows()).unwrap();
+        assert!(resolved.log_config.is_some());
+        assert_eq!(
+            resolved.log_argument.as_deref(),
+            Some("-Dlog4j.configurationFile=${path}")
+        );
+        let options = LaunchOptions::new("26.4.1", paths())
+            .with_auth(AuthInfo::offline("Steve", "uuid-steve"))
+            .with_platform(Platform::windows());
+        let command = build_launch_command(&resolved, &options).unwrap();
+        assert!(command.jvm_args.contains(
+            &"-Dlog4j.configurationFile=/root/assets/log_configs/client-1.12.xml".to_string()
+        ));
+        assert!(command
+            .game_args
+            .contains(&"token:0:uuid-steve".to_string()));
+    }
+
+    #[test]
     fn missing_main_class_is_an_error() {
         let resolved = ResolvedVersion {
             id: "broken".into(),
             kind: String::new(),
             main_class: String::new(),
             java_major: 21,
+            java_component: None,
             assets: "legacy".into(),
             asset_index: None,
+            log_config: None,
+            log_argument: None,
             client: None,
             libraries: Vec::new(),
             arguments: None,

@@ -234,6 +234,70 @@ mod tests {
     }
 
     #[test]
+    fn real_launch_starts_and_cancels_without_blocking_the_ui_thread() {
+        let root = std::env::temp_dir().join(format!(
+            "less-launcher-real-launch-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        // Hold the manifest connection open so the worker blocks while the UI thread stays free.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let manifest_url = format!(
+            "http://{}/manifest.json",
+            listener.local_addr().unwrap()
+        );
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.real_launch = true;
+            s.launch_data_root = Some(root.clone());
+            s.launch_endpoints.manifest_url = manifest_url;
+        });
+        rt.frame(0.0);
+
+        let request = rt.state.build_launch_request(&rt.state.selected_instance().unwrap().clone());
+        assert_eq!(request.instance.id, rt.state.selected_instance, "request carries selected instance");
+        assert_eq!(request.data_root.as_deref(), Some(root.as_path()));
+        assert!(matches!(
+            request.auth,
+            less_launch::LaunchAuth::MicrosoftDeviceFlow | less_launch::LaunchAuth::Offline { .. }
+        ));
+
+        let started = std::time::Instant::now();
+        click(&mut rt, "play-btn");
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(500),
+            "play button must return immediately"
+        );
+        assert_eq!(rt.state.launch.phase(), less_launch::LaunchPhase::Preparing);
+        assert!(rt.state.launch.is_active());
+
+        // The frame timer keeps the UI responsive while the worker waits on I/O.
+        let frame_start = std::time::Instant::now();
+        rt.frame(0.05);
+        assert!(
+            frame_start.elapsed() < std::time::Duration::from_millis(500),
+            "UI frame blocked during launch"
+        );
+
+        // Clicking again cancels the in-progress launch immediately.
+        let cancel_start = std::time::Instant::now();
+        click(&mut rt, "play-btn");
+        assert!(cancel_start.elapsed() < std::time::Duration::from_millis(500));
+        assert_eq!(rt.state.launch.phase(), less_launch::LaunchPhase::Idle);
+        assert!(
+            rt.state
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains("Launch cancelled"))
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn create_instance_wizard_validates_and_adds_a_vanilla_instance() {
         let mut rt = runtime();
         rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
@@ -698,6 +762,50 @@ mod tests {
     }
 
     #[test]
+    fn console_log_text_is_selectable_and_copyable() {
+        use rune::{Key, KeyEvent, Mods};
+
+        let mut rt = runtime();
+        rt.update(|s, _| s.nav = Nav::Console);
+        rt.frame(0.0);
+        let element = rt
+            .elements()
+            .into_iter()
+            .find(|element| element.key.as_deref() == Some("log-message-2"))
+            .expect("log message text");
+        let x = element.rect[0] + 20.0;
+        let y = element.rect[1] + element.rect[3] / 2.0;
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.frame(1.0 / 60.0);
+        for step in 1..=6 {
+            rt.pointer_move(x + 20.0 * step as f32, y);
+            rt.frame(1.0 / 60.0);
+        }
+        rt.pointer_up(x + 120.0, y);
+        rt.frame(1.0 / 60.0);
+        let selected = rt.selected_text().expect("drag should select log text");
+        assert!(!selected.is_empty(), "selected log text was empty");
+        assert!(
+            rt.state
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains(selected.trim()) || selected.contains(&entry.message)),
+            "selected text should come from the logs: {selected:?}"
+        );
+
+        rt.key(KeyEvent {
+            key: Key::Command('c'),
+            mods: Mods {
+                cmd: true,
+                ..Mods::default()
+            },
+        });
+        rt.frame(0.0);
+        assert!(rt.take_copy_request().is_some(), "Cmd+C should copy selected log text");
+    }
+
+    #[test]
     fn console_filter_and_clear_work() {
         let mut rt = runtime();
         rt.update(|s, _| s.nav = Nav::Console);
@@ -1093,6 +1201,76 @@ mod tests {
             rt.state.settings_for(&alex_id).java_path.as_deref(),
             Some("/jdk/alex/bin/java")
         );
+    }
+
+    #[test]
+    fn verify_every_launch_setting_toggles_and_persists_per_profile() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.switch_view(Nav::Settings));
+        rt.frame(0.0);
+        assert!(!rt.state.verify_every_launch, "default must be off");
+        assert!(rt.find("settings-verify-every-launch").is_some());
+        assert!(rt.find("verify-every-launch-switch").is_some());
+
+        let steve_id = rt.state.accounts[rt.state.active_account].id.clone();
+        rt.update(|s, tx| s.toggle_verify_every_launch(tx));
+        rt.frame(0.0);
+        assert!(rt.state.verify_every_launch);
+        assert!(rt.state.settings_for(&steve_id).verify_every_launch);
+        let request = rt
+            .state
+            .build_launch_request(&rt.state.selected_instance().unwrap().clone());
+        assert!(request.verify_every_launch);
+        assert!(
+            rt.state
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains("Re-verify game files every launch enabled"))
+        );
+
+        // Other profiles keep their own default (off).
+        rt.update(|s, tx| s.switch_account(1, tx));
+        rt.frame(0.0);
+        assert!(!rt.state.verify_every_launch);
+        rt.update(|s, tx| s.switch_account(0, tx));
+        rt.frame(0.0);
+        assert!(rt.state.verify_every_launch);
+
+        rt.update(|s, tx| s.toggle_verify_every_launch(tx));
+        rt.frame(0.0);
+        assert!(!rt.state.verify_every_launch);
+        assert!(!rt.state.settings_for(&steve_id).verify_every_launch);
+    }
+
+    #[test]
+    fn hero_folder_button_opens_the_selected_instance_folder() {
+        let root = std::env::temp_dir().join(format!(
+            "less-launcher-folder-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.launch_data_root = Some(root.clone());
+            s.nav = Nav::Home;
+        });
+        rt.frame(0.0);
+        let instance_id = rt.state.selected_instance().unwrap().id.clone();
+        click(&mut rt, "hero-folder");
+        let requests = rt.take_path_requests();
+        assert_eq!(requests.len(), 1, "folder button should request one path open");
+        let expected = root.join("instances").join(&instance_id);
+        assert_eq!(requests[0].path, expected);
+        assert!(expected.is_dir(), "instance folder should exist before opening");
+        assert!(rt
+            .state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Opening instance folder")));
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

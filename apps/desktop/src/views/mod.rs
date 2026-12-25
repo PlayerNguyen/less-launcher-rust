@@ -411,14 +411,36 @@ fn launch_bar(s: &LessState, p: &Palette) -> El {
         .child(icon(glyph, 14.0, fg))
         .child(text(play_key).font(TextStyle::new(13.5, 700.0)).color(fg).a11y_hidden());
 
-    let status_label = if has_instance {
-        i18n::launch_status_label(lang, phase).to_string()
-    } else {
+    let progress_snapshot = s.launch.progress_snapshot();
+    let show_progress = has_instance
+        && phase.is_busy()
+        && progress_snapshot.is_some_and(|snapshot| {
+            snapshot.total_bytes > 0
+                && matches!(
+                    snapshot.stage,
+                    less_launch::LaunchStage::Downloading
+                        | less_launch::LaunchStage::Verifying
+                        | less_launch::LaunchStage::Extracting
+                        | less_launch::LaunchStage::Installing
+                )
+        });
+    let status_label = if !has_instance {
         i18n::tr(lang, Key::LaunchNoInstance).to_string()
+    } else if show_progress {
+        progress_snapshot
+            .map(|snapshot| i18n::launch_stage_label(lang, snapshot.stage).to_string())
+            .unwrap_or_else(|| i18n::launch_status_label(lang, phase).to_string())
+    } else {
+        i18n::launch_status_label(lang, phase).to_string()
     };
-    let status_detail = inst
-        .map(|instance| format!("{} RAM  ·  JDK 21", instance.ram_label()))
-        .unwrap_or_default();
+    let status_detail = if show_progress {
+        progress_snapshot
+            .map(|snapshot| i18n::launch_progress_detail(lang, snapshot))
+            .unwrap_or_default()
+    } else {
+        inst.map(|instance| format!("{} RAM  ·  JDK 21", instance.ram_label()))
+            .unwrap_or_default()
+    };
     let right = row()
         .center_y()
         .gap(16.0)

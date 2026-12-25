@@ -18,6 +18,12 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
         .hide_label()
         .on_toggle_tx(|s: &mut LessState, tx: &mut Tx| s.toggle_auto_console(tx))
         .build(&kit);
+    let verify_switch = rune_kit::Switch::new(s.verify_every_launch)
+        .key("verify-every-launch-switch")
+        .label(i18n::tr(lang, Key::SettingsVerifyEveryLaunch))
+        .hide_label()
+        .on_toggle_tx(|s: &mut LessState, tx: &mut Tx| s.toggle_verify_every_launch(tx))
+        .build(&kit);
 
     // --- Performance ---
     let ram_card = if let Some(ram_value) = ram_value {
@@ -318,6 +324,18 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
         i18n::tr(lang, Key::SettingsAutoConsoleHint),
         auto_switch,
     );
+    let verify_card = setting_card(
+        p,
+        "settings-verify-every-launch",
+        i18n::tr(lang, Key::SettingsVerifyEveryLaunch),
+        i18n::tr(lang, Key::SettingsVerifyEveryLaunchHint),
+        verify_switch,
+    );
+    let launch_cards = col()
+        .w_full()
+        .gap(8.0)
+        .child(launch_card)
+        .child(verify_card);
 
     // --- Language ---
     let options: Vec<rune_kit::SelectOption> = Lang::ALL
@@ -362,7 +380,7 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
         .child(group(p, i18n::tr(lang, Key::SettingsGroupPerformance), ram_card))
         .child(group(p, i18n::tr(lang, Key::SettingsGroupJava), java_card))
         .child(group(p, i18n::tr(lang, Key::SettingsGroupDisplay), display_card))
-        .child(group(p, i18n::tr(lang, Key::SettingsGroupLaunch), launch_card))
+        .child(group(p, i18n::tr(lang, Key::SettingsGroupLaunch), launch_cards))
 }
 
 fn setting_card(

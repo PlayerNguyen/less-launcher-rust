@@ -55,6 +55,14 @@ impl ResolvedVersion {
         if let Some(index) = &self.asset_index {
             tasks.push(asset_index_task(index));
         }
+        if let Some(log) = &self.log_config {
+            tasks.push(DownloadTask {
+                path: format!("assets/log_configs/{}", log.id),
+                url: log.url.clone(),
+                sha1: log.sha1.clone(),
+                size: log.size,
+            });
+        }
         tasks
     }
 }
@@ -106,6 +114,7 @@ pub fn merge_child_with_parent(parent: &VersionDetails, child: &VersionDetails) 
         assets: child.assets.clone().or_else(|| parent.assets.clone()),
         asset_index: child.asset_index.clone().or_else(|| parent.asset_index.clone()),
         downloads: merge_downloads(&parent.downloads, &child.downloads),
+        logging: child.logging.clone().or_else(|| parent.logging.clone()),
         java_version: child.java_version.clone().or_else(|| parent.java_version.clone()),
         libraries,
         arguments,
@@ -253,6 +262,17 @@ pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<
         }
     }
 
+    let logging_client = details
+        .logging
+        .as_ref()
+        .and_then(|logging| logging.client.as_ref());
+    let log_config = logging_client
+        .and_then(|client| client.file.clone())
+        .filter(|file| !file.url.is_empty());
+    let log_argument = logging_client
+        .and_then(|client| client.argument.clone())
+        .filter(|argument| !argument.trim().is_empty());
+
     let jar_id = details.client_jar_id.as_deref().unwrap_or(&details.id);
     let client = details.downloads.client.as_ref().and_then(|info| {
         if info.url.is_empty() {
@@ -272,8 +292,15 @@ pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<
         kind: details.kind.clone(),
         main_class: details.main_class.clone(),
         java_major: details.java_version.as_ref().map(|j| j.major_version).unwrap_or(8),
+        java_component: details
+            .java_version
+            .as_ref()
+            .map(|j| j.component.clone())
+            .filter(|component| !component.trim().is_empty()),
         assets: details.assets.clone().unwrap_or_else(|| "legacy".to_string()),
         asset_index: details.asset_index.clone(),
+        log_config,
+        log_argument,
         client,
         libraries,
         arguments: details.arguments.clone(),

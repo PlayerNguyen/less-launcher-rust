@@ -24,6 +24,8 @@ pub struct LauncherConfig {
     pub jvm_args: String,
     /// Whether to open the Logs view automatically on launch.
     pub auto_open_console: bool,
+    /// Re-hash all cached game files on every launch (default off).
+    pub verify_every_launch: bool,
     /// Default RAM allocation in gigabytes (clamped to `2..=16`).
     pub default_ram_gb: u8,
     /// Root `.minecraft` directory containing versions, libraries, assets and instances.
@@ -36,14 +38,4 @@ pub struct ConfigStore {
     pub(crate) path: PathBuf,
 }
 
-/// Operating system family used when resolving the app data directory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum AppPlatform {
-    /// Microsoft Windows (`%APPDATA%\LessLauncher`).
-    Windows,
-    /// Apple macOS (`~/Library/Application Support/LessLauncher`).
-    MacOs,
-    /// Linux and other Unix systems (`$XDG_DATA_HOME/LessLauncher` or
-    /// `~/.local/share/LessLauncher`).
-    Linux,
-}
+pub use less_core::AppPlatform;

@@ -42,6 +42,28 @@ pub fn download_jre_cancellable(
     platform: JrePlatform,
     cancel: &AtomicBool,
 ) -> Result<JavaInstallation> {
+    // Preserve the historical layout by placing scratch space under the install root unless a
+    // caller explicitly supplies the launcher's `cache/tmp` directory.
+    download_jre_cancellable_with_scratch(
+        provider,
+        major,
+        install_root,
+        &install_root.join("cache").join("tmp"),
+        platform,
+        cancel,
+    )
+}
+
+/// Same as [`download_jre_cancellable`] but keeps partial downloads, installer cache and
+/// extraction staging under `scratch_root` (for example `<app data>/cache/tmp`).
+pub fn download_jre_cancellable_with_scratch(
+    provider: &dyn JreProvider,
+    major: u32,
+    install_root: &Path,
+    scratch_root: &Path,
+    platform: JrePlatform,
+    cancel: &AtomicBool,
+) -> Result<JavaInstallation> {
     if cancel.load(Ordering::SeqCst) {
         return Err(cancelled());
     }
@@ -49,16 +71,63 @@ pub fn download_jre_cancellable(
     if cancel.load(Ordering::SeqCst) {
         return Err(cancelled());
     }
-    fs::create_dir_all(install_root)?;
-    let provider_dir = install_root.join(provider.id());
-    fs::create_dir_all(&provider_dir)?;
-
+    fs::create_dir_all(scratch_root)?;
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    let staging = provider_dir.join(format!(
-        ".staging-{major}-{}-{unique}",
+    let download_dir = scratch_root.join(format!(
+        "jre-download-{major}-{}-{unique}",
+        std::process::id()
+    ));
+    if download_dir.exists() {
+        fs::remove_dir_all(&download_dir)?;
+    }
+    fs::create_dir_all(&download_dir)?;
+    let archive_path = download_dir.join("archive.bin");
+    let result = (|| -> Result<JavaInstallation> {
+        provider.download_with_cancel(&release, &archive_path, cancel)?;
+        if cancel.load(Ordering::SeqCst) {
+            return Err(cancelled());
+        }
+        install_jre_archive(
+            &archive_path,
+            major,
+            provider.id(),
+            install_root,
+            scratch_root,
+            Some(cancel),
+        )
+    })();
+    let _ = fs::remove_dir_all(&download_dir);
+    result
+}
+
+/// Extracts an already-downloaded JRE/JDK archive into `install_root/<provider>/java-<major>`.
+///
+/// Extraction staging lives under `scratch_root` so callers can keep temporary files in the
+/// launcher's `cache/tmp` directory. When `cancel` is set before completion the installed target
+/// is removed as well.
+pub fn install_jre_archive(
+    archive_path: &Path,
+    major: u32,
+    provider_id: &str,
+    install_root: &Path,
+    scratch_root: &Path,
+    cancel: Option<&AtomicBool>,
+) -> Result<JavaInstallation> {
+    if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
+        return Err(cancelled());
+    }
+    let provider_dir = install_root.join(provider_id);
+    fs::create_dir_all(&provider_dir)?;
+    fs::create_dir_all(scratch_root)?;
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    let staging = scratch_root.join(format!(
+        "jre-{provider_id}-{major}-{}-{unique}",
         std::process::id()
     ));
     if staging.exists() {
@@ -68,24 +137,19 @@ pub fn download_jre_cancellable(
     let target = provider_dir.join(format!("java-{major}"));
 
     let result = (|| -> Result<JavaInstallation> {
-        let archive_path = staging.join("archive.bin");
-        provider.download_with_cancel(&release, &archive_path, cancel)?;
-        if cancel.load(Ordering::SeqCst) {
-            return Err(cancelled());
-        }
         let unpacked = staging.join("unpacked");
         fs::create_dir_all(&unpacked)?;
-        extract_archive(&archive_path, &unpacked)?;
-        if cancel.load(Ordering::SeqCst) {
+        extract_archive(archive_path, &unpacked)?;
+        if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
             return Err(cancelled());
         }
         let home = find_java_home(&unpacked, 4).ok_or_else(|| {
             Error::NotFound(format!(
                 "java executable inside archive {}",
-                release.archive_name
+                archive_path.display()
             ))
         })?;
-        if cancel.load(Ordering::SeqCst) {
+        if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
             return Err(cancelled());
         }
         if target.exists() {
@@ -96,7 +160,7 @@ pub fn download_jre_cancellable(
         } else {
             fs::rename(&home, &target)?;
         }
-        if cancel.load(Ordering::SeqCst) {
+        if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
             let _ = fs::remove_dir_all(&target);
             return Err(cancelled());
         }
@@ -109,7 +173,7 @@ pub fn download_jre_cancellable(
     })();
 
     let _ = fs::remove_dir_all(&staging);
-    if cancel.load(Ordering::SeqCst) {
+    if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
         let _ = fs::remove_dir_all(&target);
     }
     result

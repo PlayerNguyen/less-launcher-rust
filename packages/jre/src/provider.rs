@@ -310,15 +310,16 @@ impl JreProvider for Adoptium {
     }
 
     fn resolve(&self, major: u32, platform: JrePlatform) -> Result<JreRelease> {
+        let url = self.assets_url(major, platform);
         let mut response = self
             .agent
-            .get(&self.assets_url(major, platform))
+            .get(&url)
             .call()
-            .map_err(|err| Error::Http(err.to_string()))?;
+            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
         let body = response
             .body_mut()
             .read_to_string()
-            .map_err(|err| Error::Http(err.to_string()))?;
+            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
         self.parse_release(major, platform, &body)
     }
 

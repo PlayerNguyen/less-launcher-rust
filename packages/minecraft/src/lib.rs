@@ -36,7 +36,7 @@ pub mod rules;
 /// Data types and DTOs used across the crate.
 pub mod types;
 
-pub use assets::{asset_object_url, asset_tasks};
+pub use assets::{asset_object_url, asset_tasks, asset_tasks_with_base};
 pub use launch::build_launch_command;
 pub use less_error::{Error, Result};
 pub use resolve::resolve_version;

@@ -13,8 +13,6 @@ A native desktop launcher for Minecraft, written in Rust.
 - **Settings**: RAM, resolution, console behaviour and language
 - **Java profiles**: manage multiple Java runtimes per profile, detect installed JDK/JRE, download JREs (Adoptium) and configure JVM arguments
 - Per-profile settings: language, Java profiles, JVM arguments, resolution and console behaviour
-- Per-profile instances: each profile owns its own instance list and selected instance
-- Instance provider wizard: Vanilla Minecraft chooses versions from the Mojang version manifest (Fabric/NeoForge not supported yet)
 - Launch progress bar with stop/cancel support
 - English by default with Vietnamese and English interface options
 

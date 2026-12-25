@@ -54,14 +54,20 @@ pub fn allows(rules: Option<&[Rule]>, platform: &Platform) -> bool {
     allowed
 }
 
-/// Lightweight matcher for the simple regexes Mojang uses in `os.version` rules
-/// (e.g. `^10\\.`). Supports `^` anchors, escaped dots and trailing `.*`.
+/// Matches `actual` against the regex used in Mojang's `os.version` rules (e.g. `^10\\.`).
+///
+/// Uses the `regex` crate so anchors, alternations and character classes behave like the
+/// official launcher. Falls back to a literal prefix check when a pattern is not valid regex.
 fn version_matches(actual: &str, pattern: &str) -> bool {
-    let mut cleaned = pattern.trim_start_matches('^').replace("\\.", ".");
-    if cleaned.ends_with(".*") {
-        cleaned.truncate(cleaned.len() - 2);
+    if let Ok(regex) = regex::Regex::new(pattern) {
+        return regex.is_match(actual);
     }
-    cleaned = cleaned.trim_end_matches('$').to_string();
+    let cleaned = pattern
+        .trim_start_matches('^')
+        .replace("\\.", ".")
+        .trim_end_matches('$')
+        .trim_end_matches(".*")
+        .to_string();
     actual.starts_with(&cleaned)
 }
 
@@ -123,5 +129,7 @@ mod tests {
     fn simple_version_patterns_match() {
         assert!(version_matches("10.15.7", "^10\\."));
         assert!(!version_matches("11.0", "^10\\."));
+        assert!(version_matches("11.7.10", "^(10|11)\\."));
+        assert!(!version_matches("12.0", "^(10|11)\\."));
     }
 }

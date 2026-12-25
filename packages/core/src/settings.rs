@@ -75,6 +75,8 @@ pub struct AppSettings {
     pub jvm_args: String,
     /// Whether to open the Logs view automatically on launch.
     pub auto_open_console: bool,
+    /// Re-hash all cached game files on every launch. Off by default for faster startup.
+    pub verify_every_launch: bool,
     /// All Java runtime profiles configured for this player profile.
     pub java_profiles: Vec<JavaProfile>,
     /// Id of the currently active Java profile inside `java_profiles`.
@@ -99,6 +101,7 @@ impl Default for AppSettings {
             height: 720,
             jvm_args,
             auto_open_console: true,
+            verify_every_launch: false,
             java_profiles,
             active_java_profile: Some("java-21".into()),
         }
@@ -160,6 +163,7 @@ struct AppSettingsRepr {
     height: u32,
     jvm_args: String,
     auto_open_console: bool,
+    verify_every_launch: bool,
     java_profiles: Option<Vec<JavaProfile>>,
     active_java_profile: Option<String>,
 }
@@ -174,6 +178,7 @@ impl Default for AppSettingsRepr {
             height: defaults.height,
             jvm_args: defaults.jvm_args,
             auto_open_console: defaults.auto_open_console,
+            verify_every_launch: defaults.verify_every_launch,
             java_profiles: None,
             active_java_profile: None,
         }
@@ -189,6 +194,7 @@ impl From<AppSettingsRepr> for AppSettings {
             height: repr.height,
             jvm_args: repr.jvm_args,
             auto_open_console: repr.auto_open_console,
+            verify_every_launch: repr.verify_every_launch,
             java_profiles: repr.java_profiles.unwrap_or_default(),
             active_java_profile: repr.active_java_profile,
         };
@@ -209,6 +215,20 @@ mod tests {
         assert_eq!(settings.active_java_profile.as_deref(), Some("java-21"));
         assert_eq!(settings.java_profiles[0].path, settings.java_path);
         assert_eq!(settings.java_profiles[0].jvm_args, settings.jvm_args);
+    }
+
+    #[test]
+    fn verify_every_launch_defaults_off_and_roundtrips() {
+        let settings = AppSettings::default();
+        assert!(!settings.verify_every_launch);
+        let legacy: AppSettings = serde_json::from_str("{}").unwrap();
+        assert!(!legacy.verify_every_launch);
+
+        let mut settings = AppSettings::default();
+        settings.verify_every_launch = true;
+        let encoded = serde_json::to_string(&settings).unwrap();
+        let decoded: AppSettings = serde_json::from_str(&encoded).unwrap();
+        assert!(decoded.verify_every_launch);
     }
 
     #[test]

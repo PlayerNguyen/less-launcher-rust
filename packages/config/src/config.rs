@@ -25,6 +25,7 @@ impl Default for LauncherConfig {
             height: core.height,
             jvm_args: core.jvm_args,
             auto_open_console: core.auto_open_console,
+            verify_every_launch: core.verify_every_launch,
             default_ram_gb: DEFAULT_RAM_GB,
             root_dir: PathBuf::from(DEFAULT_ROOT_DIR),
         }
@@ -54,6 +55,7 @@ impl LauncherConfig {
             height: self.height,
             jvm_args: self.jvm_args.clone(),
             auto_open_console: self.auto_open_console,
+            verify_every_launch: self.verify_every_launch,
             java_profiles: Vec::new(),
             active_java_profile: None,
         };
@@ -143,6 +145,7 @@ mod tests {
         assert_eq!(config.height, core.height);
         assert_eq!(config.jvm_args, core.jvm_args);
         assert_eq!(config.auto_open_console, core.auto_open_console);
+        assert_eq!(config.verify_every_launch, core.verify_every_launch);
         assert_eq!(config.default_ram_gb, DEFAULT_RAM_GB);
         assert_eq!(config.language, core.language);
         assert_eq!(config.lang(), Lang::En);
