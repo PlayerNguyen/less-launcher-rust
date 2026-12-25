@@ -67,6 +67,15 @@ fn write_fake_java(root: &Path) -> PathBuf {
 }
 
 fn fixture(base: &str, runtime_archive: Option<&[u8]>) -> (HashMap<String, Vec<u8>>, u64) {
+    fixture_with_runtime(base, runtime_archive, 25, "java-runtime-epsilon")
+}
+
+fn fixture_with_runtime(
+    base: &str,
+    runtime_archive: Option<&[u8]>,
+    java_major: u32,
+    component: &str,
+) -> (HashMap<String, Vec<u8>>, u64) {
     let client_jar = b"client-jar-bytes".to_vec();
     let lib_jar = b"library-jar-bytes".to_vec();
     let native = native_jar();
@@ -113,7 +122,7 @@ fn fixture(base: &str, runtime_archive: Option<&[u8]>) -> (HashMap<String, Vec<u
                 }
             }
         },
-        "javaVersion": { "component": "java-runtime-epsilon", "majorVersion": 25 },
+        "javaVersion": { "component": component, "majorVersion": java_major },
         "libraries": [
             {
                 "name": "test:lib:1.0",
@@ -220,15 +229,16 @@ fn fixture(base: &str, runtime_archive: Option<&[u8]>) -> (HashMap<String, Vec<u
         .to_string()
         .into_bytes();
         let platform_key = host_runtime_platform_key();
+        let version_name = format!("{java_major}.0.0-test");
         let catalog_json = serde_json::json!({
             platform_key: {
-                "java-runtime-epsilon": [{
+                component: [{
                     "manifest": {
                         "url": format!("{base}/runtime-manifest.json"),
                         "sha1": sha1_bytes(&manifest_json),
                         "size": manifest_json.len()
                     },
-                    "version": { "name": "25.0.5.1-1" }
+                    "version": { "name": version_name }
                 }]
             }
         })
@@ -525,14 +535,29 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
 
 #[test]
 fn downloads_missing_runtime_and_counts_it_in_progress_total() {
+    // Use a Java major that is not installed on developer/CI machines so the test always
+    // exercises the official runtime download instead of an existing system JDK.
+    const TEST_JAVA_MAJOR: u32 = 999;
+    const TEST_COMPONENT: &str = "java-runtime-test";
     let root = temp_root("runtime");
     fs::create_dir_all(&root).unwrap();
     let runtime_java = fake_runtime_java();
     let runtime_for_server = runtime_java.clone();
     let server = MockServer::start(move |base| {
-        fixture(base, Some(&runtime_for_server)).0
+        fixture_with_runtime(
+            base,
+            Some(&runtime_for_server),
+            TEST_JAVA_MAJOR,
+            TEST_COMPONENT,
+        )
+        .0
     });
-    let (_, expected_total) = fixture(&server.base_url, Some(&runtime_java));
+    let (_, expected_total) = fixture_with_runtime(
+        &server.base_url,
+        Some(&runtime_java),
+        TEST_JAVA_MAJOR,
+        TEST_COMPONENT,
+    );
     let endpoints = test_endpoints(&server);
     let updates = run_launch_once(
         test_instance("runtime-test", "Runtime Test"),
@@ -541,14 +566,19 @@ fn downloads_missing_runtime_and_counts_it_in_progress_total() {
     );
     assert_no_failure(&updates);
     let joined = logs_text(&updates);
-    assert!(joined.contains("Installed Java 25"), "logs:\n{joined}");
-    assert!(joined.contains("runtime-java-ran:"), "logs:\n{joined}");
     assert!(
-        root.join("runtime/java-runtime-epsilon/jre.bundle/Contents/Home/bin")
+        joined.contains(&format!("Installed Java {TEST_JAVA_MAJOR}")),
+        "logs:\n{joined}"
+    );
+    assert!(joined.contains("runtime-java-ran:"), "logs:\n{joined}");
+    let component_dir = root.join("runtime").join(TEST_COMPONENT);
+    assert!(
+        component_dir
+            .join("jre.bundle/Contents/Home/bin")
             .join(less_jre::java_executable_name())
             .is_file()
     );
-    assert!(root.join("runtime/java-runtime-epsilon/.less-runtime-complete").is_file());
+    assert!(component_dir.join(".less-runtime-complete").is_file());
     let max_total = updates
         .iter()
         .filter_map(|update| update.progress.as_ref())
