@@ -195,7 +195,7 @@ pub fn build_launch_command(
     vars.insert("classpath", classpath_string);
     vars.insert("classpath_separator", separator.to_string());
     vars.insert("launcher_name", "less-launcher".to_string());
-    vars.insert("launcher_version", env!("CARGO_PKG_VERSION").to_string());
+    vars.insert("launcher_version", less_version::version().to_string());
     vars.insert("user_properties", "{}".to_string());
     vars.insert("game_assets", assets_dir.to_string_lossy().to_string());
     if let Some(log) = &resolved.log_config {

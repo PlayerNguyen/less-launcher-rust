@@ -20,3 +20,4 @@ less-jre = { workspace = true }
 less-launch = { workspace = true }
 less-profile = { workspace = true }
 less-ui = { workspace = true }
+less-version = { workspace = true }

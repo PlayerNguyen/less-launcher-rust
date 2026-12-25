@@ -35,7 +35,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .color(p.text_strong),
         )
         .child(
-            text("v0.0.1-alpha")
+            text(less_version::display())
+                .key("onboarding-version")
                 .font(text_style::mono(10.5, 500.0))
                 .color(p.faint)
                 .ml(spacing::S0_5),

@@ -74,12 +74,6 @@ pub(crate) fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) 
                 .pl(spacing::S3)
                 .center_y()
                 .gap(spacing::S2)
-                .child(
-                    text("v0.0.1-alpha")
-                        .font(text_style::mono(10.5, 500.0))
-                        .color(p.faint),
-                )
-                .child(row().w(spacing::S2).h(control::BORDER))
                 .child(status_ready(p, lang)),
         );
 
