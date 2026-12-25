@@ -10,16 +10,25 @@ use rune::{El, Tx, row, text};
 
 use super::add_account_dialog::add_account_dialog;
 use super::create_instance_dialog::create_instance_dialog;
+use super::delete_instance_dialog::delete_instance_dialog;
+use super::edit_instance_dialog::edit_instance_dialog;
 use crate::state::{Dialog, LessState};
 
 pub(crate) fn dialog(s: &LessState, p: &Palette, overlays: &mut Vec<El>) {
-    match s.dialog {
+    match &s.dialog {
         Dialog::CreateInstance => {
             let mut select_overlays = Vec::new();
             let dialog = create_instance_dialog(s, p, &mut select_overlays);
             overlays.push(dialog);
             overlays.extend(select_overlays);
         }
+        Dialog::EditInstance(_) => {
+            let mut select_overlays = Vec::new();
+            let dialog = edit_instance_dialog(s, p, &mut select_overlays);
+            overlays.push(dialog);
+            overlays.extend(select_overlays);
+        }
+        Dialog::DeleteInstance(_) => overlays.push(delete_instance_dialog(s, p)),
         Dialog::AddAccount => overlays.push(add_account_dialog(s, p)),
         Dialog::None => {}
     }
@@ -54,6 +63,26 @@ pub(crate) fn dialog_footer(
     submit_label: &str,
     on_submit: impl Fn(&mut LessState, &mut Tx) + 'static,
 ) -> El {
+    dialog_footer_with(
+        p,
+        lang,
+        submit_key,
+        submit_label,
+        Icon::Plus,
+        ButtonKind::Primary,
+        on_submit,
+    )
+}
+
+pub(crate) fn dialog_footer_with(
+    p: &Palette,
+    lang: Lang,
+    submit_key: &'static str,
+    submit_label: &str,
+    glyph: Icon,
+    kind: ButtonKind,
+    on_submit: impl Fn(&mut LessState, &mut Tx) + 'static,
+) -> El {
     row()
         .w_full()
         .justify_end()
@@ -71,8 +100,8 @@ pub(crate) fn dialog_footer(
             p,
             submit_key,
             submit_label,
-            Some(Icon::Plus),
-            ButtonKind::Primary,
+            Some(glyph),
+            kind,
             ButtonSize::Regular,
             on_submit,
         ))

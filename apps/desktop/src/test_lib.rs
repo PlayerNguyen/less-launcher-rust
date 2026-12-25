@@ -142,6 +142,10 @@ fn selecting_an_instance_from_the_picker_updates_hero_and_launch_bar() {
     assert_eq!(rt.state.selected_instance, "fabric-cobblemon");
     assert!(!rt.state.instance_menu_open);
     assert_eq!(rt.state.selected_instance().unwrap().ram_gb, 8);
+    assert!(
+        rt.state.toasts.is_empty(),
+        "selecting an instance must not show a toast"
+    );
 }
 
 #[test]
@@ -1258,6 +1262,48 @@ fn hero_folder_button_opens_the_selected_instance_folder() {
 }
 
 #[test]
+fn more_menu_opens_instance_folder() {
+    let root = std::env::temp_dir().join(format!(
+        "less-launcher-more-folder-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut rt = runtime();
+    rt.update(|s, _| s.launch_data_root = Some(root.clone()));
+    rt.frame(0.0);
+    let instance_id = rt.state.selected_instance().unwrap().id.clone();
+    click(&mut rt, "hero-more");
+    click(&mut rt, "instance-actions-open-folder");
+    let requests = rt.take_path_requests();
+    assert_eq!(requests.len(), 1);
+    let expected = root.join("instances").join(&instance_id);
+    assert_eq!(requests[0].path, expected);
+    assert!(expected.is_dir());
+    assert!(rt.find("instance-actions-menu").is_none());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn instances_grid_uses_three_columns_at_minimum_window_width() {
+    let mut rt = runtime();
+    rt.update(|s, _| s.nav = Nav::Instances);
+    rt.frame(0.0);
+    assert!(
+        rt.find("grid-row-1").is_none(),
+        "wide grid should fit 4 cards in one row"
+    );
+    rt.set_viewport((1040.0, 700.0), 1.0);
+    rt.frame(0.0);
+    assert!(
+        rt.find("grid-row-1").is_some(),
+        "minimum width grid should use 3 columns so the 4th card wraps"
+    );
+}
+
+#[test]
 fn player_stdout_lines_do_not_spam_launch_toasts() {
     let mut state = LessState::default();
     state.accounts = vec![less_core::Account::offline(1, "Steve")];
@@ -1277,4 +1323,350 @@ fn player_stdout_lines_do_not_spam_launch_toasts() {
     }
     assert_eq!(state.toasts.len(), 1, "game output must not toast again");
     assert!(state.logs.iter().any(|log| log.message.contains("player log line 9")));
+}
+
+#[test]
+fn edit_instance_dialog_validates_and_updates_metadata() {
+    let mut rt = runtime();
+    assert!(rt.find("hero-more").is_some());
+    assert!(rt.find("hero-edit").is_none());
+    click(&mut rt, "hero-more");
+    assert!(rt.find("instance-actions-menu").is_some());
+    assert!(rt.find("instance-actions-edit").is_some());
+    assert!(rt.find("instance-actions-open-folder").is_some());
+    assert!(rt.find("instance-actions-delete").is_some());
+    click(&mut rt, "instance-actions-edit");
+    assert!(rt.find("dialog-edit-instance").is_some());
+    assert!(rt.find("edit-instance-name").is_some());
+    assert!(rt.find("edit-instance-description").is_some());
+    assert!(rt.find("edit-instance-version-trigger").is_some());
+    assert!(rt.find("edit-instance-ram").is_some());
+    assert!(rt.find("edit-instance-jvm-args").is_some());
+    assert!(rt.find("edit-instance-game-args").is_some());
+    assert!(rt.find("edit-instance-warning").is_none());
+
+    rt.update(|s, _| {
+        s.instance_edit
+            .as_mut()
+            .unwrap()
+            .name
+            .replace_text("   ");
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-edit-submit");
+    assert!(rt.find("dialog-edit-instance").is_some());
+    assert!(rt.state.dialog_error.is_some());
+    assert_eq!(
+        rt.state.selected_instance().unwrap().name,
+        "Vanilla SMP 1.21.4"
+    );
+
+    rt.update(|s, _| {
+        let draft = s.instance_edit.as_mut().unwrap();
+        draft.name.replace_text("Renamed");
+        s.set_edit_version("9.9.9");
+    });
+    rt.frame(0.0);
+    assert!(rt.find("edit-instance-warning").is_some());
+    click(&mut rt, "dialog-edit-submit");
+    assert!(rt.find("dialog-edit-instance").is_some());
+    assert_eq!(
+        rt.state.selected_instance().unwrap().name,
+        "Vanilla SMP 1.21.4"
+    );
+
+    rt.update(|s, _| {
+        s.set_edit_version("1.20.1");
+        let draft = s.instance_edit.as_mut().unwrap();
+        draft.description.replace_text("Updated description");
+        draft.jvm_args.replace_text("-XX:+UseG1GC");
+        draft.game_args.replace_text("--fullscreen");
+        s.set_edit_ram(10.0);
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-edit-submit");
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    let inst = rt.state.selected_instance().unwrap();
+    assert_eq!(inst.name, "Renamed");
+    assert_eq!(inst.version, "1.20.1");
+    assert_eq!(inst.ram_gb, 10);
+    assert_eq!(inst.description, "Updated description");
+    assert_eq!(inst.jvm_args, "-XX:+UseG1GC");
+    assert_eq!(inst.game_args, "--fullscreen");
+    assert!(rt.state.verify_every_launch);
+    assert!(rt.find("dialog-edit-instance").is_none());
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Updated instance Renamed"))
+    );
+}
+
+#[test]
+fn edit_instance_loader_change_from_instances_view_warns_and_verifies() {
+    let mut rt = runtime();
+    rt.update(|s, tx| s.select_instance("fabric-cobblemon", tx));
+    rt.frame(0.0);
+    click(&mut rt, "nav-instances");
+    assert!(rt.find("instance-edit-fabric-cobblemon").is_none());
+    assert!(rt.find("instance-more-fabric-cobblemon").is_some());
+    click(&mut rt, "instance-more-fabric-cobblemon");
+    assert!(rt.find("instance-actions-menu").is_some());
+    click(&mut rt, "instance-actions-edit");
+    assert!(rt.find("dialog-edit-instance").is_some());
+    click(&mut rt, "edit-instance-loader-vanilla");
+    assert_eq!(
+        rt.state.instance_edit.as_ref().unwrap().loader,
+        Loader::Vanilla
+    );
+    assert!(rt.find("edit-instance-warning").is_some());
+    click(&mut rt, "dialog-edit-submit");
+    let inst = rt
+        .state
+        .instances
+        .iter()
+        .find(|item| item.id == "fabric-cobblemon")
+        .unwrap();
+    assert_eq!(inst.loader, Loader::Vanilla);
+    assert_eq!(inst.provider, "vanilla");
+    assert!(rt.state.verify_every_launch);
+}
+
+#[test]
+fn edited_instance_persists_per_profile_and_reloads() {
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!(
+        "less-launcher-edit-instance-{}-{unique}",
+        std::process::id()
+    ));
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| s.profile_store = Some(store.clone()));
+
+    rt.update(|s, _| {
+        s.open_dialog(crate::state::Dialog::EditInstance(
+            "vanilla-1214".into(),
+        ));
+        let draft = s.instance_edit.as_mut().unwrap();
+        draft.name.replace_text("Steve Edited");
+        draft.jvm_args.replace_text("-XX:+UseG1GC");
+        draft.game_args.replace_text("--demo");
+        s.set_edit_version("1.20.6");
+    });
+    rt.update(|s, tx| s.submit_edit_instance(tx));
+    rt.frame(0.0);
+    let saved = store.load().unwrap();
+    assert_eq!(
+        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().name,
+        "Steve Edited"
+    );
+    assert_eq!(
+        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().jvm_args,
+        "-XX:+UseG1GC"
+    );
+    assert_eq!(
+        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().game_args,
+        "--demo"
+    );
+    assert_eq!(
+        saved.find("acc-2").unwrap().instance("vanilla-1214").unwrap().name,
+        "Vanilla SMP 1.21.4"
+    );
+
+    rt.update(|s, tx| s.switch_account(1, tx));
+    rt.frame(0.0);
+    rt.update(|s, _| {
+        s.open_dialog(crate::state::Dialog::EditInstance(
+            "vanilla-1214".into(),
+        ));
+        let draft = s.instance_edit.as_mut().unwrap();
+        draft.name.replace_text("Alex Edited");
+        s.set_edit_version("1.18.2");
+    });
+    rt.update(|s, tx| s.submit_edit_instance(tx));
+    rt.frame(0.0);
+    let saved = store.load().unwrap();
+    assert_eq!(
+        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().name,
+        "Steve Edited"
+    );
+    assert_eq!(
+        saved.find("acc-2").unwrap().instance("vanilla-1214").unwrap().name,
+        "Alex Edited"
+    );
+    let reopened = crate::state::state_from_profile_data(&saved);
+    assert_eq!(reopened.selected_instance().unwrap().name, "Alex Edited");
+    assert_eq!(reopened.selected_instance().unwrap().version, "1.18.2");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn delete_instance_confirmation_cancel_cleanup_and_fallback() {
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "less-launcher-delete-instance-{}-{unique}",
+        std::process::id()
+    ));
+    let folder = root.join("instances").join("vanilla-1214");
+    let sibling = root.join("instances").join("fabric-cobblemon");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(&sibling).unwrap();
+    std::fs::write(folder.join("save.dat"), b"save").unwrap();
+    std::fs::write(sibling.join("keep.dat"), b"keep").unwrap();
+    let shared = root.join("assets").join("shared.txt");
+    std::fs::create_dir_all(shared.parent().unwrap()).unwrap();
+    std::fs::write(&shared, b"shared").unwrap();
+
+    let mut rt = runtime();
+    rt.update(|s, _| s.launch_data_root = Some(root.clone()));
+    click(&mut rt, "hero-more");
+    click(&mut rt, "instance-actions-delete");
+    assert!(rt.find("dialog-delete-instance").is_some());
+    assert!(rt.find("delete-instance-remove-files").is_some());
+    click(&mut rt, "dialog-cancel");
+    assert!(rt.find("dialog-delete-instance").is_none());
+    assert!(rt.state.instances.iter().any(|i| i.id == "vanilla-1214"));
+    assert!(folder.exists(), "cancel must leave the folder untouched");
+
+    click(&mut rt, "hero-more");
+    click(&mut rt, "instance-actions-delete");
+    click(&mut rt, "delete-instance-remove-files");
+    assert!(rt.state.delete_instance_remove_files);
+    click(&mut rt, "dialog-delete-confirm");
+    assert!(rt.find("dialog-delete-instance").is_none());
+    assert!(!rt.state.instances.iter().any(|i| i.id == "vanilla-1214"));
+    assert_eq!(rt.state.selected_instance, "fabric-cobblemon");
+    assert!(!folder.exists(), "confirmed delete should remove instance folder");
+    assert!(sibling.join("keep.dat").exists());
+    assert!(shared.exists(), "shared assets must be kept");
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Deleted instance Vanilla SMP"))
+    );
+
+    rt.update(|s, tx| s.switch_account(1, tx));
+    rt.frame(0.0);
+    assert!(
+        rt.state
+            .instances
+            .iter()
+            .any(|i| i.id == "vanilla-1214"),
+        "other profiles keep their own instances"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn delete_instance_without_files_leaves_empty_state_and_is_safe() {
+    let mut rt = onboarding_runtime();
+    submit_onboarding(&mut rt, "Miner_01");
+    rt.update(|s, _| {
+        s.open_dialog(crate::state::Dialog::CreateInstance);
+        s.set_wizard_value("name", "Only World");
+    });
+    rt.update(|s, tx| s.submit_create_instance(tx));
+    rt.frame(0.0);
+    let id = rt.state.selected_instance.clone();
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "less-launcher-delete-missing-{}-{unique}",
+        std::process::id()
+    ));
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.open_dialog(crate::state::Dialog::DeleteInstance(id.clone()));
+        s.delete_instance_remove_files = true;
+    });
+    rt.update(|s, tx| s.confirm_delete_instance(tx));
+    rt.frame(0.0);
+    assert!(rt.state.instances.is_empty());
+    assert_eq!(rt.state.selected_instance, "");
+    assert!(rt.find("hero-empty").is_some());
+    click(&mut rt, "play-btn");
+    assert_eq!(rt.state.launch.phase(), LaunchPhase::Idle);
+}
+
+#[test]
+fn delete_instance_rejects_traversal_and_reports_errors() {
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "less-launcher-delete-traversal-{}-{unique}",
+        std::process::id()
+    ));
+    let outside = root.join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    let marker = outside.join("marker.txt");
+    std::fs::write(&marker, b"keep").unwrap();
+
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.instances.push(less_core::Instance {
+            id: "../outside".into(),
+            name: "Evil".into(),
+            version: "1.21.4".into(),
+            ..Default::default()
+        });
+        s.open_dialog(crate::state::Dialog::DeleteInstance(
+            "../outside".into(),
+        ));
+        s.delete_instance_remove_files = true;
+    });
+    rt.update(|s, tx| s.confirm_delete_instance(tx));
+    rt.frame(0.0);
+    assert!(marker.exists(), "path traversal must never delete outside folders");
+    assert!(!rt.state.instances.iter().any(|i| i.id == "../outside"));
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.level == LogLevel::Error)
+    );
+    assert!(
+        rt.state
+            .toasts
+            .iter()
+            .any(|toast| toast.kind == crate::state::ToastKind::Warning)
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn launch_request_includes_instance_jvm_and_game_overrides() {
+    let mut rt = runtime();
+    let selected = rt.state.selected_instance.clone();
+    rt.update(|s, _| {
+        let inst = s
+            .instances
+            .iter_mut()
+            .find(|item| item.id == selected)
+            .unwrap();
+        inst.jvm_args = "-XX:+UseZGC -Dfoo=bar".into();
+        inst.game_args = "--fullscreen --demo".into();
+    });
+    rt.frame(0.0);
+    let request = rt
+        .state
+        .build_launch_request(&rt.state.selected_instance().unwrap().clone());
+    assert!(request.jvm_args.contains(&"-XX:+UseZGC".to_string()));
+    assert!(request.jvm_args.contains(&"-Dfoo=bar".to_string()));
+    assert_eq!(
+        request.extra_game_args,
+        vec!["--fullscreen".to_string(), "--demo".to_string()]
+    );
 }

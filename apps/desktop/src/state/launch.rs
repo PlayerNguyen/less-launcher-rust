@@ -39,7 +39,7 @@ impl LessState {
             .map(str::trim)
             .filter(|path| !path.is_empty())
             .map(PathBuf::from);
-        let jvm_args = self
+        let mut jvm_args = self
             .java_profiles
             .get(self.active_java_profile.min(self.java_profiles.len().saturating_sub(1)))
             .map(|profile| {
@@ -50,11 +50,15 @@ impl LessState {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
+        jvm_args.extend(inst.jvm_args.split_whitespace().map(str::to_string));
+        let game_args: Vec<String> =
+            inst.game_args.split_whitespace().map(str::to_string).collect();
         let width = self.res_width.text.trim().parse::<u32>().ok();
         let height = self.res_height.text.trim().parse::<u32>().ok();
         let mut request = LaunchRequest::new(inst.clone(), auth)
             .with_ram_mb(u32::from(inst.ram_gb.max(1)) * 1024)
             .with_jvm_args(jvm_args)
+            .with_game_args(game_args)
             .with_verify_every_launch(self.verify_every_launch)
             .with_endpoints(self.launch_endpoints.clone())
             .with_microsoft_config(self.launch_microsoft.clone());

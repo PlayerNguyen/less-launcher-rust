@@ -101,5 +101,25 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.nav = Nav::Home;
             s.sidebar_compact = true;
         }
+        Scene::EditDialog => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Instances;
+            let id = s.selected_instance.clone();
+            s.open_dialog(Dialog::EditInstance(id));
+        }
+        Scene::DeleteDialog => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Instances;
+            let id = s.selected_instance.clone();
+            s.open_dialog(Dialog::DeleteInstance(id));
+            s.delete_instance_remove_files = true;
+        }
+        Scene::InstanceActionsMenu => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Instances;
+            let id = s.selected_instance.clone();
+            let anchor = format!("instance-more-{id}");
+            s.open_instance_actions_menu(&id, &anchor);
+        }
     }
 }

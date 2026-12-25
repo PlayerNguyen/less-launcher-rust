@@ -1,8 +1,18 @@
 //! Popovers, modals and overlay helpers.
 
-use rune::{Color, El, Tx, col, el, row, text};
+use rune::{Color, El, Transition, Tx, col, el, row, text};
 
 use crate::{Icon, IconButtonKind, Palette, control, elevation, icon_button, motion, radius, spacing, text_style};
+
+/// Slide-up + fade transition shared by dropdown menus.
+pub fn dropdown_transition() -> Transition {
+    Transition::offset(0.0, 8.0)
+        .combined(Transition::opacity())
+        .springs(rune::SpringPair {
+            enter: motion::SNAPPY,
+            exit: motion::SNAPPY,
+        })
+}
 
 /// Overlay scrim that closes a popup when pressed.
 pub fn scrim<S: 'static>(
@@ -37,6 +47,7 @@ pub fn popover_panel(
             elevation::SHADOW_XL_BLUR,
             Color::BLACK.alpha(elevation::TOAST_ALPHA),
         )
+        .transition(dropdown_transition())
 }
 
 /// Base clickable list row: quiet surface, hover, press and motion tokens.
@@ -98,13 +109,23 @@ pub fn modal_header<S: 'static>(
         .gap(spacing::S3)
         .child(
             col()
+                .grow(1.0)
+                .min_w(0.0)
                 .gap(spacing::S1)
                 .child(
                     text(title)
+                        .w_full()
+                        .wrap()
                         .font(text_style::DIALOG_TITLE)
                         .color(p.text_strong),
                 )
-                .child(text(subtitle).font(text_style::SM.lh(18.0)).color(p.muted)),
+                .child(
+                    text(subtitle)
+                        .w_full()
+                        .wrap()
+                        .font(text_style::SM.lh(18.0))
+                        .color(p.muted),
+                ),
         )
         .child(icon_button(
             p,

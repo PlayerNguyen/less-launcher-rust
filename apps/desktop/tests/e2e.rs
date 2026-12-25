@@ -31,6 +31,9 @@ const SCENES: &[&str] = &[
     "menu-open",
     "empty-console",
     "compact-sidebar",
+    "edit-dialog",
+    "delete-dialog",
+    "instance-actions-menu",
 ];
 
 const WIDTH: u32 = 1360;

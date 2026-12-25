@@ -121,6 +121,8 @@ mod tests {
             playtime_hours: 118.2,
             last_played: String::new(),
             description: String::new(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         };
         assert!(matches!(
             VanillaInstance::from_core(&core_fabric),
@@ -160,6 +162,8 @@ mod tests {
             playtime_hours: 42.5,
             last_played: String::new(),
             description: String::new(),
+            jvm_args: String::new(),
+            game_args: String::new(),
         };
         let instance = VanillaInstance::from_core(&core_vanilla).unwrap();
         let paths = instance.default_paths("java".into(), std::path::Path::new(".minecraft"));

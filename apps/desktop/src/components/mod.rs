@@ -7,10 +7,13 @@ mod active_badge;
 mod add_account_dialog;
 mod console;
 mod create_instance_dialog;
+mod delete_instance_dialog;
 mod dialog;
 mod discover;
+mod edit_instance_dialog;
 mod grid_rows;
 mod home;
+mod instance_actions;
 mod instance_menu;
 mod instance_summary;
 mod instances;
@@ -41,7 +44,7 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let mut overlays = Vec::new();
     let content = match s.nav {
         Nav::Home => home::view(s, &p),
-        Nav::Instances => instances::view(s, &p),
+        Nav::Instances => instances::view(s, &p, cx.window_width()),
         Nav::Discover => discover::view(s, &p),
         Nav::Accounts => accounts::view(s, &p),
         Nav::Console => console::view(s, &p),
@@ -87,6 +90,9 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
                 ),
         );
 
+    if s.instance_actions_menu.is_some() {
+        overlays.extend(instance_actions::instance_actions_menu(s, &p));
+    }
     if s.dialog != Dialog::None {
         dialog::dialog(s, &p, &mut overlays);
     }

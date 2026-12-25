@@ -98,6 +98,7 @@ pub fn select_overlays<S: 'static>(
             spacing::S1_5,
         )
         .scroll(ScrollSpec::default())
+        .transition(super::dropdown_transition())
         .on_escape(close_menu);
     for option in &spec.options {
         let selected = option.value == current;
