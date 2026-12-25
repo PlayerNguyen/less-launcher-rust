@@ -614,13 +614,25 @@ pub fn resolve_java_runtime(
         }
 
         let runtime_root = paths.runtime_dir();
-        if let Some(found) =
-            less_jre::find_java_for_major_in(required_major, std::slice::from_ref(&runtime_root))
+        if let Some(found) = less_jre::scan_java_roots(std::slice::from_ref(&runtime_root))
+            .into_iter()
+            .find(|installation| installation.major == Some(required_major))
+            .map(|installation| installation.executable)
         {
             reporter.log(
                 LogLevel::Info,
                 format!(
-                    "[Runtime] Found installed Java {required_major} at {}",
+                    "[Runtime] Found managed Java {required_major} at {}",
+                    found.display()
+                ),
+            );
+            return Ok(found);
+        }
+        if let Some(found) = less_jre::find_java_for_major(required_major) {
+            reporter.log(
+                LogLevel::Info,
+                format!(
+                    "[Runtime] Found system Java {required_major} at {}",
                     found.display()
                 ),
             );

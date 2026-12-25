@@ -33,7 +33,6 @@ less-launch = { path = "packages/launch" }
 less-minecraft = { path = "packages/minecraft" }
 less-profile = { path = "packages/profile" }
 less-ui = { path = "packages/ui" }
-less-worker = { path = "packages/worker" }
 
 [profile.dev]
 debug = "line-tables-only"
