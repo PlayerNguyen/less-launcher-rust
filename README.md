@@ -2,6 +2,8 @@
 
 A native desktop launcher for Minecraft, written in Rust.
 
+![Less Launcher main screen](docs/images/main-screen.png)
+
 ## Features
 
 - Simple first-run onboarding: pick a username and start playing
