@@ -1,0 +1,47 @@
+//! Dialog open/close and account kind cycling.
+
+use less_core::AccountKind;
+use less_instance::VANILLA_PROVIDER_ID;
+
+use crate::state::{Dialog, LessState};
+
+impl LessState {
+    pub fn open_dialog(&mut self, dialog: Dialog) {
+        self.dialog = dialog;
+        self.dialog_error = None;
+        match dialog {
+            Dialog::CreateInstance => {
+                let provider_id = less_instance::available_providers()
+                    .first()
+                    .map(|provider| provider.id())
+                    .unwrap_or(VANILLA_PROVIDER_ID);
+                self.reset_wizard(provider_id);
+                if self.auto_fetch_manifest
+                    && self.wizard_versions.is_none()
+                    && self.wizard_manifest_job.is_none()
+                {
+                    self.start_manifest_fetch();
+                }
+            }
+            Dialog::AddAccount => {
+                self.draft_username.replace_text("");
+                self.draft_account_kind = AccountKind::Offline;
+            }
+            Dialog::None => {}
+        }
+    }
+
+    pub fn close_dialog(&mut self) {
+        self.dialog = Dialog::None;
+        self.dialog_error = None;
+        self.wizard_select_open = None;
+    }
+
+
+    pub fn cycle_draft_account_kind(&mut self) {
+        self.draft_account_kind = match self.draft_account_kind {
+            AccountKind::Offline => AccountKind::Microsoft,
+            AccountKind::Microsoft => AccountKind::Offline,
+        };
+    }
+}

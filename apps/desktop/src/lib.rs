@@ -82,4 +82,4 @@ pub fn run() {
 }
 
 #[cfg(test)]
-mod tests;
+mod test_lib;

@@ -1,0 +1,83 @@
+//! Demo profile seeding and first-run onboarding.
+
+use less_core::{Account, Instance, LogLevel, Nav, seed_accounts, validate_username};
+use less_i18n::{self as i18n, Key};
+use rune::Tx;
+
+use crate::state::{LessState, ToastKind};
+
+impl LessState {
+    /// Gives demo/test states the sample accounts and per-profile instances without onboarding.
+    pub fn ensure_demo_profile(&mut self) {
+        if self.onboarded {
+            return;
+        }
+        self.accounts = seed_accounts();
+        self.active_account = 0;
+        self.next_account_seq = 3;
+        self.onboarded = true;
+        self.onboarding_error = None;
+        self.profile_settings.clear();
+        self.profile_instances.clear();
+        self.profile_selected_instances.clear();
+
+        let seeds = i18n::seed_instances(self.lang);
+        if let Some(steve) = self.accounts.first() {
+            let selected = seeds
+                .first()
+                .map(|instance| instance.id.clone())
+                .unwrap_or_default();
+            self.profile_instances
+                .insert(steve.id.clone(), seeds.clone());
+            self.profile_selected_instances
+                .insert(steve.id.clone(), selected);
+        }
+        if let Some(alex) = self.accounts.get(1) {
+            let alex_instances: Vec<Instance> = seeds.iter().take(2).cloned().collect();
+            let selected = alex_instances
+                .first()
+                .map(|instance| instance.id.clone())
+                .unwrap_or_default();
+            self.profile_instances
+                .insert(alex.id.clone(), alex_instances);
+            self.profile_selected_instances
+                .insert(alex.id.clone(), selected);
+        }
+        self.load_active_instances();
+        self.next_instance_seq = self.instances.len() as u32 + 1;
+    }
+
+    pub fn submit_onboarding(&mut self, tx: &mut Tx) {
+        let username = self.draft_username.text.trim().to_string();
+        if let Err(error) = validate_username(&username) {
+            self.onboarding_error = Some(i18n::username_error(self.lang, error).to_string());
+            return;
+        }
+        let id = self.next_account_seq;
+        self.next_account_seq += 1;
+        let account = Account::offline(id, &username);
+        self.accounts = vec![account];
+        self.active_account = 0;
+        self.onboarded = true;
+        self.onboarding_error = None;
+        self.nav = Nav::Home;
+        self.profile_settings.clear();
+        self.profile_instances.clear();
+        self.profile_selected_instances.clear();
+        self.instances.clear();
+        self.selected_instance.clear();
+        self.next_instance_seq = 1;
+        self.sync_active_settings();
+        self.sync_active_instances();
+        self.persist_profiles();
+        self.add_log(
+            LogLevel::Info,
+            format!("[Auth] Created profile {username} (Offline)"),
+        );
+        self.toast(
+            i18n::tf(self.lang, Key::ToastWelcome, &[("name", &username)]),
+            ToastKind::Success,
+        );
+        self.arm_timers(tx);
+    }
+}
