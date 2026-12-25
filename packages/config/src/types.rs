@@ -24,6 +24,8 @@ pub struct LauncherConfig {
     pub jvm_args: String,
     /// Whether to open the Logs view automatically on launch.
     pub auto_open_console: bool,
+    /// Re-hash all cached game files on every launch (default off).
+    pub verify_every_launch: bool,
     /// Default RAM allocation in gigabytes (clamped to `2..=16`).
     pub default_ram_gb: u8,
     /// Root `.minecraft` directory containing versions, libraries, assets and instances.

@@ -1134,6 +1134,45 @@ mod tests {
     }
 
     #[test]
+    fn verify_every_launch_setting_toggles_and_persists_per_profile() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.switch_view(Nav::Settings));
+        rt.frame(0.0);
+        assert!(!rt.state.verify_every_launch, "default must be off");
+        assert!(rt.find("settings-verify-every-launch").is_some());
+        assert!(rt.find("verify-every-launch-switch").is_some());
+
+        let steve_id = rt.state.accounts[rt.state.active_account].id.clone();
+        rt.update(|s, tx| s.toggle_verify_every_launch(tx));
+        rt.frame(0.0);
+        assert!(rt.state.verify_every_launch);
+        assert!(rt.state.settings_for(&steve_id).verify_every_launch);
+        let request = rt
+            .state
+            .build_launch_request(&rt.state.selected_instance().unwrap().clone());
+        assert!(request.verify_every_launch);
+        assert!(
+            rt.state
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains("Re-verify game files every launch enabled"))
+        );
+
+        // Other profiles keep their own default (off).
+        rt.update(|s, tx| s.switch_account(1, tx));
+        rt.frame(0.0);
+        assert!(!rt.state.verify_every_launch);
+        rt.update(|s, tx| s.switch_account(0, tx));
+        rt.frame(0.0);
+        assert!(rt.state.verify_every_launch);
+
+        rt.update(|s, tx| s.toggle_verify_every_launch(tx));
+        rt.frame(0.0);
+        assert!(!rt.state.verify_every_launch);
+        assert!(!rt.state.settings_for(&steve_id).verify_every_launch);
+    }
+
+    #[test]
     fn toast_expires_after_its_deadline() {
         let mut rt = runtime();
         rt.update(|s, tx| {

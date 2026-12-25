@@ -136,6 +136,8 @@ pub struct LessState {
     pub res_width: TextEdit,
     pub res_height: TextEdit,
     pub auto_console: bool,
+    /// Whether cached game files are re-hashed on every launch (profile setting, default off).
+    pub verify_every_launch: bool,
     pub launch: LaunchSession,
     /// When true the play button uses the real manifest-driven launch worker.
     /// Demo/test states keep the deterministic simulated flow unless explicitly enabled.
@@ -225,6 +227,7 @@ impl Default for LessState {
             res_width,
             res_height,
             auto_console: defaults.auto_open_console,
+            verify_every_launch: defaults.verify_every_launch,
             launch: LaunchSession::new(),
             real_launch: false,
             launch_endpoints: LaunchEndpoints::default(),
@@ -588,6 +591,7 @@ impl LessState {
                 .unwrap_or(defaults.height),
             jvm_args: active.map(|profile| profile.jvm_args.clone()).unwrap_or_default(),
             auto_open_console: self.auto_console,
+            verify_every_launch: self.verify_every_launch,
             java_profiles: self.java_profiles.clone(),
             active_java_profile: active.map(|profile| profile.id.clone()),
         }
@@ -628,6 +632,7 @@ impl LessState {
         self.res_width.replace_text(&settings.width.to_string());
         self.res_height.replace_text(&settings.height.to_string());
         self.auto_console = settings.auto_open_console;
+        self.verify_every_launch = settings.verify_every_launch;
     }
 
     /// Saves the settings view controls into the active profile's settings.
@@ -801,6 +806,24 @@ impl LessState {
         self.persist_profiles();
         let state = if self.auto_console { "enabled" } else { "disabled" };
         self.add_log(LogLevel::Info, format!("[Settings] Auto-open console {state}"));
+        self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
+        self.arm_timers(tx);
+    }
+
+    /// Toggles full re-verification of cached game files on every launch for this profile.
+    pub fn toggle_verify_every_launch(&mut self, tx: &mut Tx) {
+        self.verify_every_launch = !self.verify_every_launch;
+        self.sync_active_settings();
+        self.persist_profiles();
+        let state = if self.verify_every_launch {
+            "enabled"
+        } else {
+            "disabled"
+        };
+        self.add_log(
+            LogLevel::Info,
+            format!("[Settings] Re-verify game files every launch {state}"),
+        );
         self.toast(i18n::tr(self.lang, Key::ToastSettingsSaved), ToastKind::Success);
         self.arm_timers(tx);
     }
@@ -1262,6 +1285,7 @@ impl LessState {
         let mut request = LaunchRequest::new(inst.clone(), auth)
             .with_ram_mb(u32::from(inst.ram_gb.max(1)) * 1024)
             .with_jvm_args(jvm_args)
+            .with_verify_every_launch(self.verify_every_launch)
             .with_endpoints(self.launch_endpoints.clone())
             .with_microsoft_config(self.launch_microsoft.clone());
         if let Some(path) = java_path {

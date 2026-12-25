@@ -196,11 +196,17 @@ fn hex(bytes: &[u8]) -> String {
     out
 }
 
-/// Computes the SHA-1 of a file, checking cancellation between chunks.
-pub fn sha1_file(path: &Path, cancel: &AtomicBool) -> Result<String> {
+/// Computes the SHA-1 of a file, checking cancellation and emitting throttled progress between
+/// chunks so large verifications show the `Verifying` stage in the UI.
+pub fn sha1_file(
+    path: &Path,
+    cancel: &AtomicBool,
+    reporter: Option<&mut Reporter>,
+) -> Result<String> {
     let mut file = fs::File::open(path)?;
     let mut hasher = Sha1::new();
     let mut buffer = [0u8; 64 * 1024];
+    let mut reporter = reporter;
     loop {
         check_cancelled(|| cancel.load(Ordering::SeqCst))?;
         let read = file.read(&mut buffer)?;
@@ -208,16 +214,24 @@ pub fn sha1_file(path: &Path, cancel: &AtomicBool) -> Result<String> {
             break;
         }
         hasher.update(&buffer[..read]);
+        if let Some(reporter) = reporter.as_deref_mut() {
+            reporter.emit(false);
+        }
     }
     Ok(hex(&hasher.finalize()))
 }
 
 /// Downloads `task` into the AppData root, verifying size/SHA-1 and handling cache hits.
+///
+/// When `verify_existing` is `false` (the default), an existing file whose size matches the
+/// manifest metadata is accepted as a cache hit without re-hashing it. When `true`, every
+/// existing file is re-hashed and a SHA-1 mismatch triggers a fresh download.
 pub fn download_task(
     client: &HttpClient,
     paths: &AppPaths,
     task: &DownloadTask,
     cancel: &AtomicBool,
+    verify_existing: bool,
     reporter: &mut Reporter,
 ) -> Result<()> {
     let target = safe_join(paths.root(), &task.path)?;
@@ -227,19 +241,24 @@ pub fn download_task(
         let actual_size = fs::metadata(&target).map(|meta| meta.len()).unwrap_or(0);
         let size_ok = expected_size.is_none_or(|size| size == actual_size);
         if size_ok {
-            reporter.set_stage(LaunchStage::Verifying, false);
-            let hash_ok = match task.sha1.as_deref().filter(|sha| !sha.trim().is_empty()) {
-                Some(expected) => {
-                    let actual = sha1_file(&target, cancel)?;
-                    actual.eq_ignore_ascii_case(expected)
-                }
-                None => true,
-            };
-            if hash_ok {
-                let counted = expected_size.unwrap_or(actual_size);
-                reporter.record_cache_hit(counted);
+            if verify_existing {
                 reporter.set_stage(LaunchStage::Verifying, false);
-                reporter.emit(true);
+                let hash_ok = match task.sha1.as_deref().filter(|sha| !sha.trim().is_empty()) {
+                    Some(expected) => {
+                        let actual = sha1_file(&target, cancel, Some(reporter))?;
+                        actual.eq_ignore_ascii_case(expected)
+                    }
+                    None => true,
+                };
+                if hash_ok {
+                    let counted = expected_size.unwrap_or(actual_size);
+                    reporter.record_cache_hit(counted);
+                    reporter.emit(false);
+                    return Ok(());
+                }
+            } else {
+                // Fast path: trust the cached file after the size check, no SHA-1 re-read.
+                reporter.record_cache_hit(expected_size.unwrap_or(actual_size));
                 return Ok(());
             }
         }
@@ -248,7 +267,7 @@ pub fn download_task(
             .map_err(|err| io_context("cannot remove stale file", &target, &err))?;
     }
 
-    reporter.set_stage(LaunchStage::Downloading, true);
+    reporter.set_stage(LaunchStage::Downloading, false);
     let part = paths.scratch_path("download").with_extension("part");
     reporter.ensure_parent_path(&target)?;
 
@@ -418,7 +437,7 @@ fn stream_url_to_file(
         &hex(&sha256.finalize()),
         url,
     )?;
-    reporter.emit(true);
+    reporter.emit(false);
     Ok(())
 }
 

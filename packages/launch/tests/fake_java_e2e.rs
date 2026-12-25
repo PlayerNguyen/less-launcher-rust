@@ -277,15 +277,18 @@ fn offline_request(
         .with_platform(Platform::linux())
 }
 
+fn run_request(request: LaunchRequest) -> Vec<LaunchUpdate> {
+    let mut session = LaunchSession::new();
+    session.begin_request(0.0, request).unwrap();
+    wait_for_launch(&mut session, Duration::from_secs(20))
+}
+
 fn run_launch_once(
     instance: less_core::Instance,
     root: &Path,
     endpoints: LaunchEndpoints,
 ) -> Vec<LaunchUpdate> {
-    let request = offline_request(instance, root, endpoints);
-    let mut session = LaunchSession::new();
-    session.begin_request(0.0, request).unwrap();
-    wait_for_launch(&mut session, Duration::from_secs(20))
+    run_request(offline_request(instance, root, endpoints))
 }
 
 fn assert_stopped(session: &LaunchSession, stop_update: &LaunchUpdate) {
@@ -558,6 +561,59 @@ fn downloads_missing_runtime_and_counts_it_in_progress_total() {
     assert_eq!(server.hit_count("/runtime-java"), 1);
     assert_eq!(server.hit_count("/runtime-catalog.json"), catalog_hits);
     assert_eq!(server.hit_count("/runtime-manifest.json"), manifest_hits);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn verify_every_launch_toggle_controls_cache_rehashing() {
+    let root = temp_root("verify-toggle");
+    fs::create_dir_all(&root).unwrap();
+    let server = MockServer::start(fixture_routes);
+    let fake_java = write_fake_java(&root);
+    let endpoints = test_endpoints(&server);
+    let make_request = || {
+        offline_request(
+            test_instance("verify-test", "Verify Test"),
+            &root,
+            endpoints.clone(),
+        )
+        .with_java_path(&fake_java)
+    };
+
+    let updates = run_request(make_request());
+    assert_no_failure(&updates);
+    let client_path = root.join("versions/26.4.1/26.4.1.jar");
+    let original = fs::read(&client_path).unwrap();
+    assert_eq!(original, b"client-jar-bytes");
+    assert_eq!(server.hit_count("/client.jar"), 1);
+
+    // Corrupt the cached file without changing its size.
+    let corrupted = vec![b'x'; original.len()];
+    fs::write(&client_path, &corrupted).unwrap();
+
+    // Default (off): size check is enough, no re-hash and no network re-download.
+    let updates = run_request(make_request());
+    assert_no_failure(&updates);
+    assert_eq!(server.hit_count("/client.jar"), 1);
+    assert_eq!(fs::read(&client_path).unwrap(), corrupted);
+    assert!(
+        updates
+            .iter()
+            .filter_map(|update| update.progress.as_ref())
+            .all(|snapshot| snapshot.stage != LaunchStage::Verifying)
+    );
+
+    // Toggle on: SHA-1 mismatch is detected, file is redownloaded and restored.
+    let updates = run_request(make_request().with_verify_every_launch(true));
+    assert_no_failure(&updates);
+    assert_eq!(server.hit_count("/client.jar"), 2);
+    assert_eq!(fs::read(&client_path).unwrap(), original);
+    assert!(
+        updates
+            .iter()
+            .filter_map(|update| update.progress.as_ref())
+            .any(|snapshot| snapshot.completed_bytes > 0)
+    );
     let _ = fs::remove_dir_all(&root);
 }
 

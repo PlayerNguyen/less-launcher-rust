@@ -64,24 +64,15 @@ impl Reporter {
         self.phase = phase;
     }
 
-    /// Changes the fine-grained stage and forces a progress update when requested.
+    /// Changes the fine-grained stage and emits throttled progress (or a forced update).
     pub fn set_stage(&mut self, stage: LaunchStage, force_emit: bool) {
+        let changed = self.stage != stage;
         self.stage = stage;
-        if stage != LaunchStage::Downloading {
-            // Keep the UI honest: a non-network stage never carries a network speed.
-            if let Ok(snapshot) = self.try_snapshot_now() {
-                let _ = self.tx.send(LaunchUpdate::progress(self.phase, snapshot));
-            }
-            return;
-        }
         if force_emit {
             self.emit(true);
+        } else if changed {
+            self.emit(false);
         }
-    }
-
-    fn try_snapshot_now(&mut self) -> Result<ProgressSnapshot, ()> {
-        let now = self.now();
-        Ok(self.tracker.snapshot(now, self.stage))
     }
 
     pub fn snapshot(&mut self) -> ProgressSnapshot {

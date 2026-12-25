@@ -437,7 +437,14 @@ fn execute_launch(
     while let Some(task) = queue.pop_front() {
         check_cancelled(|| cancel.load(Ordering::SeqCst))?;
         let is_index = index_path.as_deref() == Some(task.path.as_str());
-        download_task(&client, &paths, &task, cancel, reporter)?;
+        download_task(
+            &client,
+            &paths,
+            &task,
+            cancel,
+            request.verify_every_launch,
+            reporter,
+        )?;
         if is_index {
             let target = safe_join(paths.root(), &task.path)?;
             let index = read_asset_index_file(&target)?;

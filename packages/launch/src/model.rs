@@ -326,6 +326,8 @@ pub struct LaunchRequest {
     pub jvm_args: Vec<String>,
     pub extra_game_args: Vec<String>,
     pub ram_mb: u32,
+    /// Re-hash existing cached game/runtime files on every launch. Defaults to `false`.
+    pub verify_every_launch: bool,
 }
 
 impl LaunchRequest {
@@ -344,6 +346,7 @@ impl LaunchRequest {
             jvm_args: Vec::new(),
             extra_game_args: Vec::new(),
             ram_mb,
+            verify_every_launch: false,
         }
     }
 
@@ -388,6 +391,12 @@ impl LaunchRequest {
 
     pub fn with_ram_mb(mut self, ram_mb: u32) -> Self {
         self.ram_mb = ram_mb;
+        self
+    }
+
+    /// Enables or disables re-hashing cached files on every launch (default: disabled).
+    pub fn with_verify_every_launch(mut self, verify: bool) -> Self {
+        self.verify_every_launch = verify;
         self
     }
 

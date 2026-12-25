@@ -247,6 +247,7 @@ fn install_official_runtime(
     request: &LaunchRequest,
     required_major: u32,
     component: Option<&str>,
+    verify_every_launch: bool,
     cancel: &AtomicBool,
     reporter: &mut Reporter,
 ) -> Result<Option<PathBuf>> {
@@ -291,7 +292,9 @@ fn install_official_runtime(
     else {
         return Ok(None);
     };
-    if let Some(existing) = existing_component_runtime(paths, &component) {
+    if !verify_every_launch
+        && let Some(existing) = existing_component_runtime(paths, &component)
+    {
         reporter.log(
             LogLevel::Info,
             format!("[Runtime] Using installed Java {required_major} at {}", existing.display()),
@@ -380,7 +383,14 @@ fn install_official_runtime(
     reporter.emit(true);
     for task in &file_tasks {
         check_cancelled(|| cancel.load(Ordering::SeqCst))?;
-        download_task(client, paths, task, cancel, reporter)?;
+        download_task(
+            client,
+            paths,
+            task,
+            cancel,
+            verify_every_launch,
+            reporter,
+        )?;
     }
 
     reporter.set_stage(LaunchStage::Installing, true);
@@ -505,8 +515,34 @@ pub fn resolve_java_runtime(
         }
     }
 
-    if let Some(component) = java_component.filter(|component| !component.trim().is_empty()) {
-        if let Some(existing) = existing_component_runtime(paths, component) {
+    if request.verify_every_launch {
+        // Re-verification mode: skip AppData runtime shortcuts so official file hashes are checked.
+        if let Some(found) = less_jre::find_java_for_major(required_major) {
+            reporter.log(
+                LogLevel::Info,
+                format!(
+                    "[Runtime] Found system Java {required_major} at {}",
+                    found.display()
+                ),
+            );
+            return Ok(found);
+        }
+    } else {
+        if let Some(component) = java_component.filter(|component| !component.trim().is_empty()) {
+            if let Some(existing) = existing_component_runtime(paths, component) {
+                reporter.log(
+                    LogLevel::Info,
+                    format!(
+                        "[Runtime] Using installed Java {required_major} at {}",
+                        existing.display()
+                    ),
+                );
+                return Ok(existing);
+            }
+        }
+        if let Some(component) = component_for_major(required_major)
+            && let Some(existing) = existing_component_runtime(paths, component)
+        {
             reporter.log(
                 LogLevel::Info,
                 format!(
@@ -516,32 +552,20 @@ pub fn resolve_java_runtime(
             );
             return Ok(existing);
         }
-    }
-    if let Some(component) = component_for_major(required_major)
-        && let Some(existing) = existing_component_runtime(paths, component)
-    {
-        reporter.log(
-            LogLevel::Info,
-            format!(
-                "[Runtime] Using installed Java {required_major} at {}",
-                existing.display()
-            ),
-        );
-        return Ok(existing);
-    }
 
-    let runtime_root = paths.runtime_dir();
-    if let Some(found) =
-        less_jre::find_java_for_major_in(required_major, std::slice::from_ref(&runtime_root))
-    {
-        reporter.log(
-            LogLevel::Info,
-            format!(
-                "[Runtime] Found installed Java {required_major} at {}",
-                found.display()
-            ),
-        );
-        return Ok(found);
+        let runtime_root = paths.runtime_dir();
+        if let Some(found) =
+            less_jre::find_java_for_major_in(required_major, std::slice::from_ref(&runtime_root))
+        {
+            reporter.log(
+                LogLevel::Info,
+                format!(
+                    "[Runtime] Found installed Java {required_major} at {}",
+                    found.display()
+                ),
+            );
+            return Ok(found);
+        }
     }
 
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
@@ -551,6 +575,7 @@ pub fn resolve_java_runtime(
         request,
         required_major,
         java_component,
+        request.verify_every_launch,
         cancel,
         reporter,
     );
