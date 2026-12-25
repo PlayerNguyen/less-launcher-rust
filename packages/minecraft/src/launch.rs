@@ -174,6 +174,10 @@ pub fn build_launch_command(
     vars.insert("clientid", options.auth.client_id.clone());
     vars.insert("auth_xuid", options.auth.xuid.clone());
     vars.insert(
+        "auth_session",
+        format!("token:{}:{}", options.auth.access_token, options.auth.uuid),
+    );
+    vars.insert(
         "user_type",
         if options.auth.user_type.is_empty() {
             "legacy".to_string()
@@ -194,6 +198,19 @@ pub fn build_launch_command(
     vars.insert("launcher_version", env!("CARGO_PKG_VERSION").to_string());
     vars.insert("user_properties", "{}".to_string());
     vars.insert("game_assets", assets_dir.to_string_lossy().to_string());
+    if let Some(log) = &resolved.log_config {
+        vars.insert(
+            "path",
+            options
+                .paths
+                .root
+                .join("assets")
+                .join("log_configs")
+                .join(&log.id)
+                .to_string_lossy()
+                .to_string(),
+        );
+    }
     if let Some((width, height)) = options.resolution {
         vars.insert("resolution_width", width.to_string());
         vars.insert("resolution_height", height.to_string());
@@ -205,6 +222,9 @@ pub fn build_launch_command(
     if let Some(arguments) = &resolved.arguments {
         collect_arguments(&arguments.jvm, &platform, &vars, &mut jvm_args);
         collect_arguments(&arguments.game, &platform, &vars, &mut game_args);
+    }
+    if let Some(argument) = &resolved.log_argument {
+        jvm_args.push(expand(argument, &vars));
     }
     if let Some(template) = &resolved.minecraft_arguments
         && resolved.arguments.is_none()
@@ -374,6 +394,47 @@ mod tests {
     }
 
     #[test]
+    fn logging_argument_and_auth_session_placeholders_expand() {
+        let details: VersionDetails = serde_json::from_value(serde_json::json!({
+            "id": "26.4.1",
+            "mainClass": "net.minecraft.client.main.Main",
+            "logging": {
+                "client": {
+                    "argument": "-Dlog4j.configurationFile=${path}",
+                    "file": {
+                        "id": "client-1.12.xml",
+                        "sha1": "abc",
+                        "size": 10,
+                        "url": "https://example.invalid/log.xml"
+                    },
+                    "type": "log4j2-xml"
+                }
+            },
+            "arguments": {
+                "jvm": ["-cp", "${classpath}"],
+                "game": ["--session", "${auth_session}"]
+            }
+        }))
+        .unwrap();
+        let resolved = crate::resolve::resolve_version(&details, &Platform::windows()).unwrap();
+        assert!(resolved.log_config.is_some());
+        assert_eq!(
+            resolved.log_argument.as_deref(),
+            Some("-Dlog4j.configurationFile=${path}")
+        );
+        let options = LaunchOptions::new("26.4.1", paths())
+            .with_auth(AuthInfo::offline("Steve", "uuid-steve"))
+            .with_platform(Platform::windows());
+        let command = build_launch_command(&resolved, &options).unwrap();
+        assert!(command.jvm_args.contains(
+            &"-Dlog4j.configurationFile=/root/assets/log_configs/client-1.12.xml".to_string()
+        ));
+        assert!(command
+            .game_args
+            .contains(&"token:0:uuid-steve".to_string()));
+    }
+
+    #[test]
     fn missing_main_class_is_an_error() {
         let resolved = ResolvedVersion {
             id: "broken".into(),
@@ -382,6 +443,8 @@ mod tests {
             java_major: 21,
             assets: "legacy".into(),
             asset_index: None,
+            log_config: None,
+            log_argument: None,
             client: None,
             libraries: Vec::new(),
             arguments: None,

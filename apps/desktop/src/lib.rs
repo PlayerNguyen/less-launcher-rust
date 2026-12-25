@@ -224,6 +224,70 @@ mod tests {
     }
 
     #[test]
+    fn real_launch_starts_and_cancels_without_blocking_the_ui_thread() {
+        let root = std::env::temp_dir().join(format!(
+            "less-launcher-real-launch-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        // Hold the manifest connection open so the worker blocks while the UI thread stays free.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let manifest_url = format!(
+            "http://{}/manifest.json",
+            listener.local_addr().unwrap()
+        );
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.real_launch = true;
+            s.launch_data_root = Some(root.clone());
+            s.launch_endpoints.manifest_url = manifest_url;
+        });
+        rt.frame(0.0);
+
+        let request = rt.state.build_launch_request(&rt.state.selected_instance().unwrap().clone());
+        assert_eq!(request.instance.id, rt.state.selected_instance, "request carries selected instance");
+        assert_eq!(request.data_root.as_deref(), Some(root.as_path()));
+        assert!(matches!(
+            request.auth,
+            less_launch::LaunchAuth::MicrosoftDeviceFlow | less_launch::LaunchAuth::Offline { .. }
+        ));
+
+        let started = std::time::Instant::now();
+        click(&mut rt, "play-btn");
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(500),
+            "play button must return immediately"
+        );
+        assert_eq!(rt.state.launch.phase(), less_launch::LaunchPhase::Preparing);
+        assert!(rt.state.launch.is_active());
+
+        // The frame timer keeps the UI responsive while the worker waits on I/O.
+        let frame_start = std::time::Instant::now();
+        rt.frame(0.05);
+        assert!(
+            frame_start.elapsed() < std::time::Duration::from_millis(500),
+            "UI frame blocked during launch"
+        );
+
+        // Clicking again cancels the in-progress launch immediately.
+        let cancel_start = std::time::Instant::now();
+        click(&mut rt, "play-btn");
+        assert!(cancel_start.elapsed() < std::time::Duration::from_millis(500));
+        assert_eq!(rt.state.launch.phase(), less_launch::LaunchPhase::Idle);
+        assert!(
+            rt.state
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains("Launch cancelled"))
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn create_instance_wizard_validates_and_adds_a_vanilla_instance() {
         let mut rt = runtime();
         rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));

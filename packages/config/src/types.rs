@@ -36,14 +36,4 @@ pub struct ConfigStore {
     pub(crate) path: PathBuf,
 }
 
-/// Operating system family used when resolving the app data directory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum AppPlatform {
-    /// Microsoft Windows (`%APPDATA%\LessLauncher`).
-    Windows,
-    /// Apple macOS (`~/Library/Application Support/LessLauncher`).
-    MacOs,
-    /// Linux and other Unix systems (`$XDG_DATA_HOME/LessLauncher` or
-    /// `~/.local/share/LessLauncher`).
-    Linux,
-}
+pub use less_core::AppPlatform;

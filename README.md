@@ -15,7 +15,9 @@ A native desktop launcher for Minecraft, written in Rust.
 - Per-profile settings: language, Java profiles, JVM arguments, resolution and console behaviour
 - Per-profile instances: each profile owns its own instance list and selected instance
 - Instance provider wizard: Vanilla Minecraft chooses versions from the Mojang version manifest (Fabric/NeoForge not supported yet)
-- Launch progress bar with stop/cancel support
+- Manifest-driven Minecraft launch: fetches the official version manifest and version JSON, resolves inheritance/libraries/natives/assets/log config, prepares the required Java runtime, streams stdout/stderr to Console and reports download bytes, sliding-window speed and ETA with a non-blocking Stop/Cancel
+- All launcher downloads and runtimes live under one LessLauncher AppData directory (`%APPDATA%\LessLauncher`, `~/Library/Application Support/LessLauncher`, `$XDG_DATA_HOME/LessLauncher`, override with `LESS_LAUNCHER_DATA_DIR`)
+- Microsoft sign-in uses the device-code flow (shown in Console/Logs) and offline accounts launch with offline credentials
 - English by default with Vietnamese and English interface options
 
 ## Development

@@ -15,7 +15,10 @@ use less_instance::{
     ARG_INSTANCE_NAME, InstanceProvider, InstanceWizard, VANILLA_PROVIDER_ID,
     VanillaMinecraftInstanceProvider, WizardValues,
 };
-use less_launch::{LaunchPhase, LaunchSession};
+use less_launch::{
+    LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchUpdateKind, MicrosoftAuthConfig,
+    auth_for_account,
+};
 use rune::{TextEdit, Tx};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,6 +137,15 @@ pub struct LessState {
     pub res_height: TextEdit,
     pub auto_console: bool,
     pub launch: LaunchSession,
+    /// When true the play button uses the real manifest-driven launch worker.
+    /// Demo/test states keep the deterministic simulated flow unless explicitly enabled.
+    pub real_launch: bool,
+    /// Configurable endpoints for mirrors and tests.
+    pub launch_endpoints: LaunchEndpoints,
+    /// Microsoft OAuth settings for device-code sign-in.
+    pub launch_microsoft: MicrosoftAuthConfig,
+    /// Optional AppData root override for real launches (tests/dev).
+    pub launch_data_root: Option<PathBuf>,
     pub clock: f64,
     pub toast_seq: u64,
     pub toasts: Vec<Toast>,
@@ -214,6 +226,10 @@ impl Default for LessState {
             res_height,
             auto_console: defaults.auto_open_console,
             launch: LaunchSession::new(),
+            real_launch: false,
+            launch_endpoints: LaunchEndpoints::default(),
+            launch_microsoft: MicrosoftAuthConfig::default(),
+            launch_data_root: None,
             clock: 0.0,
             toast_seq: 0,
             toasts: Vec::new(),
@@ -241,6 +257,7 @@ pub fn demo_state() -> LessState {
 pub fn state_from_profile_data(data: &less_profile::ProfileData) -> LessState {
     let mut state = LessState::default();
     state.apply_profile_data(data);
+    state.real_launch = true;
     state
 }
 
@@ -254,11 +271,17 @@ pub fn load_persisted_state() -> LessState {
             let mut state = state_from_profile_data(&data);
             state.profile_store = Some(store);
             state.auto_fetch_manifest = true;
+            state.real_launch = true;
             state
         }
         Err(err) => {
             eprintln!("[LessLauncher] Could not load profile: {err}");
-            LessState::default()
+            let mut state = LessState::default();
+            state.real_launch = true;
+            let message = format!("Cannot access LessLauncher app data directory: {err}");
+            state.onboarding_error = Some(message.clone());
+            state.add_log(LogLevel::Error, format!("[Launcher] {message}"));
+            state
         }
     }
 }
@@ -723,12 +746,17 @@ impl LessState {
         if let Some(expiry) = self.toasts.iter().map(|t| t.expires_at).reduce(f64::min) {
             tx.wake_at(expiry);
         }
-        if self.launch.phase().is_busy()
+        if self.launch.is_active()
             || !self.toasts.is_empty()
             || self.java_download.is_some()
             || self.wizard_manifest_job.is_some()
         {
-            tx.wake_after(Duration::from_millis(120));
+            let delay = if self.launch.is_active() && !self.launch.phase().is_running() {
+                Duration::from_millis(80)
+            } else {
+                Duration::from_millis(100)
+            };
+            tx.wake_after(delay);
         }
     }
 
@@ -787,15 +815,24 @@ impl LessState {
             .is_some_and(|path| Path::new(path).is_file())
     }
 
-    /// Directory where downloaded JREs are installed.
-    pub fn jre_install_root(&self) -> std::path::PathBuf {
-        if self.profile_store.is_some() {
-            less_config::app_data_dir()
-                .map(|dir| dir.join("jre"))
-                .unwrap_or_else(|_| std::env::temp_dir().join("less-launcher-jre"))
-        } else {
-            std::env::temp_dir().join(format!("less-launcher-jre-test-{}", std::process::id()))
+    /// Resolves the shared AppData root, honouring test/dev override.
+    pub fn app_data_root(&self) -> std::result::Result<PathBuf, String> {
+        match &self.launch_data_root {
+            Some(root) => Ok(root.clone()),
+            None => less_core::app_data_dir().map_err(|err| {
+                format!("Cannot resolve LessLauncher AppData directory: {err}")
+            }),
         }
+    }
+
+    /// Directory where downloaded JREs are installed (`<root>/runtime/jre`).
+    ///
+    /// Never silently falls back to the system temp directory. If the root cannot be resolved
+    /// this returns an empty path so callers/UI do not perform unexpected writes.
+    pub fn jre_install_root(&self) -> std::path::PathBuf {
+        self.app_data_root()
+            .map(|root| root.join("runtime").join("jre"))
+            .unwrap_or_default()
     }
 
     /// Selects the target Java major version for the Java profile popup.
@@ -1043,15 +1080,37 @@ impl LessState {
 
     /// Starts downloading and installing a JRE for `major` in a background thread.
     ///
-    /// The UI stays responsive; [`poll`] applies the result when the worker completes.
+    /// The UI stays responsive; [`poll`] applies the result when the worker completes. Partial
+    /// downloads and extraction staging live under `<root>/cache/tmp` and the installed runtime
+    /// under `<root>/runtime/jre`.
     pub fn download_jre(&mut self, major: u32, tx: &mut Tx) {
         if self.java_download.is_some() {
             return;
         }
         let target = self.java_dialog.unwrap_or(self.active_java_profile);
-        let root = self.jre_install_root();
-        let platform = less_jre::JrePlatform::current();
         let major_label = major.to_string();
+        let root = match self.app_data_root() {
+            Ok(root) => root,
+            Err(error) => {
+                self.add_log(
+                    LogLevel::Error,
+                    format!("[JRE] Download failed: {error}"),
+                );
+                self.toast(
+                    i18n::tf(
+                        self.lang,
+                        Key::SettingsJreDownloadFailed,
+                        &[("major", &major_label), ("error", &error)],
+                    ),
+                    ToastKind::Warning,
+                );
+                self.arm_timers(tx);
+                return;
+            }
+        };
+        let install_root = root.join("runtime").join("jre");
+        let scratch_root = root.join("cache").join("tmp");
+        let platform = less_jre::JrePlatform::current();
         self.add_log(
             LogLevel::Info,
             i18n::tf(self.lang, Key::SettingsJreDownloading, &[("major", &major_label)]),
@@ -1061,18 +1120,22 @@ impl LessState {
         let worker_slot = slot.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
-        let install_dir = root.join("adoptium").join(format!("java-{major}"));
+        let install_dir = install_root.join("adoptium").join(format!("java-{major}"));
         let worker_root = root.clone();
         std::thread::spawn(move || {
-            let provider = less_jre::Adoptium::new();
-            let result = less_jre::download_jre_cancellable(
-                &provider,
-                major,
-                &worker_root,
-                platform,
-                &worker_cancel,
-            )
-            .map(|installation| installation.executable)
+            let result = (|| -> less_error::Result<PathBuf> {
+                less_core::ensure_app_data_layout(&worker_root)?;
+                let provider = less_jre::Adoptium::new();
+                let installation = less_jre::download_jre_cancellable_with_scratch(
+                    &provider,
+                    major,
+                    &install_root,
+                    &scratch_root,
+                    platform,
+                    &worker_cancel,
+                )?;
+                Ok(installation.executable)
+            })()
             .map_err(|err| err.to_string());
             if let Ok(mut guard) = worker_slot.lock() {
                 *guard = Some(result);
@@ -1154,23 +1217,71 @@ impl LessState {
     // --- Launch ---
 
     fn apply_update(&mut self, update: less_launch::LaunchUpdate) {
-        let finished = update.phase == LaunchPhase::Running;
-        self.add_log(update.level, update.message);
-        if finished {
+        let progress_only = update.kind == LaunchUpdateKind::Progress;
+        let finished_running = update.phase == LaunchPhase::Running;
+        if !progress_only {
+            self.add_log(update.level, update.message.clone());
+        }
+        if !progress_only && finished_running {
             let name = self.launch.instance_name().to_string();
             self.toast(
                 i18n::tf(self.lang, Key::ToastLaunched, &[("name", &name)]),
                 ToastKind::Success,
             );
+        } else if update.kind == LaunchUpdateKind::Failed {
+            self.toast(update.message, ToastKind::Warning);
         }
+    }
+
+    /// Builds a real launch request from the active profile, instance and launch settings.
+    pub fn build_launch_request(&self, inst: &Instance) -> LaunchRequest {
+        let account = self.accounts.get(self.active_account);
+        let auth = account
+            .map(auth_for_account)
+            .unwrap_or_else(|| less_launch::LaunchAuth::offline("Player", "offline-player"));
+        let java_path = self
+            .java_profiles
+            .get(self.active_java_profile.min(self.java_profiles.len().saturating_sub(1)))
+            .and_then(|profile| profile.path.as_deref())
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .map(PathBuf::from);
+        let jvm_args = self
+            .java_profiles
+            .get(self.active_java_profile.min(self.java_profiles.len().saturating_sub(1)))
+            .map(|profile| {
+                profile
+                    .jvm_args
+                    .split_whitespace()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let width = self.res_width.text.trim().parse::<u32>().ok();
+        let height = self.res_height.text.trim().parse::<u32>().ok();
+        let mut request = LaunchRequest::new(inst.clone(), auth)
+            .with_ram_mb(u32::from(inst.ram_gb.max(1)) * 1024)
+            .with_jvm_args(jvm_args)
+            .with_endpoints(self.launch_endpoints.clone())
+            .with_microsoft_config(self.launch_microsoft.clone());
+        if let Some(path) = java_path {
+            request = request.with_java_path(path);
+        }
+        if let Some(root) = &self.launch_data_root {
+            request = request.with_data_root(root.clone());
+        }
+        if let (Some(width), Some(height)) = (width, height) {
+            if width > 0 && height > 0 {
+                request = request.with_resolution(width, height);
+            }
+        }
+        request
     }
 
     pub fn handle_launch(&mut self, tx: &mut Tx) {
         let phase = self.launch.phase();
-        if phase.is_busy() {
-            return;
-        }
-        if phase.is_running() {
+        // Clicking while busy or running cancels/kills the activity immediately.
+        if phase.is_busy() || phase.is_running() {
             if let Some(update) = self.launch.stop() {
                 self.add_log(update.level, update.message);
             }
@@ -1186,6 +1297,14 @@ impl LessState {
             self.arm_timers(tx);
             return;
         };
+        if self.real_launch {
+            let request = self.build_launch_request(&inst);
+            if let Some(update) = self.launch.begin_request(self.clock, request) {
+                self.apply_update(update);
+                self.arm_timers(tx);
+            }
+            return;
+        }
         if let Some(update) = self.launch.begin(self.clock, &inst) {
             self.apply_update(update);
             self.arm_timers(tx);
@@ -1549,7 +1668,7 @@ impl LessState {
         if kind == AccountKind::Microsoft {
             self.add_log(
                 LogLevel::Info,
-                format!("[Auth] Added Microsoft account {username} (OAuth simulated in MVP)"),
+                format!("[Auth] Added Microsoft account {username} (device-code sign-in at launch)"),
             );
         } else {
             self.add_log(LogLevel::Info, format!("[Auth] Added offline account {username}"));

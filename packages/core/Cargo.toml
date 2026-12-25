@@ -5,6 +5,7 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
+less-error = { workspace = true }
 less-jre = { workspace = true }
 serde = { version = "1", features = ["derive"] }
 

@@ -45,6 +45,27 @@ function readCargoMetadata(): CargoMetadata {
 }
 
 /** Package ids reachable from the desktop binary, in the resolved dependency graph. */
+type DependencyKind = { target?: string | null };
+type ResolvedNode = CargoMetadata["resolve"]["nodes"][number] & {
+  deps: (CargoMetadata["resolve"]["nodes"][number]["deps"][number] & {
+    dep_kinds?: DependencyKind[];
+  })[];
+};
+
+/** Target-specific dependencies for unsupported platforms (UEFI, WASM, mobile/console, ...). */
+function hasDesktopDependencyKind(dep: ResolvedNode["deps"][number]): boolean {
+  const kinds = (dep as { dep_kinds?: DependencyKind[] }).dep_kinds ?? [];
+  if (kinds.length === 0) return true;
+  if (kinds.some((kind) => !kind.target)) return true;
+  return kinds.some((kind) => {
+    const target = kind.target ?? "";
+    if (/uefi|wasm|wasi|emscripten|unknown|none/i.test(target)) return false;
+    const unsupportedOs =
+      /target_os = "(android|ios|visionos|tvos|watchos|xous|fuchsia|redox|haiku|aix|hurd|illumos|cygwin|dragonfly|freebsd|netbsd|openbsd|solaris|horizon|nuttx|vita|psp|vxworks)"/i;
+    return !unsupportedOs.test(target);
+  });
+}
+
 function reachableThirdParty(meta: CargoMetadata): CargoPackage[] {
   const byId = new Map(meta.packages.map((pkg) => [pkg.id, pkg]));
   const workspace = new Set(meta.workspace_members);
@@ -59,7 +80,10 @@ function reachableThirdParty(meta: CargoMetadata): CargoPackage[] {
     const id = stack.pop()!;
     if (seen.has(id)) continue;
     seen.add(id);
-    for (const dep of nodes.get(id)?.deps ?? []) stack.push(dep.pkg);
+    for (const dep of nodes.get(id)?.deps ?? []) {
+      if (!hasDesktopDependencyKind(dep)) continue;
+      stack.push(dep.pkg);
+    }
   }
 
   return [...seen]
