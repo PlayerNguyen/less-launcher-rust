@@ -416,7 +416,6 @@ dependencies = [
 name = "less-launch"
 version = "0.0.1"
 dependencies = [
- "flate2",
  "less-core",
  "less-error",
  "less-jre",
@@ -425,7 +424,6 @@ dependencies = [
  "serde_json",
  "sha1",
  "sha2",
- "tar",
  "ureq",
  "zip",
 ]

@@ -464,6 +464,7 @@ fn execute_launch(
         &paths,
         request,
         resolved.java_major,
+        resolved.java_component.as_deref(),
         cancel,
         reporter,
     )?;

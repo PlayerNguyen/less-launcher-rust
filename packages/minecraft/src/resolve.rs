@@ -292,6 +292,11 @@ pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<
         kind: details.kind.clone(),
         main_class: details.main_class.clone(),
         java_major: details.java_version.as_ref().map(|j| j.major_version).unwrap_or(8),
+        java_component: details
+            .java_version
+            .as_ref()
+            .map(|j| j.component.clone())
+            .filter(|component| !component.trim().is_empty()),
         assets: details.assets.clone().unwrap_or_else(|| "legacy".to_string()),
         asset_index: details.asset_index.clone(),
         log_config,

@@ -453,6 +453,8 @@ pub struct ResolvedVersion {
     pub main_class: String,
     /// Required Java major version (`8` when the manifest does not specify one).
     pub java_major: u32,
+    /// Official Mojang runtime component (for example `java-runtime-epsilon`), if specified.
+    pub java_component: Option<String>,
     /// Asset index name from `assets` (defaults to `legacy`).
     pub assets: String,
     /// Asset index metadata (URL, sha1, size).

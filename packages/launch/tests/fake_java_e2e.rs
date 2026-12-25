@@ -194,29 +194,51 @@ fn fixture(base: &str, runtime_archive: Option<&[u8]>) -> (HashMap<String, Vec<u
         + asset_object.len()
         + log_xml.len()) as u64;
 
-    if let Some(archive) = runtime_archive {
-        let checksum = less_launch::download::sha256_bytes(archive);
-        let assets_url = less_jre::Adoptium::with_base_url(format!("{base}/adoptium"))
-            .assets_url(25, less_jre::JrePlatform::current());
-        let assets_path = assets_url
-            .strip_prefix(base)
-            .expect("adoptium url uses configured base")
-            .to_string();
-        let assets_json = serde_json::json!([{
-            "binary": {
-                "package": {
-                    "checksum": checksum,
-                    "link": format!("{base}/runtime.tar.gz"),
-                    "name": "jre25.tar.gz"
+    if let Some(runtime_java) = runtime_archive {
+        let java_path = format!(
+            "jre.bundle/Contents/Home/bin/{}",
+            less_jre::java_executable_name()
+        );
+        let manifest_json = serde_json::json!({
+            "files": {
+                "jre.bundle": { "type": "directory" },
+                "jre.bundle/Contents": { "type": "directory" },
+                "jre.bundle/Contents/Home": { "type": "directory" },
+                "jre.bundle/Contents/Home/bin": { "type": "directory" },
+                java_path: {
+                    "type": "file",
+                    "executable": true,
+                    "downloads": {
+                        "raw": {
+                            "url": format!("{base}/runtime-java"),
+                            "sha1": sha1_bytes(runtime_java),
+                            "size": runtime_java.len()
+                        }
+                    }
                 }
-            },
-            "version": { "openjdk_version": "25.0.1" }
-        }])
+            }
+        })
         .to_string()
         .into_bytes();
-        routes.insert(assets_path, assets_json);
-        routes.insert("/runtime.tar.gz".to_string(), archive.to_vec());
-        expected_total += archive.len() as u64;
+        let platform_key = host_runtime_platform_key();
+        let catalog_json = serde_json::json!({
+            platform_key: {
+                "java-runtime-epsilon": [{
+                    "manifest": {
+                        "url": format!("{base}/runtime-manifest.json"),
+                        "sha1": sha1_bytes(&manifest_json),
+                        "size": manifest_json.len()
+                    },
+                    "version": { "name": "25.0.5.1-1" }
+                }]
+            }
+        })
+        .to_string()
+        .into_bytes();
+        routes.insert("/runtime-catalog.json".to_string(), catalog_json);
+        routes.insert("/runtime-manifest.json".to_string(), manifest_json);
+        routes.insert("/runtime-java".to_string(), runtime_java.to_vec());
+        expected_total += runtime_java.len() as u64;
     }
 
     (routes, expected_total)
@@ -226,18 +248,20 @@ fn fixture_routes(base: &str) -> HashMap<String, Vec<u8>> {
     fixture(base, None).0
 }
 
-fn fake_jre_archive() -> Vec<u8> {
-    let executable = format!("jdk-25/bin/{}", less_jre::java_executable_name());
-    let data = b"#!/bin/sh\necho \"runtime-java-ran: $@\"\nexit 0\n";
-    let encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    let mut builder = tar::Builder::new(encoder);
-    let mut header = tar::Header::new_gnu();
-    header.set_size(data.len() as u64);
-    header.set_mode(0o755);
-    header.set_cksum();
-    builder.append_data(&mut header, &executable, &data[..]).unwrap();
-    let encoder = builder.into_inner().unwrap();
-    encoder.finish().unwrap()
+fn host_runtime_platform_key() -> &'static str {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => "mac-os-arm64",
+        ("macos", _) => "mac-os",
+        ("windows", "aarch64") => "windows-arm64",
+        ("windows", "x86") => "windows-x86",
+        ("windows", _) => "windows-x64",
+        ("linux", "x86") => "linux-i386",
+        _ => "linux",
+    }
+}
+
+fn fake_runtime_java() -> Vec<u8> {
+    b"#!/bin/sh\necho \"runtime-java-ran: $@\"\nexit 0\n".to_vec()
 }
 
 fn wait_for_launch(session: &mut LaunchSession, timeout: Duration) -> Vec<less_launch::LaunchUpdate> {
@@ -287,6 +311,7 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
         manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
         resources_base_url: format!("{}/resources", server.base_url),
         libraries_base_url: format!("{}/libraries", server.base_url),
+        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
         adoptium_api_base_url: format!("{}/adoptium", server.base_url),
     };
     let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-steve"))
@@ -471,16 +496,17 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
 fn downloads_missing_runtime_and_counts_it_in_progress_total() {
     let root = temp_root("runtime");
     fs::create_dir_all(&root).unwrap();
-    let archive = fake_jre_archive();
-    let archive_for_server = archive.clone();
+    let runtime_java = fake_runtime_java();
+    let runtime_for_server = runtime_java.clone();
     let server = MockServer::start(move |base| {
-        fixture(base, Some(&archive_for_server)).0
+        fixture(base, Some(&runtime_for_server)).0
     });
-    let (_, expected_total) = fixture(&server.base_url, Some(&archive));
+    let (_, expected_total) = fixture(&server.base_url, Some(&runtime_java));
     let endpoints = LaunchEndpoints {
         manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
         resources_base_url: format!("{}/resources", server.base_url),
         libraries_base_url: format!("{}/libraries", server.base_url),
+        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
         adoptium_api_base_url: format!("{}/adoptium", server.base_url),
     };
     let mut instance = seed_instances().remove(0);
@@ -515,10 +541,11 @@ fn downloads_missing_runtime_and_counts_it_in_progress_total() {
     assert!(joined.contains("Installed Java 25"), "logs:\n{joined}");
     assert!(joined.contains("runtime-java-ran:"), "logs:\n{joined}");
     assert!(
-        root.join("runtime/adoptium/java-25/bin")
+        root.join("runtime/java-runtime-epsilon/jre.bundle/Contents/Home/bin")
             .join(less_jre::java_executable_name())
             .is_file()
     );
+    assert!(root.join("runtime/java-runtime-epsilon/.less-runtime-complete").is_file());
     let max_total = updates
         .iter()
         .filter_map(|update| update.progress.as_ref())
@@ -526,7 +553,34 @@ fn downloads_missing_runtime_and_counts_it_in_progress_total() {
         .max()
         .unwrap_or(0);
     assert_eq!(max_total, expected_total, "runtime bytes missing from progress total");
-    assert!(server.hit_count("/runtime.tar.gz") == 1);
+    assert_eq!(server.hit_count("/runtime-java"), 1);
+    let catalog_hits = server.hit_count("/runtime-catalog.json");
+    let manifest_hits = server.hit_count("/runtime-manifest.json");
+    assert_eq!(catalog_hits, 1);
+    assert_eq!(manifest_hits, 1);
+
+    // The installed official runtime is reused by the next launch without downloading again.
+    let mut instance = seed_instances().remove(0);
+    instance.id = "runtime-test".into();
+    instance.name = "Runtime Test".into();
+    instance.version = "26.4.1".into();
+    let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-runtime"))
+        .with_data_root(&root)
+        .with_endpoints(LaunchEndpoints {
+            manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
+            resources_base_url: format!("{}/resources", server.base_url),
+            libraries_base_url: format!("{}/libraries", server.base_url),
+            java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
+            adoptium_api_base_url: format!("{}/adoptium", server.base_url),
+        })
+        .with_platform(Platform::linux());
+    let mut session = LaunchSession::new();
+    session.begin_request(0.0, request).unwrap();
+    let updates = wait_for_launch(&mut session, Duration::from_secs(20));
+    assert!(!updates.iter().any(|update| update.kind == LaunchUpdateKind::Failed));
+    assert_eq!(server.hit_count("/runtime-java"), 1);
+    assert_eq!(server.hit_count("/runtime-catalog.json"), catalog_hits);
+    assert_eq!(server.hit_count("/runtime-manifest.json"), manifest_hits);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -550,6 +604,7 @@ fn stop_kills_running_game_promptly() {
         manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
         resources_base_url: format!("{}/resources", server.base_url),
         libraries_base_url: format!("{}/libraries", server.base_url),
+        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
         adoptium_api_base_url: format!("{}/adoptium", server.base_url),
     };
     let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-sleep"))

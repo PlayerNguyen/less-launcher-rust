@@ -441,6 +441,7 @@ mod tests {
             kind: String::new(),
             main_class: String::new(),
             java_major: 21,
+            java_component: None,
             assets: "legacy".into(),
             asset_index: None,
             log_config: None,

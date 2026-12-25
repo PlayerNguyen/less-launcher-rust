@@ -16,6 +16,3 @@ sha2 = "0.10"
 ureq = "3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
-[dev-dependencies]
-flate2 = "1"
-tar = "0.4"
