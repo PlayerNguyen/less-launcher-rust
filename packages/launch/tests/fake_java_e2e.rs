@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 mod common;
 
 use less_core::seed_instances;
-use less_launch::download::sha1_bytes;
+use less_hasher::sha1_bytes;
 use less_launch::{
     LaunchAuth, LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchStage,
     LaunchUpdate, LaunchUpdateKind,
@@ -629,6 +629,7 @@ fn verify_every_launch_toggle_controls_cache_rehashing() {
     let _ = fs::remove_dir_all(&root);
 }
 
+#[cfg(unix)]
 #[test]
 fn stop_kills_running_game_promptly() {
     let root = temp_root("stop-running");

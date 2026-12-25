@@ -8,193 +8,16 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use less_error::{Error, Result};
+use less_hasher::{HashAlgorithm, Hasher, hash_file_with, matches_hex};
+use less_http_client::HttpClient;
 use less_minecraft::DownloadTask;
-use sha1::{Digest, Sha1};
-use sha2::Sha256;
+use less_paths::{AppPaths, safe_join};
 
 use crate::error::{check_cancelled, io_context};
 use crate::model::LaunchStage;
-use crate::paths::{AppPaths, safe_join};
 use crate::reporter::Reporter;
-
-/// Timeout for small metadata calls.
-const METADATA_TIMEOUT: Duration = Duration::from_secs(60);
-/// Overall timeout for large downloads.
-const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
-
-/// Blocking HTTP client shared by launch workers. Never use from the UI thread.
-#[derive(Clone)]
-pub struct HttpClient {
-    metadata_agent: ureq::Agent,
-    download_agent: ureq::Agent,
-}
-
-impl Default for HttpClient {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl HttpClient {
-    pub fn new() -> Self {
-        let metadata_agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(METADATA_TIMEOUT))
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .http_status_as_error(false)
-            .build()
-            .into();
-        let download_agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(DOWNLOAD_TIMEOUT))
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .build()
-            .into();
-        HttpClient {
-            metadata_agent,
-            download_agent,
-        }
-    }
-
-    /// Fetches a small text/JSON document, failing on non-2xx status.
-    pub fn get_text(&self, url: &str) -> Result<String> {
-        let mut response = self
-            .metadata_agent
-            .get(url)
-            .call()
-            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
-        read_success_body(&mut response, url)
-    }
-
-    /// Fetches JSON and verifies an optional SHA1/size against the raw body bytes.
-    pub fn get_json_verified<T: serde::de::DeserializeOwned>(
-        &self,
-        url: &str,
-        expected_sha1: Option<&str>,
-        expected_size: Option<u64>,
-    ) -> Result<T> {
-        let body = self.get_text(url)?;
-        let bytes = body.as_bytes();
-        if let Some(size) = expected_size
-            && bytes.len() as u64 != size
-        {
-            return Err(Error::InvalidInput(format!(
-                "size mismatch for {url}: expected {size}, got {}",
-                bytes.len()
-            )));
-        }
-        if let Some(expected) = expected_sha1
-            && !expected.trim().is_empty()
-        {
-            let actual = sha1_bytes(bytes);
-            if !actual.eq_ignore_ascii_case(expected) {
-                return Err(Error::InvalidInput(format!(
-                    "sha1 mismatch for {url}: expected {expected}, got {actual}"
-                )));
-            }
-        }
-        Ok(serde_json::from_str(&body)?)
-    }
-
-    pub fn post_form(&self, url: &str, form: &[(&str, &str)]) -> Result<String> {
-        let mut response = self
-            .metadata_agent
-            .post(url)
-            .send_form(form.iter().copied())
-            .map_err(|err| Error::Http(format!("POST {url}: {err}")))?;
-        read_success_body(&mut response, url)
-    }
-
-    /// POST form and return the status code and body regardless of HTTP error status.
-    pub fn post_form_status(
-        &self,
-        url: &str,
-        form: &[(&str, &str)],
-    ) -> Result<(u16, String)> {
-        let mut response = self
-            .metadata_agent
-            .post(url)
-            .send_form(form.iter().copied())
-            .map_err(|err| Error::Http(format!("POST {url}: {err}")))?;
-        let status = response.status().as_u16();
-        let body = response
-            .body_mut()
-            .read_to_string()
-            .map_err(|err| Error::Http(format!("POST {url}: {err}")))?;
-        Ok((status, body))
-    }
-
-    pub fn post_json(
-        &self,
-        url: &str,
-        body: &serde_json::Value,
-        headers: &[(&str, &str)],
-    ) -> Result<String> {
-        let mut request = self
-            .metadata_agent
-            .post(url)
-            .header("Content-Type", "application/json");
-        for (name, value) in headers {
-            request = request.header(*name, *value);
-        }
-        let mut response = request
-            .header("Content-Type", "application/json")
-            .send(body.to_string())
-            .map_err(|err| Error::Http(format!("POST {url}: {err}")))?;
-        read_success_body(&mut response, url)
-    }
-
-    pub fn get_json_with_bearer<T: serde::de::DeserializeOwned>(
-        &self,
-        url: &str,
-        token: &str,
-    ) -> Result<T> {
-        let mut response = self
-            .metadata_agent
-            .get(url)
-            .header("Authorization", &format!("Bearer {token}"))
-            .call()
-            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
-        let body = read_success_body(&mut response, url)?;
-        Ok(serde_json::from_str(&body)?)
-    }
-}
-
-fn read_success_body(response: &mut ureq::http::Response<ureq::Body>, url: &str) -> Result<String> {
-    let status = response.status().as_u16();
-    let body = response
-        .body_mut()
-        .read_to_string()
-        .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
-    if !(200..300).contains(&status) {
-        return Err(Error::Http(format!("{url} returned HTTP {status}: {body}")));
-    }
-    Ok(body)
-}
-
-/// Hex-encoded SHA-1 digest.
-pub fn sha1_bytes(bytes: &[u8]) -> String {
-    let mut hasher = Sha1::new();
-    hasher.update(bytes);
-    hex(&hasher.finalize())
-}
-
-/// Hex-encoded SHA-256 digest.
-pub fn sha256_bytes(bytes: &[u8]) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    hex(&hasher.finalize())
-}
-
-fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        use std::fmt::Write as _;
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
-}
 
 /// Computes the SHA-1 of a file, checking cancellation and emitting throttled progress between
 /// chunks so large verifications show the `Verifying` stage in the UI.
@@ -203,22 +26,14 @@ pub fn sha1_file(
     cancel: &AtomicBool,
     reporter: Option<&mut Reporter>,
 ) -> Result<String> {
-    let mut file = fs::File::open(path)?;
-    let mut hasher = Sha1::new();
-    let mut buffer = [0u8; 64 * 1024];
     let mut reporter = reporter;
-    loop {
+    hash_file_with(path, HashAlgorithm::Sha1, || {
         check_cancelled(|| cancel.load(Ordering::SeqCst))?;
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
         if let Some(reporter) = reporter.as_deref_mut() {
             reporter.emit(false);
         }
-    }
-    Ok(hex(&hasher.finalize()))
+        Ok(())
+    })
 }
 
 /// Downloads `task` into the AppData root, verifying size/SHA-1 and handling cache hits.
@@ -246,7 +61,7 @@ pub fn download_task(
                 let hash_ok = match task.sha1.as_deref().filter(|sha| !sha.trim().is_empty()) {
                     Some(expected) => {
                         let actual = sha1_file(&target, cancel, Some(reporter))?;
-                        actual.eq_ignore_ascii_case(expected)
+                        matches_hex(&actual, expected)
                     }
                     None => true,
                 };
@@ -351,14 +166,14 @@ fn verify_checksum(
 ) -> Result<()> {
     match kind {
         ChecksumKind::Sha1(Some(expected)) if !expected.trim().is_empty() => {
-            if !actual_sha1.eq_ignore_ascii_case(expected) {
+            if !matches_hex(actual_sha1, expected) {
                 return Err(Error::InvalidInput(format!(
                     "sha1 mismatch for {url}: expected {expected}, got {actual_sha1}"
                 )));
             }
         }
         ChecksumKind::Sha256(Some(expected)) if !expected.trim().is_empty() => {
-            if !actual_sha256.eq_ignore_ascii_case(expected) {
+            if !matches_hex(actual_sha256, expected) {
                 return Err(Error::InvalidInput(format!(
                     "sha256 mismatch for {url}: expected {expected}, got {actual_sha256}"
                 )));
@@ -379,11 +194,7 @@ fn stream_url_to_file(
     reporter: &mut Reporter,
 ) -> Result<()> {
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
-    let mut response = client
-        .download_agent
-        .get(url)
-        .call()
-        .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
+    let mut response = client.get_download(url)?;
     let content_length = response.body().content_length();
     if let Some(total) = content_length
         && expected_size.is_none()
@@ -400,8 +211,8 @@ fn stream_url_to_file(
     }
     let mut file = fs::File::create(part)
         .map_err(|err| io_context("cannot create partial download", part, &err))?;
-    let mut sha1 = Sha1::new();
-    let mut sha256 = Sha256::new();
+    let mut sha1 = Hasher::sha1();
+    let mut sha256 = Hasher::sha256();
     let mut reader = response.body_mut().as_reader();
     let mut buffer = [0u8; 64 * 1024];
     let mut written: u64 = 0;
@@ -433,8 +244,8 @@ fn stream_url_to_file(
     }
     verify_checksum(
         &checksum,
-        &hex(&sha1.finalize()),
-        &hex(&sha256.finalize()),
+        &sha1.finish(),
+        &sha256.finish(),
         url,
     )?;
     reporter.emit(false);
@@ -454,18 +265,6 @@ impl Reporter {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn sha1_and_sha256_match_known_vectors() {
-        assert_eq!(
-            sha1_bytes(b"abc"),
-            "a9993e364706816aba3e25717850c26c9cd0d89d"
-        );
-        assert_eq!(
-            sha256_bytes(b"abc"),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
-    }
 
     #[test]
     fn verification_rejects_bad_checksums() {

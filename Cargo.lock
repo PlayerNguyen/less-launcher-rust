@@ -355,6 +355,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-auth"
+version = "0.0.1"
+dependencies = [
+ "less-core",
+ "less-error",
+ "less-http-client",
+ "less-minecraft",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "less-config"
 version = "0.0.1"
 dependencies = [
@@ -380,6 +392,26 @@ name = "less-error"
 version = "0.0.1"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "less-hasher"
+version = "0.0.1"
+dependencies = [
+ "less-error",
+ "sha1",
+ "sha2",
+]
+
+[[package]]
+name = "less-http-client"
+version = "0.0.1"
+dependencies = [
+ "less-error",
+ "less-hasher",
+ "serde",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]
@@ -416,15 +448,17 @@ dependencies = [
 name = "less-launch"
 version = "0.0.1"
 dependencies = [
+ "less-auth",
  "less-core",
  "less-error",
+ "less-hasher",
+ "less-http-client",
  "less-jre",
+ "less-logging",
  "less-minecraft",
+ "less-paths",
  "serde",
  "serde_json",
- "sha1",
- "sha2",
- "ureq",
  "zip",
 ]
 
@@ -446,6 +480,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-logging"
+version = "0.0.1"
+dependencies = [
+ "less-core",
+ "less-error",
+]
+
+[[package]]
 name = "less-minecraft"
 version = "0.0.1"
 dependencies = [
@@ -454,6 +496,14 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
+]
+
+[[package]]
+name = "less-paths"
+version = "0.0.1"
+dependencies = [
+ "less-core",
+ "less-error",
 ]
 
 [[package]]

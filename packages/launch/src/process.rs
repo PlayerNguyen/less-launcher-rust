@@ -12,10 +12,10 @@ use std::time::Duration;
 
 use less_core::LogLevel;
 use less_error::{Error, Result};
+use less_logging::Log;
 use less_minecraft::LaunchCommand;
 
 use crate::error::{context, io_context};
-use crate::log_file::LogFile;
 use crate::model::{LaunchPhase, LaunchUpdate};
 
 /// Process exit summary.
@@ -58,7 +58,7 @@ pub fn spawn_game(
     game_dir: &Path,
     child_slot: ChildSlot,
     tx: Sender<LaunchUpdate>,
-    log_file: Option<LogFile>,
+    game_log: Option<Log>,
 ) -> Result<RunningProcess> {
     fs::create_dir_all(game_dir)
         .map_err(|err| io_context("cannot create game directory", game_dir, &err))?;
@@ -86,15 +86,15 @@ pub fn spawn_game(
     let mut readers = Vec::new();
     if let Some(stdout) = child.stdout.take() {
         let tx = tx.clone();
-        let log_file = log_file.clone();
+        let game_log = game_log.clone();
         readers.push(thread::spawn(move || {
-            stream_lines(stdout, tx, LogLevel::Info, log_file)
+            stream_lines(stdout, tx, LogLevel::Info, game_log)
         }));
     }
     if let Some(stderr) = child.stderr.take() {
         let tx = tx.clone();
         readers.push(thread::spawn(move || {
-            stream_lines(stderr, tx, LogLevel::Warn, log_file)
+            stream_lines(stderr, tx, LogLevel::Warn, game_log)
         }));
     }
     {
@@ -113,16 +113,19 @@ fn stream_lines<R: std::io::Read>(
     reader: R,
     tx: Sender<LaunchUpdate>,
     level: LogLevel,
-    log_file: Option<LogFile>,
+    game_log: Option<Log>,
 ) {
     let buffered = BufReader::new(reader);
     for line in buffered.lines() {
         match line {
             Ok(line) => {
-                let message = format!("[Game] {line}");
-                if let Some(log_file) = &log_file {
-                    log_file.append(level, &message);
-                }
+                let message = match &game_log {
+                    Some(log) => {
+                        log.log(level, &line);
+                        log.format(&line)
+                    }
+                    None => format!("[Game] {line}"),
+                };
                 if tx
                     .send(LaunchUpdate::log(
                         LaunchPhase::Running,

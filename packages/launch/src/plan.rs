@@ -7,12 +7,12 @@
 use std::path::Path;
 
 use less_error::Result;
+use less_http_client::HttpClient;
 use less_minecraft::assets::asset_tasks_with_base;
 use less_minecraft::{AssetIndex, DownloadTask, Platform, VersionManifest};
+use less_paths::{AppPaths, safe_join};
 
-use crate::download::HttpClient;
 use crate::model::LaunchEndpoints;
-use crate::paths::{AppPaths, safe_join};
 
 /// Tasks needed for a launch (excluding asset objects, which require fetching the index first).
 pub fn base_tasks(resolved: &less_minecraft::ResolvedVersion) -> Vec<DownloadTask> {

@@ -1,20 +1,127 @@
 //! Account authentication for offline and Microsoft device-code flows.
 //!
-//! Offline credentials are built directly. The Microsoft flow performs:
+//! Authentication is built on the [`AccountAuthenticator`] strategy trait so each account kind
+//! (offline credentials, already-issued Microsoft tokens and the Microsoft device-code flow) is a
+//! separate, interchangeable implementation. The Microsoft flow performs:
 //! device code -> OAuth token -> Xbox Live -> XSTS -> Minecraft services token -> profile.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use less_core::{Account, AccountKind};
+use less_core::{Account, AccountKind, LogLevel};
 use less_error::{Error, Result};
+use less_http_client::HttpClient;
+use less_minecraft::AuthInfo;
 use serde::{Deserialize, Serialize};
 
-use crate::download::HttpClient;
-use crate::error::check_cancelled;
-use crate::model::{LaunchAuth, MicrosoftAuthConfig};
-use crate::reporter::Reporter;
+/// Error message used when authentication was cancelled by the user.
+const CANCELLED_MESSAGE: &str = "launch cancelled";
+
+fn check_cancelled(cancelled: impl FnOnce() -> bool) -> Result<()> {
+    if cancelled() {
+        Err(Error::Other(CANCELLED_MESSAGE.to_string()))
+    } else {
+        Ok(())
+    }
+}
+
+/// Receives auth progress messages so the launcher can display them in Console/Logs.
+pub trait AuthObserver {
+    /// Records one authentication log line.
+    fn log(&self, level: LogLevel, message: &str);
+}
+
+/// Observer used when no logger is attached.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoopAuthObserver;
+
+impl AuthObserver for NoopAuthObserver {
+    fn log(&self, _level: LogLevel, _message: &str) {}
+}
+
+/// Strategy trait implemented by every account authenticator.
+pub trait AccountAuthenticator {
+    /// Resolves this account into Minecraft launch credentials.
+    fn authenticate(
+        &self,
+        cancel: &AtomicBool,
+        observer: &dyn AuthObserver,
+    ) -> Result<AuthInfo>;
+}
+
+/// Offline-mode authenticator.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OfflineAuthenticator {
+    username: String,
+    uuid: String,
+}
+
+impl OfflineAuthenticator {
+    /// Creates an offline authenticator for a username and player UUID.
+    pub fn new(username: impl Into<String>, uuid: impl Into<String>) -> Self {
+        OfflineAuthenticator {
+            username: username.into(),
+            uuid: uuid.into(),
+        }
+    }
+}
+
+impl AccountAuthenticator for OfflineAuthenticator {
+    fn authenticate(
+        &self,
+        _cancel: &AtomicBool,
+        _observer: &dyn AuthObserver,
+    ) -> Result<AuthInfo> {
+        Ok(AuthInfo::offline(self.username.clone(), self.uuid.clone()))
+    }
+}
+
+/// Authenticator for an already-issued Microsoft/Minecraft token.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MicrosoftAccountAuthenticator {
+    username: String,
+    uuid: String,
+    access_token: String,
+    xuid: String,
+    client_id: String,
+}
+
+impl MicrosoftAccountAuthenticator {
+    /// Creates an authenticator from persisted Microsoft account fields.
+    pub fn new(
+        username: impl Into<String>,
+        uuid: impl Into<String>,
+        access_token: impl Into<String>,
+        xuid: impl Into<String>,
+        client_id: impl Into<String>,
+    ) -> Self {
+        MicrosoftAccountAuthenticator {
+            username: username.into(),
+            uuid: uuid.into(),
+            access_token: access_token.into(),
+            xuid: xuid.into(),
+            client_id: client_id.into(),
+        }
+    }
+}
+
+impl AccountAuthenticator for MicrosoftAccountAuthenticator {
+    fn authenticate(
+        &self,
+        _cancel: &AtomicBool,
+        _observer: &dyn AuthObserver,
+    ) -> Result<AuthInfo> {
+        let mut info = AuthInfo::microsoft(
+            self.username.clone(),
+            self.uuid.clone(),
+            self.access_token.clone(),
+        );
+        info.xuid = self.xuid.clone();
+        info.client_id = self.client_id.clone();
+        Ok(info)
+    }
+}
 
 /// OAuth device-code response from Microsoft Identity Platform.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -394,6 +501,39 @@ impl MicrosoftAuthenticator {
     }
 }
 
+impl AccountAuthenticator for MicrosoftAuthenticator {
+    fn authenticate(
+        &self,
+        cancel: &AtomicBool,
+        observer: &dyn AuthObserver,
+    ) -> Result<AuthInfo> {
+        observer.log(
+            LogLevel::Info,
+            "[Auth] Starting Microsoft device-code sign-in...",
+        );
+        let session = self.authenticate_device_code(
+            |device| {
+                observer.log(
+                    LogLevel::Warn,
+                    &format!(
+                        "[Auth] Open {} and enter code {} (expires in {}s)",
+                        device.verification_uri, device.user_code, device.expires_in
+                    ),
+                );
+            },
+            cancel,
+        )?;
+        observer.log(
+            LogLevel::Info,
+            &format!("[Auth] Signed in as {} ({})", session.username, session.uuid),
+        );
+        let mut info = AuthInfo::microsoft(session.username, session.uuid, session.access_token);
+        info.client_id = self.config.client_id.clone();
+        info.xuid = session.xuid;
+        Ok(info)
+    }
+}
+
 impl MicrosoftTokenResponse {
     fn default_with_placeholder() -> Self {
         MicrosoftTokenResponse {
@@ -407,17 +547,72 @@ impl MicrosoftTokenResponse {
     }
 }
 
-/// Resolves [`LaunchAuth`] into Minecraft auth fields for command-line substitution.
+/// Microsoft OAuth endpoints used by the device-code flow.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MicrosoftAuthConfig {
+    pub client_id: String,
+    pub device_code_url: String,
+    pub token_url: String,
+    pub xbox_live_url: String,
+    pub xsts_url: String,
+    pub minecraft_login_url: String,
+    pub minecraft_profile_url: String,
+}
+
+impl Default for MicrosoftAuthConfig {
+    fn default() -> Self {
+        MicrosoftAuthConfig {
+            client_id: std::env::var("LESS_LAUNCHER_MS_CLIENT_ID").unwrap_or_default(),
+            device_code_url: "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"
+                .into(),
+            token_url: "https://login.microsoftonline.com/consumers/oauth2/v2.0/token".into(),
+            xbox_live_url: "https://user.auth.xboxlive.com/user/authenticate".into(),
+            xsts_url: "https://xsts.auth.xboxlive.com/xsts/authorize".into(),
+            minecraft_login_url: "https://api.minecraftservices.com/authentication/login_with_xbox"
+                .into(),
+            minecraft_profile_url: "https://api.minecraftservices.com/minecraft/profile".into(),
+        }
+    }
+}
+
+/// How the player authenticates for this launch.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LaunchAuth {
+    /// Offline-mode credentials.
+    Offline { username: String, uuid: String },
+    /// Already-authenticated Microsoft/Xbox/Minecraft account.
+    Microsoft {
+        username: String,
+        uuid: String,
+        access_token: String,
+        xuid: String,
+        client_id: String,
+    },
+    /// Start the Microsoft device-code flow on the worker thread and log the user code.
+    MicrosoftDeviceFlow,
+}
+
+impl LaunchAuth {
+    /// Builds offline credentials for a username/uuid pair.
+    pub fn offline(username: impl Into<String>, uuid: impl Into<String>) -> Self {
+        LaunchAuth::Offline {
+            username: username.into(),
+            uuid: uuid.into(),
+        }
+    }
+}
+
+/// Selects the matching [`AccountAuthenticator`] strategy and resolves `auth` into launch fields.
 pub fn resolve_auth(
     client: &HttpClient,
     auth: &LaunchAuth,
     microsoft: &MicrosoftAuthConfig,
     cancel: &AtomicBool,
-    reporter: &Reporter,
-) -> Result<less_minecraft::AuthInfo> {
-    match auth {
+    observer: &dyn AuthObserver,
+) -> Result<AuthInfo> {
+    let authenticator: Box<dyn AccountAuthenticator> = match auth {
         LaunchAuth::Offline { username, uuid } => {
-            Ok(less_minecraft::AuthInfo::offline(username.clone(), uuid.clone()))
+            Box::new(OfflineAuthenticator::new(username.clone(), uuid.clone()))
         }
         LaunchAuth::Microsoft {
             username,
@@ -425,51 +620,19 @@ pub fn resolve_auth(
             access_token,
             xuid,
             client_id,
-        } => {
-            let mut info = less_minecraft::AuthInfo::microsoft(
-                username.clone(),
-                uuid.clone(),
-                access_token.clone(),
-            );
-            info.xuid = xuid.clone();
-            info.client_id = client_id.clone();
-            Ok(info)
-        }
-        LaunchAuth::MicrosoftDeviceFlow => {
-            let authenticator = MicrosoftAuthenticator::new(client.clone(), microsoft.clone());
-            reporter.log(
-                less_core::LogLevel::Info,
-                "[Auth] Starting Microsoft device-code sign-in...".to_string(),
-            );
-            let session = authenticator.authenticate_device_code(
-                |device| {
-                    reporter.log(
-                        less_core::LogLevel::Warn,
-                        format!(
-                            "[Auth] Open {} and enter code {} (expires in {}s)",
-                            device.verification_uri, device.user_code, device.expires_in
-                        ),
-                    );
-                },
-                cancel,
-            )?;
-            reporter.log(
-                less_core::LogLevel::Info,
-                format!(
-                    "[Auth] Signed in as {} ({})",
-                    session.username, session.uuid
-                ),
-            );
-            let mut info = less_minecraft::AuthInfo::microsoft(
-                session.username,
-                session.uuid,
-                session.access_token,
-            );
-            info.client_id = microsoft.client_id.clone();
-            info.xuid = session.xuid;
-            Ok(info)
-        }
-    }
+        } => Box::new(MicrosoftAccountAuthenticator::new(
+            username.clone(),
+            uuid.clone(),
+            access_token.clone(),
+            xuid.clone(),
+            client_id.clone(),
+        )),
+        LaunchAuth::MicrosoftDeviceFlow => Box::new(MicrosoftAuthenticator::new(
+            client.clone(),
+            microsoft.clone(),
+        )),
+    };
+    authenticator.authenticate(cancel, observer)
 }
 
 /// Maps a persisted account to the launch auth mode.
@@ -486,23 +649,28 @@ pub fn auth_for_account(account: &Account) -> LaunchAuth {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
 
-    fn test_reporter() -> Reporter {
-        Reporter::new(
-            std::sync::mpsc::channel().0,
-            crate::LaunchPhase::Preparing,
-            crate::LaunchStage::Preparing,
-        )
+    #[derive(Default)]
+    struct RecordingObserver {
+        lines: Mutex<Vec<String>>,
+    }
+
+    impl AuthObserver for RecordingObserver {
+        fn log(&self, _level: LogLevel, message: &str) {
+            self.lines.lock().unwrap().push(message.to_string());
+        }
     }
 
     #[test]
     fn offline_auth_builds_legacy_auth_info() {
+        let observer = RecordingObserver::default();
         let info = resolve_auth(
             &HttpClient::new(),
             &LaunchAuth::offline("Steve", "uuid-steve"),
             &MicrosoftAuthConfig::default(),
             &AtomicBool::new(false),
-            &test_reporter(),
+            &observer,
         )
         .unwrap();
         assert_eq!(info.username, "Steve");
@@ -513,6 +681,7 @@ mod tests {
 
     #[test]
     fn microsoft_auth_builds_msa_auth_info() {
+        let observer = RecordingObserver::default();
         let info = resolve_auth(
             &HttpClient::new(),
             &LaunchAuth::Microsoft {
@@ -524,13 +693,23 @@ mod tests {
             },
             &MicrosoftAuthConfig::default(),
             &AtomicBool::new(false),
-            &test_reporter(),
+            &observer,
         )
         .unwrap();
         assert_eq!(info.user_type, "msa");
         assert_eq!(info.access_token, "token");
         assert_eq!(info.xuid, "xuid-1");
         assert_eq!(info.client_id, "client");
+    }
+
+    #[test]
+    fn offline_authenticator_is_usable_as_strategy() {
+        let authenticator: Box<dyn AccountAuthenticator> =
+            Box::new(OfflineAuthenticator::new("Steve", "uuid-steve"));
+        let info = authenticator
+            .authenticate(&AtomicBool::new(false), &NoopAuthObserver)
+            .unwrap();
+        assert_eq!(info.username, "Steve");
     }
 
     #[test]

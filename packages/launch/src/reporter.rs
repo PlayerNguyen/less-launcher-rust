@@ -3,9 +3,10 @@
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
+use less_auth::AuthObserver;
 use less_core::LogLevel;
+use less_logging::{Log, LogFactory};
 
-use crate::log_file::LogFile;
 use crate::model::{LaunchPhase, LaunchStage, LaunchUpdate, ProgressSnapshot};
 use crate::progress::{ByteCounters, ProgressTracker};
 
@@ -17,7 +18,8 @@ pub struct Reporter {
     start: Instant,
     phase: LaunchPhase,
     stage: LaunchStage,
-    log_file: Option<LogFile>,
+    log_factory: Option<LogFactory>,
+    log: Option<Log>,
 }
 
 impl Reporter {
@@ -31,18 +33,28 @@ impl Reporter {
             start: Instant::now(),
             phase,
             stage,
-            log_file: None,
+            log_factory: None,
+            log: None,
         }
     }
 
-    /// Attaches the persistent `<root>/logs/client.log` writer.
-    pub fn set_log_file(&mut self, log_file: Option<LogFile>) {
-        self.log_file = log_file;
+    /// Attaches the persistent `<root>/logs/client.log` factory.
+    pub fn set_log_factory(&mut self, log_factory: Option<LogFactory>) {
+        self.log = log_factory.as_ref().map(|factory| factory.create(""));
+        self.log_factory = log_factory;
     }
 
-    /// Current persistent log writer, if attached.
-    pub fn log_file(&self) -> Option<&LogFile> {
-        self.log_file.as_ref()
+    /// Creates a `[Game]` log handle from the attached factory, if any.
+    pub fn game_log(&self) -> Option<Log> {
+        self.log_factory
+            .as_ref()
+            .map(|factory| factory.create("[Game]"))
+    }
+
+    fn write_log(&self, level: LogLevel, message: &str) {
+        if let Some(log) = &self.log {
+            log.raw(level, message);
+        }
     }
 
     pub fn now(&self) -> f64 {
@@ -120,9 +132,7 @@ impl Reporter {
     /// Sends a small helper log line and writes it to the attached log file.
     pub fn log(&self, level: LogLevel, message: impl Into<String>) {
         let message = message.into();
-        if let Some(log_file) = &self.log_file {
-            log_file.append(level, &message);
-        }
+        self.write_log(level, &message);
         let _ = self
             .tx
             .send(LaunchUpdate::log(self.phase, level, message));
@@ -131,9 +141,7 @@ impl Reporter {
     /// Sends the one-time "game started" event for the current phase.
     pub fn started(&self, message: impl Into<String>) {
         let message = message.into();
-        if let Some(log_file) = &self.log_file {
-            log_file.append(LogLevel::Info, &message);
-        }
+        self.write_log(LogLevel::Info, &message);
         let _ = self
             .tx
             .send(LaunchUpdate::started(self.phase, message));
@@ -142,9 +150,7 @@ impl Reporter {
     /// Sends a terminal finished update and writes it to the log file.
     pub fn finished(&self, phase: LaunchPhase, level: LogLevel, message: impl Into<String>) {
         let message = message.into();
-        if let Some(log_file) = &self.log_file {
-            log_file.append(level, &message);
-        }
+        self.write_log(level, &message);
         let _ = self
             .tx
             .send(LaunchUpdate::finished(phase, level, message));
@@ -153,14 +159,18 @@ impl Reporter {
     /// Sends a terminal failed update and writes it to the log file as an error.
     pub fn failed(&self, message: impl Into<String>) {
         let message = message.into();
-        if let Some(log_file) = &self.log_file {
-            log_file.append(LogLevel::Error, &message);
-        }
+        self.write_log(LogLevel::Error, &message);
         let _ = self.tx.send(LaunchUpdate::failed(message));
     }
 
     /// Sends a raw update.
     pub fn send(&self, update: LaunchUpdate) {
         let _ = self.tx.send(update);
+    }
+}
+
+impl AuthObserver for Reporter {
+    fn log(&self, level: LogLevel, message: &str) {
+        Reporter::log(self, level, message.to_string());
     }
 }

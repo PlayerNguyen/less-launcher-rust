@@ -18,17 +18,19 @@ use less_minecraft::{
     AssetIndex, DownloadTask, LaunchOptions, LaunchPaths, Platform,
 };
 
-use crate::auth::resolve_auth;
-use crate::download::{HttpClient, download_task};
+use less_auth::resolve_auth;
+use less_http_client::HttpClient;
+use less_logging::LogFactory;
+use less_paths::{AppPaths, safe_join};
+
+use crate::download::download_task;
 use crate::error::{check_cancelled, is_cancelled};
 use crate::loader::{ensure_loader_supported, profile_version_id};
-use crate::log_file::LogFile;
 use crate::model::{
     LaunchPhase, LaunchRequest, LaunchStage, LaunchUpdate, LaunchUpdateKind, ProgressSnapshot,
     STEP_DELAY, format_bytes,
 };
 use crate::natives::{extract_natives, native_archives};
-use crate::paths::{AppPaths, safe_join};
 use crate::plan::{
     asset_object_tasks, base_tasks, known_total_bytes, read_asset_index_file,
     resolve_selected_version,
@@ -378,8 +380,8 @@ fn execute_launch(
 ) -> Result<()> {
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
     let paths = AppPaths::resolve(request.data_root.as_deref())?;
-    let log_file = LogFile::create(paths.logs_dir().join("client.log"))?;
-    reporter.set_log_file(Some(log_file));
+    let log_factory = LogFactory::new(paths.logs_dir().join("client.log"))?;
+    reporter.set_log_factory(Some(log_factory));
     ensure_loader_supported(request.instance.loader)?;
     let client = HttpClient::new();
     let mut platform = request.platform.clone().unwrap_or_else(Platform::current);
@@ -533,7 +535,7 @@ fn execute_launch(
         &game_dir,
         child_slot.clone(),
         tx.clone(),
-        reporter.log_file().cloned(),
+        reporter.game_log(),
     )?;
     if cancel.load(Ordering::SeqCst) {
         // Cancellation raced with spawn: kill/reap quietly without reporting Running.

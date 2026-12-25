@@ -10,8 +10,10 @@ pub mod assets {
     pub use less_minecraft::{AssetIndex, AssetObject};
 }
 
-/// Authentication: offline credentials and Microsoft device-code flow.
-pub mod auth;
+/// Authentication (re-exported from `less-auth`).
+pub mod auth {
+    pub use less_auth::*;
+}
 /// Launch command building (re-exported from `less-minecraft`).
 pub mod command {
     pub use less_minecraft::{
@@ -24,8 +26,6 @@ pub mod download;
 pub mod error;
 /// Loader/profile validation.
 pub mod loader;
-/// Persistent launch/game log file writer.
-pub mod log_file;
 /// Maven coordinate helpers (re-exported from `less-minecraft`).
 pub mod maven {
     pub use less_minecraft::MavenCoordinate;
@@ -38,8 +38,10 @@ pub mod merge {
 pub mod model;
 /// Safe native library extraction.
 pub mod natives;
-/// AppData layout and path safety.
-pub mod paths;
+/// AppData layout and path safety (re-exported from `less-paths`).
+pub mod paths {
+    pub use less_paths::*;
+}
 /// Launch planning and download task lists.
 pub mod plan;
 /// Process spawning, streaming output and exit handling.
@@ -67,7 +69,7 @@ pub use model::{
     LaunchUpdateKind, MicrosoftAuthConfig, ProgressSnapshot, STEP_DELAY, format_bytes, format_eta,
     format_speed,
 };
-pub use log_file::LogFile;
+pub use less_logging::{Log, LogFactory};
 pub use paths::{AppPaths, safe_join};
 pub use progress::{ByteCounters, EventThrottle, ProgressTracker, SpeedWindow};
 pub use session::LaunchSession;

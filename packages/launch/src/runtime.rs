@@ -13,14 +13,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use less_core::LogLevel;
 use less_error::{Error, Result};
+use less_http_client::HttpClient;
 use less_jre::{Adoptium, JrePlatform, JreProvider};
 use less_minecraft::DownloadTask;
+use less_paths::{AppPaths, safe_join};
 use serde::Deserialize;
 
-use crate::download::{HttpClient, download_task, download_url_verified};
+use crate::download::{download_task, download_url_verified};
 use crate::error::{check_cancelled, io_context};
 use crate::model::{LaunchRequest, LaunchStage};
-use crate::paths::{AppPaths, safe_join};
 use crate::reporter::Reporter;
 
 /// Marker written after a complete official runtime installation.

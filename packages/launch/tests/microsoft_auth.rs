@@ -3,15 +3,12 @@
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 
+use less_auth::{LaunchAuth, MicrosoftAuthConfig, MicrosoftAuthenticator, auth_for_account};
 use less_core::{Account, AccountKind};
-use less_launch::auth::{
-    MicrosoftAuthenticator, auth_for_account,
-};
-use less_launch::download::HttpClient;
+use less_http_client::HttpClient;
 
 mod common;
 use common::MockServer;
-use less_launch::{LaunchAuth, MicrosoftAuthConfig};
 
 #[test]
 fn device_code_flow_authenticates_xbox_xsts_minecraft_and_profile() {

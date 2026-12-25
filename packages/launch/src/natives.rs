@@ -10,10 +10,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use less_error::{Error, Result};
 use less_minecraft::{LibraryKind, ResolvedVersion};
+use less_paths::{AppPaths, safe_join};
 
 use crate::error::{check_cancelled, io_context};
 use crate::model::LaunchStage;
-use crate::paths::{AppPaths, safe_join};
 use crate::reporter::Reporter;
 
 /// One native jar to extract into the natives directory.
