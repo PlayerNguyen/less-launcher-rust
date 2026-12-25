@@ -22,6 +22,7 @@ use crate::auth::resolve_auth;
 use crate::download::{HttpClient, download_task};
 use crate::error::{check_cancelled, is_cancelled};
 use crate::loader::{ensure_loader_supported, profile_version_id};
+use crate::log_file::LogFile;
 use crate::model::{
     LaunchPhase, LaunchRequest, LaunchStage, LaunchUpdate, LaunchUpdateKind, ProgressSnapshot,
     STEP_DELAY, format_bytes,
@@ -364,9 +365,7 @@ fn run_worker(
         if is_cancelled(&err) || cancel.load(Ordering::SeqCst) {
             return;
         }
-        let _ = tx.send(LaunchUpdate::failed(format!(
-            "[Launcher] Launch failed: {err}"
-        )));
+        reporter.failed(format!("[Launcher] Launch failed: {err}"));
     }
 }
 
@@ -379,6 +378,8 @@ fn execute_launch(
 ) -> Result<()> {
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
     let paths = AppPaths::resolve(request.data_root.as_deref())?;
+    let log_file = LogFile::create(paths.logs_dir().join("client.log"))?;
+    reporter.set_log_file(Some(log_file));
     ensure_loader_supported(request.instance.loader)?;
     let client = HttpClient::new();
     let mut platform = request.platform.clone().unwrap_or_else(Platform::current);
@@ -527,7 +528,13 @@ fn execute_launch(
         ),
     );
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
-    let running = spawn_game(&command, &game_dir, child_slot.clone(), tx.clone())?;
+    let running = spawn_game(
+        &command,
+        &game_dir,
+        child_slot.clone(),
+        tx.clone(),
+        reporter.log_file().cloned(),
+    )?;
     if cancel.load(Ordering::SeqCst) {
         // Cancellation raced with spawn: kill/reap quietly without reporting Running.
         let _ = running.wait(cancel.clone());
@@ -548,11 +555,11 @@ fn execute_launch(
             } else {
                 LogLevel::Warn
             };
-            let _ = tx.send(LaunchUpdate::finished(
+            reporter.finished(
                 LaunchPhase::Idle,
                 level,
                 format!("[Process] Minecraft {}.", exit.describe()),
-            ));
+            );
         }
         None => {
             // Cancelled: stop() already reported Idle to the UI.

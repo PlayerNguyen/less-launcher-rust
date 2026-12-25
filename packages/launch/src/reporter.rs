@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use less_core::LogLevel;
 
+use crate::log_file::LogFile;
 use crate::model::{LaunchPhase, LaunchStage, LaunchUpdate, ProgressSnapshot};
 use crate::progress::{ByteCounters, ProgressTracker};
 
@@ -16,6 +17,7 @@ pub struct Reporter {
     start: Instant,
     phase: LaunchPhase,
     stage: LaunchStage,
+    log_file: Option<LogFile>,
 }
 
 impl Reporter {
@@ -29,7 +31,18 @@ impl Reporter {
             start: Instant::now(),
             phase,
             stage,
+            log_file: None,
         }
+    }
+
+    /// Attaches the persistent `<root>/logs/client.log` writer.
+    pub fn set_log_file(&mut self, log_file: Option<LogFile>) {
+        self.log_file = log_file;
+    }
+
+    /// Current persistent log writer, if attached.
+    pub fn log_file(&self) -> Option<&LogFile> {
+        self.log_file.as_ref()
     }
 
     pub fn now(&self) -> f64 {
@@ -104,8 +117,12 @@ impl Reporter {
         }
     }
 
-    /// Sends a small helper log line.
+    /// Sends a small helper log line and writes it to the attached log file.
     pub fn log(&self, level: LogLevel, message: impl Into<String>) {
+        let message = message.into();
+        if let Some(log_file) = &self.log_file {
+            log_file.append(level, &message);
+        }
         let _ = self
             .tx
             .send(LaunchUpdate::log(self.phase, level, message));
@@ -113,9 +130,33 @@ impl Reporter {
 
     /// Sends the one-time "game started" event for the current phase.
     pub fn started(&self, message: impl Into<String>) {
+        let message = message.into();
+        if let Some(log_file) = &self.log_file {
+            log_file.append(LogLevel::Info, &message);
+        }
         let _ = self
             .tx
             .send(LaunchUpdate::started(self.phase, message));
+    }
+
+    /// Sends a terminal finished update and writes it to the log file.
+    pub fn finished(&self, phase: LaunchPhase, level: LogLevel, message: impl Into<String>) {
+        let message = message.into();
+        if let Some(log_file) = &self.log_file {
+            log_file.append(level, &message);
+        }
+        let _ = self
+            .tx
+            .send(LaunchUpdate::finished(phase, level, message));
+    }
+
+    /// Sends a terminal failed update and writes it to the log file as an error.
+    pub fn failed(&self, message: impl Into<String>) {
+        let message = message.into();
+        if let Some(log_file) = &self.log_file {
+            log_file.append(LogLevel::Error, &message);
+        }
+        let _ = self.tx.send(LaunchUpdate::failed(message));
     }
 
     /// Sends a raw update.

@@ -424,6 +424,18 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
     assert_eq!(fs::read(root.join("assets/log_configs/client-1.12.xml")).unwrap(), b"<Configuration/>");
     assert_eq!(fs::read(game_dir.join("natives/libfoo.so")).unwrap(), b"native-data");
     assert!(!game_dir.join("natives/META-INF/MANIFEST.MF").exists());
+    let log_path = root.join("logs/client.log");
+    let log_text = fs::read_to_string(&log_path).unwrap();
+    assert!(log_text.contains("[INFO] [Launcher] Resolved Minecraft 26.4.1"), "log:\n{log_text}");
+    assert!(log_text.contains("[INFO] [Game] fake-java-ran:"), "log:\n{log_text}");
+    assert!(
+        log_text.contains("[INFO] [Client] Minecraft 26.4.1 (Vanilla) launched successfully!"),
+        "log:\n{log_text}"
+    );
+    assert!(
+        log_text.contains("[INFO] [Process] Minecraft exited normally with code 0."),
+        "log:\n{log_text}"
+    );
 
     // Partial/staging files stay under cache/tmp and are cleaned up.
     let leftovers: Vec<_> = fs::read_dir(root.join("cache/tmp"))

@@ -15,6 +15,7 @@ use less_error::{Error, Result};
 use less_minecraft::LaunchCommand;
 
 use crate::error::{context, io_context};
+use crate::log_file::LogFile;
 use crate::model::{LaunchPhase, LaunchUpdate};
 
 /// Process exit summary.
@@ -57,6 +58,7 @@ pub fn spawn_game(
     game_dir: &Path,
     child_slot: ChildSlot,
     tx: Sender<LaunchUpdate>,
+    log_file: Option<LogFile>,
 ) -> Result<RunningProcess> {
     fs::create_dir_all(game_dir)
         .map_err(|err| io_context("cannot create game directory", game_dir, &err))?;
@@ -84,11 +86,16 @@ pub fn spawn_game(
     let mut readers = Vec::new();
     if let Some(stdout) = child.stdout.take() {
         let tx = tx.clone();
-        readers.push(thread::spawn(move || stream_lines(stdout, tx, LogLevel::Info)));
+        let log_file = log_file.clone();
+        readers.push(thread::spawn(move || {
+            stream_lines(stdout, tx, LogLevel::Info, log_file)
+        }));
     }
     if let Some(stderr) = child.stderr.take() {
         let tx = tx.clone();
-        readers.push(thread::spawn(move || stream_lines(stderr, tx, LogLevel::Warn)));
+        readers.push(thread::spawn(move || {
+            stream_lines(stderr, tx, LogLevel::Warn, log_file)
+        }));
     }
     {
         let mut guard = child_slot
@@ -102,16 +109,25 @@ pub fn spawn_game(
     })
 }
 
-fn stream_lines<R: std::io::Read>(reader: R, tx: Sender<LaunchUpdate>, level: LogLevel) {
+fn stream_lines<R: std::io::Read>(
+    reader: R,
+    tx: Sender<LaunchUpdate>,
+    level: LogLevel,
+    log_file: Option<LogFile>,
+) {
     let buffered = BufReader::new(reader);
     for line in buffered.lines() {
         match line {
             Ok(line) => {
+                let message = format!("[Game] {line}");
+                if let Some(log_file) = &log_file {
+                    log_file.append(level, &message);
+                }
                 if tx
                     .send(LaunchUpdate::log(
                         LaunchPhase::Running,
                         level,
-                        format!("[Game] {line}"),
+                        message,
                     ))
                     .is_err()
                 {
@@ -209,7 +225,7 @@ mod tests {
             game_args: vec!["arg1".into()],
             classpath: Vec::new(),
         };
-        let running = spawn_game(&command, &root, slot.clone(), tx).unwrap();
+        let running = spawn_game(&command, &root, slot.clone(), tx, None).unwrap();
         let exit = running
             .wait(Arc::new(AtomicBool::new(false)))
             .unwrap()

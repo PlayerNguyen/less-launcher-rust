@@ -24,6 +24,8 @@ pub mod download;
 pub mod error;
 /// Loader/profile validation.
 pub mod loader;
+/// Persistent launch/game log file writer.
+pub mod log_file;
 /// Maven coordinate helpers (re-exported from `less-minecraft`).
 pub mod maven {
     pub use less_minecraft::MavenCoordinate;
@@ -65,6 +67,7 @@ pub use model::{
     LaunchUpdateKind, MicrosoftAuthConfig, ProgressSnapshot, STEP_DELAY, format_bytes, format_eta,
     format_speed,
 };
+pub use log_file::LogFile;
 pub use paths::{AppPaths, safe_join};
 pub use progress::{ByteCounters, EventThrottle, ProgressTracker, SpeedWindow};
 pub use session::LaunchSession;

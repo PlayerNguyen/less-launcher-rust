@@ -736,6 +736,50 @@ mod tests {
     }
 
     #[test]
+    fn console_log_text_is_selectable_and_copyable() {
+        use rune::{Key, KeyEvent, Mods};
+
+        let mut rt = runtime();
+        rt.update(|s, _| s.nav = Nav::Console);
+        rt.frame(0.0);
+        let element = rt
+            .elements()
+            .into_iter()
+            .find(|element| element.key.as_deref() == Some("log-message-2"))
+            .expect("log message text");
+        let x = element.rect[0] + 20.0;
+        let y = element.rect[1] + element.rect[3] / 2.0;
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.frame(1.0 / 60.0);
+        for step in 1..=6 {
+            rt.pointer_move(x + 20.0 * step as f32, y);
+            rt.frame(1.0 / 60.0);
+        }
+        rt.pointer_up(x + 120.0, y);
+        rt.frame(1.0 / 60.0);
+        let selected = rt.selected_text().expect("drag should select log text");
+        assert!(!selected.is_empty(), "selected log text was empty");
+        assert!(
+            rt.state
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains(selected.trim()) || selected.contains(&entry.message)),
+            "selected text should come from the logs: {selected:?}"
+        );
+
+        rt.key(KeyEvent {
+            key: Key::Command('c'),
+            mods: Mods {
+                cmd: true,
+                ..Mods::default()
+            },
+        });
+        rt.frame(0.0);
+        assert!(rt.take_copy_request().is_some(), "Cmd+C should copy selected log text");
+    }
+
+    #[test]
     fn console_filter_and_clear_work() {
         let mut rt = runtime();
         rt.update(|s, _| s.nav = Nav::Console);

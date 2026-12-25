@@ -57,7 +57,8 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .min_h(0.0)
         .padding(16.0)
         .gap(7.0)
-        .scroll(ScrollSpec::stick_bottom());
+        .scroll(ScrollSpec::stick_bottom())
+        .selection_group(true);
 
     if logs.is_empty() {
         output = output.child(
@@ -89,22 +90,29 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         text(format!("[{}]", entry.time))
                             .font(text_style::mono(11.0, 400.0))
                             .color(p.dim)
-                            .shrink(),
+                            .shrink()
+                            .selectable(true)
+                            .selection_color(p.accent.alpha(0.35)),
                     )
                     .child(
                         el().w(44.0).shrink().child(
                             text(entry.level.label())
                                 .font(text_style::mono(11.0, 600.0))
-                                .color(p.log_color(entry.level)),
+                                .color(p.log_color(entry.level))
+                                .selectable(true)
+                                .selection_color(p.accent.alpha(0.35)),
                         ),
                     )
                     .child(
                         text(entry.message.clone())
+                            .key(format!("log-message-{i}"))
                             .grow(1.0)
                             .min_w(0.0)
                             .wrap()
                             .font(text_style::mono(11.5, 400.0).lh(18.0))
-                            .color(p.text),
+                            .color(p.text)
+                            .selectable(true)
+                            .selection_color(p.accent.alpha(0.35)),
                     ),
             );
         }
