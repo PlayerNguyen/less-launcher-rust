@@ -75,7 +75,8 @@ pub(crate) fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) 
                 .center_y()
                 .gap(spacing::S2)
                 .child(
-                    text("v0.0.1-alpha")
+                    text(less_version::display())
+                        .key("app-version")
                         .font(text_style::mono(10.5, 500.0))
                         .color(p.faint),
                 )

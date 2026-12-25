@@ -475,6 +475,7 @@ dependencies = [
  "less-launch",
  "less-profile",
  "less-ui",
+ "less-version",
  "rune",
  "rune-kit",
 ]
@@ -492,6 +493,7 @@ name = "less-minecraft"
 version = "0.0.1"
 dependencies = [
  "less-error",
+ "less-version",
  "regex",
  "serde",
  "serde_json",
@@ -524,6 +526,10 @@ dependencies = [
  "rune",
  "rune-kit",
 ]
+
+[[package]]
+name = "less-version"
+version = "0.0.1"
 
 [[package]]
 name = "less-worker"
