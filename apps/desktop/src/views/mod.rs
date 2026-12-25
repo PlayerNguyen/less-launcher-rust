@@ -89,21 +89,30 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
 }
 
 fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) -> El {
+    // On macOS the window keeps AppKit's traffic lights at the leading edge, so the brand
+    // leaves room for them and the app doesn't draw its own caption buttons.
+    let macos = cfg!(target_os = "macos");
     let brand = if compact {
-        row()
+        let brand = row()
             .key("titlebar-brand")
             .w(sidebar_width(true))
             .h_full()
             .center()
             .shrink_by(0.0)
-            .instant_changes()
-            .child(logo_mark(p, 21.0))
+            .instant_changes();
+        if macos {
+            // The compact brand column holds the traffic lights; there is no room for the logo.
+            brand
+        } else {
+            brand.child(logo_mark(p, 21.0))
+        }
     } else {
         row()
             .key("titlebar-brand")
             .w(sidebar_width(false))
             .h_full()
-            .px(14.0)
+            .pl(if macos { crate::MAC_TRAFFIC_LIGHTS_INSET + 12.0 } else { 14.0 })
+            .pr(10.0)
             .center_y()
             .gap(9.0)
             .shrink_by(0.0)
@@ -112,7 +121,7 @@ fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) -> El {
             .child(text("Less Launcher").font(text_style::BRAND).color(p.text_strong))
     };
 
-    row()
+    let titlebar = row()
         .key("titlebar")
         .w_full()
         .h(crate::TITLEBAR_HEIGHT)
@@ -136,8 +145,12 @@ fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) -> El {
                 )
                 .child(row().w(8.0).h(1.0))
                 .child(status_ready(p, lang)),
-        )
-        .child(
+        );
+
+    if macos {
+        titlebar
+    } else {
+        titlebar.child(
             row()
                 .center_y()
                 .gap(2.0)
@@ -173,10 +186,16 @@ fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) -> El {
                     },
                 )),
         )
+    }
 }
 
 const SIDEBAR_WIDTH: f32 = 226.0;
-const SIDEBAR_COMPACT_WIDTH: f32 = 64.0;
+/// On macOS the compact column must fit the native traffic lights (76 pt).
+const SIDEBAR_COMPACT_WIDTH: f32 = if cfg!(target_os = "macos") {
+    crate::MAC_TRAFFIC_LIGHTS_INSET
+} else {
+    64.0
+};
 /// Matches the 1 pt divider plus the 78 pt launch bar at the bottom of the content column.
 const SIDEBAR_FOOTER_HEIGHT: f32 = 79.0;
 

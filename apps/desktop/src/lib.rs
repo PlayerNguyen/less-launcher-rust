@@ -11,6 +11,20 @@ use crate::state::{LessState, Scene, apply_scene};
 /// Height of the Rune-drawn title bar shared by the native window chrome and the root view.
 pub const TITLEBAR_HEIGHT: f32 = 42.0;
 
+/// Top-left of macOS's native close button. The three traffic lights keep AppKit's 14 pt
+/// diameter and 23 pt pitch, so they end 76 pt from the window's left edge.
+const MAC_TRAFFIC_LIGHTS: (f32, f32) = (16.0, 14.0);
+/// Horizontal room the native macOS traffic lights take in the title bar.
+pub const MAC_TRAFFIC_LIGHTS_INSET: f32 = 76.0;
+
+/// The app's window chrome: native traffic lights on macOS, custom caption buttons elsewhere.
+pub fn titlebar() -> rune::Titlebar {
+    rune::Titlebar::new(TITLEBAR_HEIGHT)
+        .traffic_lights(MAC_TRAFFIC_LIGHTS.0, MAC_TRAFFIC_LIGHTS.1)
+        .controls(cfg!(target_os = "macos"))
+        .own_frame(true)
+}
+
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     views::view(s, cx)
 }
@@ -56,11 +70,7 @@ pub fn run() {
         ..app_spec()
     };
     rune::App::new(spec)
-        .titlebar(
-            rune::Titlebar::new(TITLEBAR_HEIGHT)
-                .controls(false)
-                .own_frame(true),
-        )
+        .titlebar(titlebar())
         .run();
 }
 
@@ -408,6 +418,13 @@ mod tests {
     #[test]
     fn titlebar_window_buttons_minimize_and_close_the_app() {
         let mut rt = runtime();
+        if cfg!(target_os = "macos") {
+            // macOS keeps its native traffic lights; the app draws no caption buttons.
+            assert!(rt.find("win-min").is_none());
+            assert!(rt.find("win-max").is_none());
+            assert!(rt.find("win-close").is_none());
+            return;
+        }
         click(&mut rt, "win-min");
         assert!(rt.host.minimize.field(), "minimize button requests a window minimize");
 
@@ -416,15 +433,24 @@ mod tests {
     }
 
     #[test]
+    fn titlebar_uses_native_traffic_lights_on_macos() {
+        let bar = titlebar();
+        assert_eq!(bar.has_controls(), cfg!(target_os = "macos"));
+        assert_eq!(bar.traffic_lights_origin(), Some(MAC_TRAFFIC_LIGHTS));
+        assert_eq!(bar.height(), TITLEBAR_HEIGHT);
+    }
+
+    #[test]
     fn sidebar_toggle_compacts_and_expands_the_navigation() {
         let mut rt = runtime();
+        let compact_width = if cfg!(target_os = "macos") { 76.0 } else { 64.0 };
         assert_eq!(rt.presented("sidebar").unwrap().0[2], 226.0);
         assert!(rt.find("nav-instances").is_some());
         assert!(rt.find("sidebar-account").is_some());
 
         click(&mut rt, "sidebar-toggle");
         assert!(rt.state.sidebar_compact);
-        assert_eq!(rt.presented("sidebar").unwrap().0[2], 64.0);
+        assert_eq!(rt.presented("sidebar").unwrap().0[2], compact_width);
         assert!(rt.find("nav-instances").is_some());
 
         click(&mut rt, "nav-instances");
