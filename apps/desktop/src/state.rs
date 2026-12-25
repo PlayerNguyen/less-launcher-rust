@@ -848,6 +848,13 @@ impl LessState {
         }
     }
 
+    /// Resolved per-instance game folder (`<AppData>/instances/<instance_id>`).
+    pub fn instance_game_dir(&self, instance: &Instance) -> std::result::Result<PathBuf, String> {
+        let root = self.app_data_root()?;
+        less_launch::safe_join(&root.join("instances"), &instance.id)
+            .map_err(|err| format!("invalid instance folder: {err}"))
+    }
+
     /// Directory where downloaded JREs are installed (`<root>/runtime/jre`).
     ///
     /// Never silently falls back to the system temp directory. If the root cannot be resolved

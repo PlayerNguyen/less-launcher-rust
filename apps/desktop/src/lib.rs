@@ -1217,6 +1217,37 @@ mod tests {
     }
 
     #[test]
+    fn hero_folder_button_opens_the_selected_instance_folder() {
+        let root = std::env::temp_dir().join(format!(
+            "less-launcher-folder-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.launch_data_root = Some(root.clone());
+            s.nav = Nav::Home;
+        });
+        rt.frame(0.0);
+        let instance_id = rt.state.selected_instance().unwrap().id.clone();
+        click(&mut rt, "hero-folder");
+        let requests = rt.take_path_requests();
+        assert_eq!(requests.len(), 1, "folder button should request one path open");
+        let expected = root.join("instances").join(&instance_id);
+        assert_eq!(requests[0].path, expected);
+        assert!(expected.is_dir(), "instance folder should exist before opening");
+        assert!(rt
+            .state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Opening instance folder")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn toast_expires_after_its_deadline() {
         let mut rt = runtime();
         rt.update(|s, tx| {

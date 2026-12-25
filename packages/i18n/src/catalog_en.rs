@@ -65,6 +65,7 @@ pub fn get(key: Key) -> &'static str {
         Key::HomeFolder => "Folder",
         Key::HomeCustomize => "Customize",
         Key::HomeFolderToast => "Opening instance folder...",
+        Key::HomeFolderFailed => "Could not open instance folder: {error}",
         Key::StatRam => "Allocated RAM",
         Key::StatLoader => "Mod Loader",
         Key::StatPlaytime => "Playtime",

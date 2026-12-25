@@ -65,6 +65,7 @@ pub fn get(key: Key) -> &'static str {
         Key::HomeFolder => "Thư mục",
         Key::HomeCustomize => "Tùy chỉnh",
         Key::HomeFolderToast => "Đang mở thư mục phiên bản...",
+        Key::HomeFolderFailed => "Không thể mở thư mục phiên bản: {error}",
         Key::StatRam => "RAM cấp phát",
         Key::StatLoader => "Mod Loader",
         Key::StatPlaytime => "Thời gian chơi",
