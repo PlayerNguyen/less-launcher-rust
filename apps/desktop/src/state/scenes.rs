@@ -121,5 +121,14 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             let anchor = format!("instance-more-{id}");
             s.open_instance_actions_menu(&id, &anchor);
         }
+        Scene::AccountMenu => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Instances;
+            s.toggle_sidebar_account_menu();
+        }
+        Scene::AboutDialog => {
+            s.ensure_demo_profile();
+            s.open_dialog(Dialog::About);
+        }
     }
 }

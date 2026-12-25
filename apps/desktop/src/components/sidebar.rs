@@ -6,10 +6,16 @@ use less_ui::{Icon, Palette, control, spacing};
 use rune::{El, Tx, col};
 
 mod account;
+mod account_menu;
 mod header;
 
 use super::nav_item::nav_item;
 use crate::state::LessState;
+
+/// Renders the sidebar account dropdown menu when it is open.
+pub(crate) fn account_menu(s: &LessState, p: &Palette) -> Vec<El> {
+    account_menu::menu(s, p)
+}
 
 const SIDEBAR_WIDTH: f32 = control::SIDEBAR;
 /// On macOS the compact column must fit the native traffic lights (76 pt).

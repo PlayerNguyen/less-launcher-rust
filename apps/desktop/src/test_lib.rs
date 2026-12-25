@@ -33,6 +33,17 @@ fn submit_onboarding(rt: &mut rune::Runtime<LessState>, username: &str) {
     click(rt, "onboarding-submit");
 }
 
+fn temp_dir(prefix: &str) -> std::path::PathBuf {
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    std::env::temp_dir().join(format!(
+        "{prefix}-{}-{unique}",
+        std::process::id()
+    ))
+}
+
 fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -45,6 +56,69 @@ fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
     std::fs::write(&path, b"fake").unwrap();
     let text = path.to_string_lossy().into_owned();
     (path, text)
+}
+
+#[test]
+fn sidebar_account_menu_opens_about_dialog_with_version() {
+    let mut rt = runtime();
+    assert!(rt.find("sidebar-account-menu").is_none());
+    click(&mut rt, "sidebar-account");
+    assert!(rt.find("sidebar-account-menu").is_some());
+    assert!(rt.find("sidebar-account-about").is_some());
+    assert!(rt.find("sidebar-account-menu-divider").is_some());
+    assert!(rt.find("sidebar-account-logout").is_some());
+
+    click(&mut rt, "sidebar-account-about");
+    assert!(rt.find("sidebar-account-menu").is_none());
+    assert!(rt.find("dialog-about").is_some());
+    assert!(rt.find("about-version").is_some());
+    assert!(rt.find("about-build-env").is_some());
+    assert_eq!(rt.state.dialog, crate::state::Dialog::About);
+
+    click(&mut rt, "dialog-about-close");
+    assert!(rt.find("dialog-about").is_none());
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+}
+
+#[test]
+fn logout_current_account_switches_to_remaining_account() {
+    let mut rt = runtime();
+    assert_eq!(rt.state.accounts.len(), 2);
+    let logged_out = rt.state.active_account().username.clone();
+    click(&mut rt, "sidebar-account");
+    click(&mut rt, "sidebar-account-logout");
+    assert!(rt.find("sidebar-account-menu").is_none());
+    assert_eq!(rt.state.accounts.len(), 1);
+    assert_ne!(rt.state.active_account().username, logged_out);
+    assert!(rt.state.onboarded);
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains(&format!("Logged out {logged_out}")))
+    );
+}
+
+#[test]
+fn logout_last_account_returns_to_onboarding_and_clears_profile_store() {
+    let dir = temp_dir("less-launcher-logout");
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = onboarding_runtime();
+    rt.update(|s, _| s.profile_store = Some(store.clone()));
+    submit_onboarding(&mut rt, "Miner_01");
+    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 1);
+
+    click(&mut rt, "sidebar-account");
+    click(&mut rt, "sidebar-account-logout");
+    assert!(!rt.state.onboarded);
+    assert!(rt.state.accounts.is_empty());
+    assert!(rt.find("onboarding").is_some());
+    assert!(rt.find("sidebar").is_none());
+    let saved = store.load().unwrap();
+    assert!(saved.profiles.is_empty());
+    assert_eq!(saved.active, None);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -421,7 +495,11 @@ fn sidebar_toggle_compacts_and_expands_the_navigation() {
     assert!(rt.find("view-instances").is_some());
 
     click(&mut rt, "sidebar-account");
-    assert_eq!(rt.state.nav, Nav::Accounts);
+    assert!(rt.find("sidebar-account-menu").is_some());
+    assert_eq!(rt.state.nav, Nav::Instances);
+    assert!(rt.state.sidebar_account_menu_open);
+    click(&mut rt, "sidebar-account-menu-scrim");
+    assert!(rt.find("sidebar-account-menu").is_none());
 
     click(&mut rt, "sidebar-toggle");
     assert!(!rt.state.sidebar_compact);

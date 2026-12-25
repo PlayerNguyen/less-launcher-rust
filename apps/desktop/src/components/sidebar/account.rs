@@ -1,6 +1,5 @@
-//! Sidebar active account card.
+//! Sidebar active account card and account menu trigger.
 
-use less_core::Nav;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{Icon, Palette, control, icon, radius, spacing};
@@ -17,6 +16,7 @@ pub(super) fn account_card(s: &LessState, p: &Palette, compact: bool) -> El {
         Key::SidebarAccountLabel,
         &[("name", &account.username)],
     );
+    let menu_open = s.sidebar_account_menu_open;
     let avatar = || {
         el().size(control::AVATAR, control::AVATAR)
             .radius(radius::LG)
@@ -31,20 +31,17 @@ pub(super) fn account_card(s: &LessState, p: &Palette, compact: bool) -> El {
                     .a11y_hidden(),
             )
     };
-    let go_accounts = |s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Accounts);
-    let account_card = if compact {
+    let toggle_menu = |s: &mut LessState, tx: &mut Tx| {
+        s.toggle_sidebar_account_menu();
+        s.arm_timers(tx);
+    };
+    let mut card = if compact {
         el().key("sidebar-account")
             .role("button")
             .label(account_label)
             .focusable(true)
             .size(40.0, 38.0)
             .center()
-            .radius(radius::LG)
-            .fill(Color::TRANSPARENT)
-            .hover(p.card_hover)
-            .press(p.raised)
-            .on_press(go_accounts)
-            .child(avatar())
     } else {
         row()
             .key("sidebar-account")
@@ -55,12 +52,19 @@ pub(super) fn account_card(s: &LessState, p: &Palette, compact: bool) -> El {
             .padding(spacing::S2)
             .gap(spacing::S2_5)
             .center_y()
-            .radius(radius::LG)
-            .fill(Color::TRANSPARENT)
-            .hover(p.card_hover)
-            .press(p.raised)
-            .on_press(go_accounts)
-            .child(avatar())
+    }
+    .radius(radius::LG)
+    .fill(if menu_open {
+        p.raised
+    } else {
+        Color::TRANSPARENT
+    })
+    .hover(p.card_hover)
+    .press(p.raised)
+    .on_press(toggle_menu)
+    .child(avatar());
+    if !compact {
+        card = card
             .child(
                 col()
                     .grow(1.0)
@@ -81,7 +85,7 @@ pub(super) fn account_card(s: &LessState, p: &Palette, compact: bool) -> El {
                             .a11y_hidden(),
                     ),
             )
-            .child(icon(Icon::ChevronRight, 14.0, p.dim))
-    };
-    account_card
+            .child(icon(Icon::ChevronDown, 14.0, p.dim));
+    }
+    card
 }

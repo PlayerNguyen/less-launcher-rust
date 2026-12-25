@@ -8,6 +8,7 @@ use less_ui::{
 };
 use rune::{El, Tx, row, text};
 
+use super::about_dialog::about_dialog;
 use super::add_account_dialog::add_account_dialog;
 use super::create_instance_dialog::create_instance_dialog;
 use super::delete_instance_dialog::delete_instance_dialog;
@@ -30,6 +31,7 @@ pub(crate) fn dialog(s: &LessState, p: &Palette, overlays: &mut Vec<El>) {
         }
         Dialog::DeleteInstance(_) => overlays.push(delete_instance_dialog(s, p)),
         Dialog::AddAccount => overlays.push(add_account_dialog(s, p)),
+        Dialog::About => overlays.push(about_dialog(s, p)),
         Dialog::None => {}
     }
 }

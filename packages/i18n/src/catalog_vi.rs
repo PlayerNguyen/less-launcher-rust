@@ -17,6 +17,8 @@ pub fn get(key: Key) -> &'static str {
         Key::NavConsole => "Nhật ký",
         Key::NavSettings => "Cài đặt",
         Key::SidebarAccountLabel => "Tài khoản: {name}",
+        Key::SidebarAccountAbout => "Giới thiệu",
+        Key::SidebarAccountLogout => "Đăng xuất",
         Key::StatusReady => "Sẵn sàng",
 
         Key::LaunchSelectInstance => "Chọn phiên bản",
@@ -164,6 +166,10 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsLanguageHint => "Chọn ngôn ngữ hiển thị của Less Launcher.",
 
         Key::DialogClose => "Đóng",
+        Key::AboutTitle => "Giới thiệu Less Launcher",
+        Key::AboutSubtitle => "Thông tin phiên bản và bản build.",
+        Key::AboutVersion => "Phiên bản",
+        Key::AboutBuildEnvironment => "Môi trường build",
         Key::CreateInstanceTitle => "Tạo phiên bản mới",
         Key::CreateInstanceSubtitle => "Chọn nhà cung cấp phiên bản và điền các tham số của wizard.",
         Key::FieldInstanceProvider => "Nhà cung cấp phiên bản",
@@ -212,6 +218,7 @@ pub fn get(key: Key) -> &'static str {
         Key::ToastInstanceDeleted => "Đã xóa phiên bản {name}",
         Key::ToastInstanceFolderCleanupFailed => "Đã xóa {name}, nhưng không thể xóa thư mục: {error}",
         Key::ErrInstanceDeleteNotFound => "Không tìm thấy phiên bản trong hồ sơ đang dùng.",
+        Key::ToastLoggedOut => "Đã đăng xuất {name}",
         Key::AddAccountTitle => "Thêm tài khoản",
         Key::AddAccountSubtitle => "Tạo hồ sơ mới hoặc kết nối tài khoản Microsoft.",
         Key::FieldUsername => "Tên tài khoản",

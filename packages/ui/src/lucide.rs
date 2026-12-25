@@ -129,6 +129,18 @@ pub(super) static ELLIPSIS: Glyph = Glyph {
     body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g>"#,
 };
 
+pub(super) static INFO: Glyph = Glyph {
+    name: "info",
+    view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></g>"#,
+};
+
+pub(super) static LOG_OUT: Glyph = Glyph {
+    name: "log-out",
+    view: 24.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></g>"#,
+};
+
 pub(super) static USER_PLUS: Glyph = Glyph {
     name: "user-plus",
     view: 24.0,

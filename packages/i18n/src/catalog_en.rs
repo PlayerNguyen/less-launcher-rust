@@ -17,6 +17,8 @@ pub fn get(key: Key) -> &'static str {
         Key::NavConsole => "Logs",
         Key::NavSettings => "Settings",
         Key::SidebarAccountLabel => "Account: {name}",
+        Key::SidebarAccountAbout => "About",
+        Key::SidebarAccountLogout => "Log out",
         Key::StatusReady => "Ready",
 
         Key::LaunchSelectInstance => "Select instance",
@@ -164,6 +166,10 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsLanguageHint => "Choose the display language for Less Launcher.",
 
         Key::DialogClose => "Close",
+        Key::AboutTitle => "About Less Launcher",
+        Key::AboutSubtitle => "Version and build information.",
+        Key::AboutVersion => "Version",
+        Key::AboutBuildEnvironment => "Build environment",
         Key::CreateInstanceTitle => "Create new instance",
         Key::CreateInstanceSubtitle => "Pick an instance provider and fill in its wizard arguments.",
         Key::FieldInstanceProvider => "Instance provider",
@@ -212,6 +218,7 @@ pub fn get(key: Key) -> &'static str {
         Key::ToastInstanceDeleted => "Deleted instance {name}",
         Key::ToastInstanceFolderCleanupFailed => "Deleted {name}, but could not remove its folder: {error}",
         Key::ErrInstanceDeleteNotFound => "Instance not found in the active profile.",
+        Key::ToastLoggedOut => "Logged out {name}",
         Key::AddAccountTitle => "Add account",
         Key::AddAccountSubtitle => "Create a new profile or connect a Microsoft account.",
         Key::FieldUsername => "Account name",
