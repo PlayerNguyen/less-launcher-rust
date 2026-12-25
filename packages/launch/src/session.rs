@@ -238,7 +238,11 @@ impl LaunchSession {
         let step = self.steps.get(self.next_step)?.clone();
         self.next_step += 1;
         self.phase = step.phase;
-        Some(LaunchUpdate::log(step.phase, step.level, step.message))
+        let mut update = LaunchUpdate::log(step.phase, step.level, step.message);
+        if step.phase == LaunchPhase::Running {
+            update.kind = LaunchUpdateKind::Started;
+        }
+        Some(update)
     }
 
     /// Advances the session and returns every update currently available.
@@ -531,15 +535,11 @@ fn execute_launch(
     }
 
     reporter.set_phase(LaunchPhase::Running);
-    reporter.log(
-        LogLevel::Info,
-        format!(
-            "[Client] Minecraft {} ({}) launched successfully!",
-            request.instance.version, request.instance.loader
-        ),
-    );
+    reporter.started(format!(
+        "[Client] Minecraft {} ({}) launched successfully!",
+        request.instance.version, request.instance.loader
+    ));
     reporter.set_stage(LaunchStage::Running, true);
-    reporter.emit(true);
 
     match running.wait(cancel.clone())? {
         Some(exit) => {

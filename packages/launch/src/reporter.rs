@@ -111,6 +111,13 @@ impl Reporter {
             .send(LaunchUpdate::log(self.phase, level, message));
     }
 
+    /// Sends the one-time "game started" event for the current phase.
+    pub fn started(&self, message: impl Into<String>) {
+        let _ = self
+            .tx
+            .send(LaunchUpdate::started(self.phase, message));
+    }
+
     /// Sends a raw update.
     pub fn send(&self, update: LaunchUpdate) {
         let _ = self.tx.send(update);

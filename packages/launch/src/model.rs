@@ -164,6 +164,8 @@ pub fn format_eta(seconds: f64) -> String {
 pub enum LaunchUpdateKind {
     /// An informational/log line.
     Log,
+    /// The game process has just launched (emits the launch-success toast once).
+    Started,
     /// A throttled progress sample; does not add a console line.
     Progress,
     /// Launch finished or process exited normally/with a handled code.
@@ -189,6 +191,17 @@ impl LaunchUpdate {
             level,
             message: message.into(),
             kind: LaunchUpdateKind::Log,
+            progress: None,
+        }
+    }
+
+    /// The one-time event emitted when the Java process was spawned successfully.
+    pub fn started(phase: LaunchPhase, message: impl Into<String>) -> Self {
+        LaunchUpdate {
+            phase,
+            level: LogLevel::Info,
+            message: message.into(),
+            kind: LaunchUpdateKind::Started,
             progress: None,
         }
     }

@@ -16,7 +16,7 @@ use less_instance::{
     VanillaMinecraftInstanceProvider, WizardValues,
 };
 use less_launch::{
-    LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchUpdateKind, MicrosoftAuthConfig,
+    LaunchEndpoints, LaunchRequest, LaunchSession, LaunchUpdateKind, MicrosoftAuthConfig,
     auth_for_account,
 };
 use rune::{TextEdit, Tx};
@@ -1241,11 +1241,10 @@ impl LessState {
 
     fn apply_update(&mut self, update: less_launch::LaunchUpdate) {
         let progress_only = update.kind == LaunchUpdateKind::Progress;
-        let finished_running = update.phase == LaunchPhase::Running;
         if !progress_only {
             self.add_log(update.level, update.message.clone());
         }
-        if !progress_only && finished_running {
+        if update.kind == LaunchUpdateKind::Started {
             let name = self.launch.instance_name().to_string();
             self.toast(
                 i18n::tf(self.lang, Key::ToastLaunched, &[("name", &name)]),
@@ -1862,5 +1861,33 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.nav = Nav::Home;
             s.sidebar_compact = true;
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn player_stdout_lines_do_not_spam_launch_toasts() {
+        let mut state = LessState::default();
+        state.accounts = vec![less_core::Account::offline(1, "Steve")];
+        state.onboarded = true;
+        state.launch = LaunchSession::new();
+        state.apply_update(less_launch::LaunchUpdate::started(
+            less_launch::LaunchPhase::Running,
+            "[Client] Minecraft 26.4.1 (Vanilla) launched successfully!",
+        ));
+        assert_eq!(state.toasts.len(), 1);
+        for index in 0..10 {
+            state.apply_update(less_launch::LaunchUpdate::log(
+                less_launch::LaunchPhase::Running,
+                LogLevel::Info,
+                format!("[Game] player log line {index}"),
+            ));
+        }
+        assert_eq!(state.toasts.len(), 1, "game output must not toast again");
+        assert!(state.logs.iter().any(|log| log.message.contains("player log line 9")));
     }
 }
