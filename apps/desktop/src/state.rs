@@ -51,6 +51,7 @@ pub enum Dialog {
     DeleteInstance(String),
     AddAccount,
     About,
+    LogoutConfirm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +80,7 @@ pub enum Scene {
     InstanceActionsMenu,
     AccountMenu,
     AboutDialog,
+    LogoutDialog,
 }
 
 /// Background Minecraft version manifest fetch tracked by the UI state.

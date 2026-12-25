@@ -43,6 +43,7 @@ impl LessState {
                 self.draft_account_kind = AccountKind::Offline;
             }
             Dialog::About => {}
+            Dialog::LogoutConfirm => {}
             Dialog::None => {}
         }
         self.dialog = dialog;

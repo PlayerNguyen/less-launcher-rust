@@ -87,6 +87,16 @@ fn logout_current_account_switches_to_remaining_account() {
     let logged_out = rt.state.active_account().username.clone();
     click(&mut rt, "sidebar-account");
     click(&mut rt, "sidebar-account-logout");
+    assert!(rt.find("dialog-logout-confirm").is_some());
+    assert!(rt.find("logout-confirm-body").is_some());
+    assert_eq!(rt.state.accounts.len(), 2);
+    click(&mut rt, "dialog-cancel");
+    assert!(rt.find("dialog-logout-confirm").is_none());
+    assert_eq!(rt.state.accounts.len(), 2);
+
+    click(&mut rt, "sidebar-account");
+    click(&mut rt, "sidebar-account-logout");
+    click(&mut rt, "dialog-logout-confirm-submit");
     assert!(rt.find("sidebar-account-menu").is_none());
     assert_eq!(rt.state.accounts.len(), 1);
     assert_ne!(rt.state.active_account().username, logged_out);
@@ -111,6 +121,8 @@ fn logout_last_account_returns_to_onboarding_and_clears_profile_store() {
 
     click(&mut rt, "sidebar-account");
     click(&mut rt, "sidebar-account-logout");
+    assert!(rt.find("dialog-logout-confirm").is_some());
+    click(&mut rt, "dialog-logout-confirm-submit");
     assert!(!rt.state.onboarded);
     assert!(rt.state.accounts.is_empty());
     assert!(rt.find("onboarding").is_some());

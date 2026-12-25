@@ -130,5 +130,9 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.ensure_demo_profile();
             s.open_dialog(Dialog::About);
         }
+        Scene::LogoutDialog => {
+            s.ensure_demo_profile();
+            s.open_dialog(Dialog::LogoutConfirm);
+        }
     }
 }

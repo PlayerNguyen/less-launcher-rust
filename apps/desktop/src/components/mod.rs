@@ -14,6 +14,7 @@ mod discover;
 mod edit_instance_dialog;
 mod grid_rows;
 mod home;
+mod logout_dialog;
 mod instance_actions;
 mod instance_menu;
 mod instance_summary;

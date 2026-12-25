@@ -50,7 +50,11 @@ pub(super) fn menu(s: &LessState, p: &Palette) -> Vec<El> {
         i18n::tr(lang, Key::SidebarAccountLogout),
         Icon::LogOut,
         true,
-        |s: &mut LessState, tx: &mut Tx| s.logout_current_account(tx),
+        |s: &mut LessState, tx: &mut Tx| {
+            s.close_sidebar_account_menu();
+            s.open_dialog(Dialog::LogoutConfirm);
+            s.arm_timers(tx);
+        },
     ));
     vec![close_scrim, menu]
 }
