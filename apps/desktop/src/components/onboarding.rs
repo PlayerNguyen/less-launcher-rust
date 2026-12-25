@@ -6,8 +6,8 @@ use less_ui::text_style;
 use less_ui::{Icon, Palette, card, control, dot, icon, radius, spacing, watermark};
 use rune::{Align, El, Tx, col, el, row, text, text_input};
 
+use super::logo_mark::logo_mark;
 use crate::state::LessState;
-use crate::widgets::logo_mark;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;

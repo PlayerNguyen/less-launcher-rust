@@ -9,9 +9,10 @@ use less_ui::{
 };
 use rune::{El, Tx, col, el, row, text};
 
+use super::grid_rows::grid_rows;
 use crate::state::{Dialog, LessState};
-use crate::views::{grid_rows, search_field};
-use crate::widgets::section_header;
+use less_ui::search_field;
+use less_ui::section_header;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;

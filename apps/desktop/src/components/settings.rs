@@ -8,8 +8,9 @@ use less_ui::{
 };
 use rune::{Color, El, Tx, col, el, row, text};
 
+use super::active_badge::active_badge;
 use crate::state::LessState;
-use crate::widgets::{active_badge, section_header};
+use less_ui::section_header;
 
 pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;

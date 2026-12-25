@@ -10,7 +10,7 @@ use less_ui::{
 use rune::{El, Tx, col, el, row, text};
 
 use crate::state::{Dialog, LessState};
-use crate::widgets::section_header;
+use less_ui::section_header;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;

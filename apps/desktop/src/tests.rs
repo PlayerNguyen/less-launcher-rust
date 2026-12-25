@@ -1,7 +1,7 @@
 
 use super::*;
-use less_core::{Loader, Nav};
-use less_launch::LaunchPhase;
+use less_core::{Loader, LogLevel, Nav};
+use less_launch::{LaunchPhase, LaunchSession};
 use rune::Env;
 
 fn runtime() -> rune::Runtime<LessState> {
@@ -692,11 +692,11 @@ fn switching_language_updates_ui_and_seed_content() {
     rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
     rt.frame(0.0);
     assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
-    assert_eq!(rt.state.selected_instance().unwrap().last_played, "H+¦m nay");
+    assert_eq!(rt.state.selected_instance().unwrap().last_played, "HÃ´m nay");
 
     rt.update(|s, _| s.nav = Nav::Discover);
     rt.frame(0.0);
-    assert!(rt.find("filter-Tß+æi ¦¦u FPS").is_some());
+    assert!(rt.find("filter-Tá»‘i Æ°u FPS").is_some());
     assert!(rt.find("filter-Performance boost").is_none());
 
     // Switching back restores the English labels.
@@ -1278,4 +1278,3 @@ fn player_stdout_lines_do_not_spam_launch_toasts() {
     assert_eq!(state.toasts.len(), 1, "game output must not toast again");
     assert!(state.logs.iter().any(|log| log.message.contains("player log line 9")));
 }
-

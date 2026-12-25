@@ -9,8 +9,8 @@ use less_ui::{
 };
 use rune::{El, Tx, col, el, row, text};
 
+use super::instance_summary::instance_summary;
 use crate::state::{Dialog, LessState, ToastKind};
-use crate::widgets::instance_summary;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     col()

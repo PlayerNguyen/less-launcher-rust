@@ -1,8 +1,7 @@
 //! Less Launcher desktop application (Rune UI).
 
+pub mod components;
 pub mod state;
-pub mod views;
-pub mod widgets;
 
 use rune::{AppSpec, Cx, El};
 
@@ -26,7 +25,7 @@ pub fn titlebar() -> rune::Titlebar {
 }
 
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
-    views::view(s, cx)
+    components::view(s, cx)
 }
 
 pub const SCENES: &[(&str, fn(&mut LessState))] = &[
@@ -79,9 +78,7 @@ pub fn run() {
         init: state::load_persisted_state,
         ..app_spec()
     };
-    rune::App::new(spec)
-        .titlebar(titlebar())
-        .run();
+    rune::App::new(spec).titlebar(titlebar()).run();
 }
 
 #[cfg(test)]
