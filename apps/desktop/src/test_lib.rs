@@ -48,9 +48,9 @@ fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
 }
 
 #[test]
-fn build_version_is_rendered_in_titlebar_and_onboarding() {
+fn build_version_is_rendered_in_onboarding() {
     let rt = runtime();
-    assert!(rt.find("app-version").is_some());
+    assert!(rt.find("app-version").is_none());
     let onboarding = onboarding_runtime();
     assert!(onboarding.find("onboarding-version").is_some());
     assert!(less_version::display().starts_with('v'));

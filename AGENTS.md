@@ -13,8 +13,7 @@
 
 ## Build version and environment
 
-The version shown in the title bar and onboarding is resolved at compile time by the
-`less-version` package:
+The version shown in onboarding is resolved at compile time by the `less-version` package:
 
 - Version source: `LESS_LAUNCHER_VERSION` (for example `1.2.3` or `v1.2.3`), otherwise
   `GITHUB_REF_NAME` when `GITHUB_REF_TYPE=tag`, otherwise the workspace `CARGO_PKG_VERSION`.
