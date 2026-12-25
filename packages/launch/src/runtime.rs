@@ -96,20 +96,85 @@ fn java_major_for_executable(path: &Path) -> Option<u32> {
     None
 }
 
-/// Mojang runtime platform key for the current host (for example `mac-os-arm64`).
-fn runtime_platform_key() -> Option<&'static str> {
+/// Mojang runtime platform keys for the current host, primary first then compatible fallbacks.
+///
+/// Mojang does not publish all components for every architecture. Notably `jre-legacy`
+/// (Java 8) only exists for `mac-os` (x86_64), not `mac-os-arm64`, so Apple Silicon falls back
+/// to the x86_64 runtime under Rosetta 2. Windows ARM64 similarly falls back to `windows-x64`.
+fn runtime_platform_candidates() -> Vec<&'static str> {
     let os = less_minecraft::Os::current();
     let arch = less_minecraft::Arch::current();
     match (os, arch) {
-        (less_minecraft::Os::Windows, less_minecraft::Arch::X64) => Some("windows-x64"),
-        (less_minecraft::Os::Windows, less_minecraft::Arch::Arm64) => Some("windows-arm64"),
-        (less_minecraft::Os::Windows, less_minecraft::Arch::X86) => Some("windows-x86"),
-        (less_minecraft::Os::MacOs, less_minecraft::Arch::Arm64) => Some("mac-os-arm64"),
-        (less_minecraft::Os::MacOs, less_minecraft::Arch::X64) => Some("mac-os"),
-        (less_minecraft::Os::Linux, less_minecraft::Arch::X64) => Some("linux"),
-        (less_minecraft::Os::Linux, less_minecraft::Arch::X86) => Some("linux-i386"),
-        _ => None,
+        (less_minecraft::Os::Windows, less_minecraft::Arch::X64) => vec!["windows-x64"],
+        (less_minecraft::Os::Windows, less_minecraft::Arch::Arm64) => {
+            vec!["windows-arm64", "windows-x64"]
+        }
+        (less_minecraft::Os::Windows, less_minecraft::Arch::X86) => vec!["windows-x86"],
+        (less_minecraft::Os::MacOs, less_minecraft::Arch::Arm64) => {
+            vec!["mac-os-arm64", "mac-os"]
+        }
+        (less_minecraft::Os::MacOs, less_minecraft::Arch::X64) => vec!["mac-os"],
+        (less_minecraft::Os::Linux, less_minecraft::Arch::X64) => vec!["linux"],
+        (less_minecraft::Os::Linux, less_minecraft::Arch::X86) => vec!["linux-i386"],
+        _ => Vec::new(),
     }
+}
+
+#[derive(Clone, Debug)]
+struct RuntimeSelection {
+    platform_key: &'static str,
+    component: String,
+    product: RuntimeProduct,
+}
+
+/// Picks the best available official runtime product for the requested component/major.
+///
+/// Empty component arrays are treated as unavailable and fall back to the next compatible
+/// platform key (for example `mac-os` for `jre-legacy` on Apple Silicon).
+fn select_runtime_product(
+    catalog: &HashMap<String, HashMap<String, Vec<RuntimeProduct>>>,
+    platforms: &[&'static str],
+    requested_component: Option<&str>,
+    required_major: u32,
+) -> Option<RuntimeSelection> {
+    for platform_key in platforms {
+        let Some(platform_products) = catalog.get(*platform_key) else {
+            continue;
+        };
+        let component = requested_component
+            .filter(|component| !component.trim().is_empty())
+            .filter(|component| {
+                platform_products
+                    .get(*component)
+                    .is_some_and(|products| !products.is_empty())
+            })
+            .map(str::to_string)
+            .or_else(|| {
+                component_for_major(required_major)
+                    .filter(|component| {
+                        platform_products
+                            .get(*component)
+                            .is_some_and(|products| !products.is_empty())
+                    })
+                    .map(str::to_string)
+            });
+        let Some(component) = component else {
+            continue;
+        };
+        let Some(product) = platform_products
+            .get(&component)
+            .and_then(|products| products.first())
+            .cloned()
+        else {
+            continue;
+        };
+        return Some(RuntimeSelection {
+            platform_key,
+            component,
+            product,
+        });
+    }
+    None
 }
 
 fn component_for_major(major: u32) -> Option<&'static str> {
@@ -251,7 +316,8 @@ fn install_official_runtime(
     cancel: &AtomicBool,
     reporter: &mut Reporter,
 ) -> Result<Option<PathBuf>> {
-    let Some(platform_key) = runtime_platform_key() else {
+    let platform_candidates = runtime_platform_candidates();
+    let Some(primary_platform) = platform_candidates.first().copied() else {
         return Ok(None);
     };
     reporter.log(
@@ -261,37 +327,31 @@ fn install_official_runtime(
     let catalog_url = &request.endpoints.java_runtime_manifest_url;
     let catalog: HashMap<String, HashMap<String, Vec<RuntimeProduct>>> =
         client.get_json_verified(catalog_url, None, None)?;
-    let Some(platform_products) = catalog.get(platform_key) else {
-        reporter.log(
-            LogLevel::Warn,
-            format!("[Runtime] Mojang runtime catalog has no entry for {platform_key}"),
-        );
-        return Ok(None);
-    };
-    let selected_component = component
-        .filter(|component| !component.trim().is_empty())
-        .map(str::to_string)
-        .filter(|component| platform_products.contains_key(component))
-        .or_else(|| {
-            component_for_major(required_major)
-                .filter(|component| platform_products.contains_key(*component))
-                .map(str::to_string)
-        });
-    let Some(component) = selected_component else {
+    let Some(selection) = select_runtime_product(
+        &catalog,
+        &platform_candidates,
+        component,
+        required_major,
+    ) else {
         reporter.log(
             LogLevel::Warn,
             format!(
-                "[Runtime] Official runtime catalog has no component for Java {required_major} on {platform_key}"
+                "[Runtime] Official runtime catalog has no component for Java {required_major} on {primary_platform}"
             ),
         );
         return Ok(None);
     };
-    let Some(product) = platform_products
-        .get(&component)
-        .and_then(|products| products.first())
-    else {
-        return Ok(None);
-    };
+    if selection.platform_key != primary_platform {
+        reporter.log(
+            LogLevel::Warn,
+            format!(
+                "[Runtime] No native Java {required_major} runtime for {primary_platform}; using {} runtime (x86_64 emulation/Rosetta 2 required on Apple Silicon)",
+                selection.platform_key
+            ),
+        );
+    }
+    let component = selection.component;
+    let product = selection.product;
     if !verify_every_launch
         && let Some(existing) = existing_component_runtime(paths, &component)
     {
@@ -653,9 +713,66 @@ mod tests {
 
     #[test]
     fn platform_key_and_component_mapping_cover_desktop_targets() {
-        assert!(runtime_platform_key().is_some());
+        assert!(!runtime_platform_candidates().is_empty());
         assert_eq!(component_for_major(25), Some("java-runtime-epsilon"));
         assert_eq!(component_for_major(21), Some("java-runtime-delta"));
+    }
+
+    #[test]
+    fn jre_legacy_falls_back_to_x64_runtime_on_apple_silicon() {
+        let mut arm64 = HashMap::new();
+        arm64.insert("jre-legacy".to_string(), Vec::new());
+        let mut x64 = HashMap::new();
+        x64.insert(
+            "jre-legacy".to_string(),
+            vec![RuntimeProduct {
+                manifest: RuntimeManifestRef {
+                    url: "https://example.invalid/jre8.json".into(),
+                    sha1: Some("abc".into()),
+                    size: Some(10),
+                },
+                version: Some(RuntimeVersion {
+                    name: "8u74".into(),
+                }),
+            }],
+        );
+        let catalog = HashMap::from([
+            ("mac-os-arm64".to_string(), arm64),
+            ("mac-os".to_string(), x64),
+        ]);
+        let selected = select_runtime_product(
+            &catalog,
+            &["mac-os-arm64", "mac-os"],
+            Some("jre-legacy"),
+            8,
+        )
+        .unwrap();
+        assert_eq!(selected.platform_key, "mac-os");
+        assert_eq!(selected.component, "jre-legacy");
+        assert_eq!(selected.product.version.unwrap().name, "8u74");
+
+        // Native arm64 runtimes still win when present.
+        let mut arm64_native = HashMap::new();
+        arm64_native.insert(
+            "java-runtime-epsilon".to_string(),
+            vec![RuntimeProduct {
+                manifest: RuntimeManifestRef {
+                    url: "https://example.invalid/jre25.json".into(),
+                    sha1: None,
+                    size: None,
+                },
+                version: None,
+            }],
+        );
+        let catalog = HashMap::from([("mac-os-arm64".to_string(), arm64_native)]);
+        let selected = select_runtime_product(
+            &catalog,
+            &["mac-os-arm64", "mac-os"],
+            Some("java-runtime-epsilon"),
+            25,
+        )
+        .unwrap();
+        assert_eq!(selected.platform_key, "mac-os-arm64");
     }
 
     #[test]

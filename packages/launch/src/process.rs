@@ -70,10 +70,15 @@ pub fn spawn_game(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|err| {
-            context(
-                format!("cannot start Java executable {}", command.java.display()),
-                err.into(),
-            )
+            let mut message = format!("cannot start Java executable {}", command.java.display());
+            if cfg!(all(target_os = "macos", target_arch = "aarch64"))
+                && command.java.to_string_lossy().contains("jre-legacy")
+            {
+                message.push_str(
+                    " (Java 8 on macOS is x86_64; install Rosetta 2 with `softwareupdate --install-rosetta`)",
+                );
+            }
+            context(message, err.into())
         })?;
 
     let mut readers = Vec::new();
