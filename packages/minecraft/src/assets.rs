@@ -15,6 +15,15 @@ pub fn asset_object_url(hash: &str) -> String {
 ///
 /// Paths are relative to the Minecraft root (`assets/objects/<first2>/<hash>`).
 pub fn asset_tasks(index: &AssetIndex) -> Vec<DownloadTask> {
+    asset_tasks_with_base(index, RESOURCES_BASE_URL)
+}
+
+/// Same as [`asset_tasks`] but downloads objects from `resources_base_url`.
+///
+/// `resources_base_url` is the CDN root (for example an official or mirror URL); trailing
+/// slashes are ignored.
+pub fn asset_tasks_with_base(index: &AssetIndex, resources_base_url: &str) -> Vec<DownloadTask> {
+    let base = resources_base_url.trim_end_matches('/');
     let mut seen = HashSet::new();
     let mut tasks = Vec::new();
     for object in index.objects.values() {
@@ -24,7 +33,7 @@ pub fn asset_tasks(index: &AssetIndex) -> Vec<DownloadTask> {
         let prefix = object.hash.get(..2).unwrap_or("00");
         tasks.push(DownloadTask {
             path: format!("assets/objects/{prefix}/{}", object.hash),
-            url: asset_object_url(&object.hash),
+            url: format!("{base}/{prefix}/{}", object.hash),
             sha1: Some(object.hash.clone()),
             size: Some(object.size),
         });

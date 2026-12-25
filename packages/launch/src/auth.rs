@@ -487,6 +487,14 @@ pub fn auth_for_account(account: &Account) -> LaunchAuth {
 mod tests {
     use super::*;
 
+    fn test_reporter() -> Reporter {
+        Reporter::new(
+            std::sync::mpsc::channel().0,
+            crate::LaunchPhase::Preparing,
+            crate::LaunchStage::Preparing,
+        )
+    }
+
     #[test]
     fn offline_auth_builds_legacy_auth_info() {
         let info = resolve_auth(
@@ -494,11 +502,7 @@ mod tests {
             &LaunchAuth::offline("Steve", "uuid-steve"),
             &MicrosoftAuthConfig::default(),
             &AtomicBool::new(false),
-            &Reporter::new(
-                std::sync::mpsc::channel().0,
-                crate::LaunchPhase::Preparing,
-                crate::LaunchStage::Preparing,
-            ),
+            &test_reporter(),
         )
         .unwrap();
         assert_eq!(info.username, "Steve");
@@ -520,11 +524,7 @@ mod tests {
             },
             &MicrosoftAuthConfig::default(),
             &AtomicBool::new(false),
-            &Reporter::new(
-                std::sync::mpsc::channel().0,
-                crate::LaunchPhase::Preparing,
-                crate::LaunchStage::Preparing,
-            ),
+            &test_reporter(),
         )
         .unwrap();
         assert_eq!(info.user_type, "msa");

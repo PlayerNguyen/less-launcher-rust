@@ -15,10 +15,10 @@ use std::time::{Duration, Instant};
 mod common;
 
 use less_core::seed_instances;
-use less_launch::download::{sha1_bytes, sha1_file};
+use less_launch::download::sha1_bytes;
 use less_launch::{
-    LaunchAuth, LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchUpdateKind,
-    LaunchStage,
+    LaunchAuth, LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchStage,
+    LaunchUpdate, LaunchUpdateKind,
 };
 use less_minecraft::Platform;
 
@@ -248,6 +248,70 @@ fn fixture_routes(base: &str) -> HashMap<String, Vec<u8>> {
     fixture(base, None).0
 }
 
+fn test_endpoints(server: &MockServer) -> LaunchEndpoints {
+    LaunchEndpoints {
+        manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
+        resources_base_url: format!("{}/resources", server.base_url),
+        libraries_base_url: format!("{}/libraries", server.base_url),
+        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
+        adoptium_api_base_url: format!("{}/adoptium", server.base_url),
+    }
+}
+
+fn test_instance(id: &str, name: &str) -> less_core::Instance {
+    let mut instance = seed_instances().remove(0);
+    instance.id = id.into();
+    instance.name = name.into();
+    instance.version = "26.4.1".into();
+    instance
+}
+
+fn offline_request(
+    instance: less_core::Instance,
+    root: &Path,
+    endpoints: LaunchEndpoints,
+) -> LaunchRequest {
+    LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-steve"))
+        .with_data_root(root)
+        .with_endpoints(endpoints)
+        .with_platform(Platform::linux())
+}
+
+fn run_launch_once(
+    instance: less_core::Instance,
+    root: &Path,
+    endpoints: LaunchEndpoints,
+) -> Vec<LaunchUpdate> {
+    let request = offline_request(instance, root, endpoints);
+    let mut session = LaunchSession::new();
+    session.begin_request(0.0, request).unwrap();
+    wait_for_launch(&mut session, Duration::from_secs(20))
+}
+
+fn assert_stopped(session: &LaunchSession, stop_update: &LaunchUpdate) {
+    assert_eq!(stop_update.phase, LaunchPhase::Idle);
+    assert_eq!(session.phase(), LaunchPhase::Idle);
+    assert!(!session.is_active());
+}
+
+fn assert_no_failure(updates: &[LaunchUpdate]) {
+    let failed: Vec<&str> = updates
+        .iter()
+        .filter(|update| update.kind == LaunchUpdateKind::Failed)
+        .map(|update| update.message.as_str())
+        .collect();
+    assert!(failed.is_empty(), "launch failed: {failed:?}");
+}
+
+fn logs_text(updates: &[LaunchUpdate]) -> String {
+    updates
+        .iter()
+        .filter(|update| update.kind != LaunchUpdateKind::Progress)
+        .map(|update| update.message.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 fn host_runtime_platform_key() -> &'static str {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => "mac-os-arm64",
@@ -301,24 +365,11 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
     let server = MockServer::start(fixture_routes);
     let fake_java = write_fake_java(&root);
 
-    let mut instance = seed_instances().remove(0);
-    instance.id = "vanilla-test".into();
-    instance.name = "Test World".into();
-    instance.version = "26.4.1".into();
+    let mut instance = test_instance("vanilla-test", "Test World");
     instance.ram_gb = 4;
-
-    let endpoints = LaunchEndpoints {
-        manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
-        resources_base_url: format!("{}/resources", server.base_url),
-        libraries_base_url: format!("{}/libraries", server.base_url),
-        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
-        adoptium_api_base_url: format!("{}/adoptium", server.base_url),
-    };
-    let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-steve"))
-        .with_data_root(&root)
+    let endpoints = test_endpoints(&server);
+    let request = offline_request(instance, &root, endpoints.clone())
         .with_java_path(&fake_java)
-        .with_endpoints(endpoints.clone())
-        .with_platform(Platform::linux())
         .with_resolution(1280, 720)
         .with_jvm_args(["-XX:+UseG1GC"])
         .with_ram_mb(4096);
@@ -328,23 +379,8 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
     assert_eq!(initial.phase, LaunchPhase::Preparing);
     let updates = wait_for_launch(&mut session, Duration::from_secs(20));
 
-    assert!(
-        !updates
-            .iter()
-            .any(|update| update.kind == LaunchUpdateKind::Failed),
-        "launch failed: {:?}",
-        updates
-            .iter()
-            .filter(|update| update.kind == LaunchUpdateKind::Failed)
-            .map(|update| update.message.clone())
-            .collect::<Vec<_>>()
-    );
-    let logs: Vec<String> = updates
-        .iter()
-        .filter(|update| update.kind != LaunchUpdateKind::Progress)
-        .map(|update| update.message.clone())
-        .collect();
-    let joined = logs.join("\n");
+    assert_no_failure(&updates);
+    let joined = logs_text(&updates);
     assert!(joined.contains("launched successfully"), "logs:\n{joined}");
     assert!(joined.contains("fake-java-ran:"), "game stdout missing:\n{joined}");
     assert!(joined.contains("--username Steve"), "logs:\n{joined}");
@@ -427,36 +463,17 @@ fn launches_vanilla_from_manifest_with_fake_java_and_appdata_storage() {
     assert_eq!(index_hits, 1);
     assert_eq!(log_hits, 1);
 
-    let request_again = LaunchRequest::new(
-        {
-            let mut again = seed_instances().remove(0);
-            again.id = "vanilla-test".into();
-            again.name = "Test World".into();
-            again.version = "26.4.1".into();
-            again.ram_gb = 4;
-            again
-        },
-        LaunchAuth::offline("Steve", "uuid-steve"),
-    )
-    .with_data_root(&root)
-    .with_java_path(&fake_java)
-    .with_endpoints(endpoints)
-    .with_platform(Platform::linux())
-    .with_resolution(1280, 720)
-    .with_jvm_args(["-XX:+UseG1GC"])
-    .with_ram_mb(4096);
+    let mut again = test_instance("vanilla-test", "Test World");
+    again.ram_gb = 4;
+    let request_again = offline_request(again, &root, endpoints)
+        .with_java_path(&fake_java)
+        .with_resolution(1280, 720)
+        .with_jvm_args(["-XX:+UseG1GC"])
+        .with_ram_mb(4096);
     let mut session = LaunchSession::new();
     session.begin_request(0.0, request_again).unwrap();
     let updates = wait_for_launch(&mut session, Duration::from_secs(20));
-    assert!(
-        !updates.iter().any(|u| u.kind == LaunchUpdateKind::Failed),
-        "second launch failed: {:?}",
-        updates
-            .iter()
-            .filter(|u| u.kind == LaunchUpdateKind::Failed)
-            .map(|u| u.message.clone())
-            .collect::<Vec<_>>()
-    );
+    assert_no_failure(&updates);
     assert_eq!(server.hit_count("/client.jar"), client_hits);
     assert_eq!(server.hit_count("/lib.jar"), lib_hits);
     assert_eq!(server.hit_count("/native.jar"), native_hits);
@@ -502,42 +519,14 @@ fn downloads_missing_runtime_and_counts_it_in_progress_total() {
         fixture(base, Some(&runtime_for_server)).0
     });
     let (_, expected_total) = fixture(&server.base_url, Some(&runtime_java));
-    let endpoints = LaunchEndpoints {
-        manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
-        resources_base_url: format!("{}/resources", server.base_url),
-        libraries_base_url: format!("{}/libraries", server.base_url),
-        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
-        adoptium_api_base_url: format!("{}/adoptium", server.base_url),
-    };
-    let mut instance = seed_instances().remove(0);
-    instance.id = "runtime-test".into();
-    instance.name = "Runtime Test".into();
-    instance.version = "26.4.1".into();
-    let request = LaunchRequest::new(
-        instance,
-        LaunchAuth::offline("Steve", "uuid-runtime"),
-    )
-    .with_data_root(&root)
-    .with_endpoints(endpoints)
-    .with_platform(Platform::linux());
-    let mut session = LaunchSession::new();
-    session.begin_request(0.0, request).unwrap();
-    let updates = wait_for_launch(&mut session, Duration::from_secs(20));
-    assert!(
-        !updates.iter().any(|update| update.kind == LaunchUpdateKind::Failed),
-        "runtime launch failed: {:?}",
-        updates
-            .iter()
-            .filter(|update| update.kind == LaunchUpdateKind::Failed)
-            .map(|update| update.message.clone())
-            .collect::<Vec<_>>()
+    let endpoints = test_endpoints(&server);
+    let updates = run_launch_once(
+        test_instance("runtime-test", "Runtime Test"),
+        &root,
+        endpoints.clone(),
     );
-    let joined = updates
-        .iter()
-        .filter(|update| update.kind != LaunchUpdateKind::Progress)
-        .map(|update| update.message.clone())
-        .collect::<Vec<_>>()
-        .join("\n");
+    assert_no_failure(&updates);
+    let joined = logs_text(&updates);
     assert!(joined.contains("Installed Java 25"), "logs:\n{joined}");
     assert!(joined.contains("runtime-java-ran:"), "logs:\n{joined}");
     assert!(
@@ -560,24 +549,12 @@ fn downloads_missing_runtime_and_counts_it_in_progress_total() {
     assert_eq!(manifest_hits, 1);
 
     // The installed official runtime is reused by the next launch without downloading again.
-    let mut instance = seed_instances().remove(0);
-    instance.id = "runtime-test".into();
-    instance.name = "Runtime Test".into();
-    instance.version = "26.4.1".into();
-    let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-runtime"))
-        .with_data_root(&root)
-        .with_endpoints(LaunchEndpoints {
-            manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
-            resources_base_url: format!("{}/resources", server.base_url),
-            libraries_base_url: format!("{}/libraries", server.base_url),
-            java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
-            adoptium_api_base_url: format!("{}/adoptium", server.base_url),
-        })
-        .with_platform(Platform::linux());
-    let mut session = LaunchSession::new();
-    session.begin_request(0.0, request).unwrap();
-    let updates = wait_for_launch(&mut session, Duration::from_secs(20));
-    assert!(!updates.iter().any(|update| update.kind == LaunchUpdateKind::Failed));
+    let updates = run_launch_once(
+        test_instance("runtime-test", "Runtime Test"),
+        &root,
+        endpoints,
+    );
+    assert_no_failure(&updates);
     assert_eq!(server.hit_count("/runtime-java"), 1);
     assert_eq!(server.hit_count("/runtime-catalog.json"), catalog_hits);
     assert_eq!(server.hit_count("/runtime-manifest.json"), manifest_hits);
@@ -597,21 +574,12 @@ fn stop_kills_running_game_promptly() {
         fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
         script
     };
-    let mut instance = seed_instances().remove(0);
-    instance.id = "sleep-test".into();
-    instance.version = "26.4.1".into();
-    let endpoints = LaunchEndpoints {
-        manifest_url: format!("{}/mc/version_manifest_v2.json", server.base_url),
-        resources_base_url: format!("{}/resources", server.base_url),
-        libraries_base_url: format!("{}/libraries", server.base_url),
-        java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
-        adoptium_api_base_url: format!("{}/adoptium", server.base_url),
-    };
-    let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid-sleep"))
-        .with_data_root(&root)
-        .with_java_path(&fake_java)
-        .with_endpoints(endpoints)
-        .with_platform(Platform::linux());
+    let request = offline_request(
+        test_instance("sleep-test", "Sleep Test"),
+        &root,
+        test_endpoints(&server),
+    )
+    .with_java_path(&fake_java);
     let mut session = LaunchSession::new();
     session.begin_request(0.0, request).unwrap();
     let deadline = Instant::now() + Duration::from_secs(20);
@@ -634,9 +602,7 @@ fn stop_kills_running_game_promptly() {
         "stop blocked for {:?}",
         started.elapsed()
     );
-    assert_eq!(stop_update.phase, LaunchPhase::Idle);
-    assert_eq!(session.phase(), LaunchPhase::Idle);
-    assert!(!session.is_active());
+    assert_stopped(&session, &stop_update);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -661,26 +627,22 @@ fn stop_cancels_while_downloading_without_blocking() {
         }
         drop(held);
     });
-    let mut instance = seed_instances().remove(0);
-    instance.version = "26.4.1".into();
     let endpoints = LaunchEndpoints {
         manifest_url: format!("http://{addr}/manifest.json"),
         ..LaunchEndpoints::default()
     };
-    let request = LaunchRequest::new(instance, LaunchAuth::offline("Steve", "uuid"))
-        .with_data_root(&root)
-        .with_endpoints(endpoints);
+    let request = offline_request(
+        test_instance("cancel-test", "Cancel Test"),
+        &root,
+        endpoints,
+    );
     let mut session = LaunchSession::new();
     session.begin_request(0.0, request).unwrap();
     let started = Instant::now();
     let stop_update = session.stop().unwrap();
     assert!(started.elapsed() < Duration::from_millis(100));
-    assert_eq!(stop_update.phase, LaunchPhase::Idle);
-    assert_eq!(session.phase(), LaunchPhase::Idle);
-    assert!(!session.is_active());
+    assert_stopped(&session, &stop_update);
     let _ = fs::remove_dir_all(&root);
     stop.store(true, Ordering::SeqCst);
     let _ = handle.join();
-    // sha1_file helper is exercised for cached downloads in the full test; reference it here too.
-    let _ = sha1_file;
 }

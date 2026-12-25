@@ -4,11 +4,10 @@
 //! index, every asset object and the log configuration file. Total byte counts feed the progress
 //! bar and include all of these files.
 
-use std::collections::HashSet;
 use std::path::Path;
 
 use less_error::Result;
-use less_minecraft::assets::asset_index_task;
+use less_minecraft::assets::asset_tasks_with_base;
 use less_minecraft::{AssetIndex, DownloadTask, Platform, VersionManifest};
 
 use crate::download::HttpClient;
@@ -17,52 +16,14 @@ use crate::paths::{AppPaths, safe_join};
 
 /// Tasks needed for a launch (excluding asset objects, which require fetching the index first).
 pub fn base_tasks(resolved: &less_minecraft::ResolvedVersion) -> Vec<DownloadTask> {
-    let mut tasks = Vec::new();
-    if let Some(client) = &resolved.client {
-        tasks.push(client.clone());
-    }
-    for library in &resolved.libraries {
-        tasks.push(DownloadTask {
-            path: library.relative_path.clone(),
-            url: library.url.clone(),
-            sha1: library.sha1.clone(),
-            size: library.size,
-        });
-    }
-    if let Some(index) = &resolved.asset_index {
-        tasks.push(asset_index_task(index));
-    }
-    if let Some(log) = &resolved.log_config {
-        tasks.push(DownloadTask {
-            path: format!("assets/log_configs/{}", log.id),
-            url: log.url.clone(),
-            sha1: log.sha1.clone(),
-            size: log.size,
-        });
-    }
+    let mut tasks = resolved.download_tasks();
     tasks.sort_by(|a, b| a.path.cmp(&b.path));
     tasks
 }
 
 /// Download tasks for every object in `index` using `resources_base_url`, deduplicated by hash.
 pub fn asset_object_tasks(index: &AssetIndex, resources_base_url: &str) -> Vec<DownloadTask> {
-    let base = resources_base_url.trim_end_matches('/');
-    let mut seen = HashSet::new();
-    let mut tasks = Vec::new();
-    for object in index.objects.values() {
-        if !seen.insert(object.hash.clone()) {
-            continue;
-        }
-        let prefix = object.hash.get(..2).unwrap_or("00");
-        tasks.push(DownloadTask {
-            path: format!("assets/objects/{prefix}/{}", object.hash),
-            url: format!("{base}/{prefix}/{}", object.hash),
-            sha1: Some(object.hash.clone()),
-            size: Some(object.size),
-        });
-    }
-    tasks.sort_by(|a, b| a.path.cmp(&b.path));
-    tasks
+    asset_tasks_with_base(index, resources_base_url)
 }
 
 /// Expected total bytes of all tasks with known sizes.

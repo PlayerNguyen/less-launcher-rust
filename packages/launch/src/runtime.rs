@@ -598,6 +598,34 @@ mod tests {
     use super::*;
     use less_core::seed_instances;
 
+    fn test_root(tag: &str) -> PathBuf {
+        std::env::temp_dir().join(format!(
+            "less-launch-runtime-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ))
+    }
+
+    fn resolve_in_test(paths: &AppPaths, request: &LaunchRequest, major: u32) -> PathBuf {
+        let cancel = AtomicBool::new(false);
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let mut reporter =
+            Reporter::new(tx, crate::LaunchPhase::Preparing, LaunchStage::Preparing);
+        resolve_java_runtime(
+            &HttpClient::new(),
+            paths,
+            request,
+            major,
+            None,
+            &cancel,
+            &mut reporter,
+        )
+        .unwrap()
+    }
+
     #[test]
     fn platform_key_and_component_mapping_cover_desktop_targets() {
         assert!(runtime_platform_key().is_some());
@@ -625,14 +653,7 @@ mod tests {
 
     #[test]
     fn uses_explicit_fake_java_without_network() {
-        let root = std::env::temp_dir().join(format!(
-            "less-launch-runtime-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let root = test_root("explicit");
         let paths = AppPaths::from_root(&root).unwrap();
         let java_dir = root.join("fake-jdk/bin");
         fs::create_dir_all(&java_dir).unwrap();
@@ -641,34 +662,14 @@ mod tests {
         let instance = seed_instances().remove(0);
         let request = LaunchRequest::new(instance, crate::LaunchAuth::offline("Steve", "uuid"))
             .with_java_path(&java);
-        let cancel = AtomicBool::new(false);
-        let (tx, _rx) = std::sync::mpsc::channel();
-        let mut reporter =
-            Reporter::new(tx, crate::LaunchPhase::Preparing, LaunchStage::Preparing);
-        let resolved = resolve_java_runtime(
-            &HttpClient::new(),
-            &paths,
-            &request,
-            21,
-            None,
-            &cancel,
-            &mut reporter,
-        )
-        .unwrap();
+        let resolved = resolve_in_test(&paths, &request, 21);
         assert_eq!(resolved, java);
         let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn picks_installed_runtime_matching_required_major_when_explicit_mismatches() {
-        let root = std::env::temp_dir().join(format!(
-            "less-launch-runtime-major-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let root = test_root("major");
         let paths = AppPaths::from_root(&root).unwrap();
         let old_bin = root.join("other/bin");
         fs::create_dir_all(&old_bin).unwrap();
@@ -689,20 +690,7 @@ mod tests {
         let instance = seed_instances().remove(0);
         let request = LaunchRequest::new(instance, crate::LaunchAuth::offline("Steve", "uuid"))
             .with_java_path(&old_java);
-        let cancel = AtomicBool::new(false);
-        let (tx, _rx) = std::sync::mpsc::channel();
-        let mut reporter =
-            Reporter::new(tx, crate::LaunchPhase::Preparing, LaunchStage::Preparing);
-        let resolved = resolve_java_runtime(
-            &HttpClient::new(),
-            &paths,
-            &request,
-            25,
-            None,
-            &cancel,
-            &mut reporter,
-        )
-        .unwrap();
+        let resolved = resolve_in_test(&paths, &request, 25);
         assert_eq!(resolved, runtime_java);
         let _ = fs::remove_dir_all(&root);
     }
