@@ -1,28 +1,27 @@
-//! End-to-end launch test against a local mock HTTP server and a fake Java executable.
-//!
-//! Covers manifest/version/asset/log downloads, checksum verification, natives extraction,
-//! placeholder substitution, direct process spawning, stdout streaming, cache hits and progress.
+//! End-to-end launch and Microsoft auth tests against local mock HTTP servers.
+
+#![allow(dead_code)]
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::{Cursor, Write};
-
+use std::io::{Cursor, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-mod common;
-
-use less_core::seed_instances;
+use less_auth::{LaunchAuth, MicrosoftAuthConfig, MicrosoftAuthenticator, auth_for_account};
+use less_core::{Account, AccountKind, seed_instances};
 use less_hasher::sha1_bytes;
-use less_launch::{
-    LaunchAuth, LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchStage,
-    LaunchUpdate, LaunchUpdateKind,
-};
+use less_http_client::HttpClient;
 use less_minecraft::Platform;
 
-use common::MockServer;
+use crate::{
+    LaunchEndpoints, LaunchPhase, LaunchRequest, LaunchSession, LaunchStage, LaunchUpdate,
+    LaunchUpdateKind,
+};
 
 fn native_jar() -> Vec<u8> {
     let cursor = Cursor::new(Vec::new());
@@ -331,7 +330,7 @@ fn fake_runtime_java() -> Vec<u8> {
     b"#!/bin/sh\necho \"runtime-java-ran: $@\"\nexit 0\n".to_vec()
 }
 
-fn wait_for_launch(session: &mut LaunchSession, timeout: Duration) -> Vec<less_launch::LaunchUpdate> {
+fn wait_for_launch(session: &mut LaunchSession, timeout: Duration) -> Vec<crate::LaunchUpdate> {
     let mut updates = Vec::new();
     let deadline = Instant::now() + timeout;
     loop {
@@ -714,4 +713,224 @@ fn stop_cancels_while_downloading_without_blocking() {
     let _ = fs::remove_dir_all(&root);
     stop.store(true, Ordering::SeqCst);
     let _ = handle.join();
+}
+pub struct MockServer {
+    pub base_url: String,
+    pub hits: Arc<Mutex<HashMap<String, usize>>>,
+    stop: Arc<AtomicBool>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl MockServer {
+    pub fn start<F>(build_routes: F) -> Self
+    where
+        F: FnOnce(&str) -> HashMap<String, Vec<u8>>,
+    {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let base_url = format!("http://{addr}");
+        let routes = Arc::new(build_routes(&base_url));
+        let hits = Arc::new(Mutex::new(HashMap::new()));
+        let stop = Arc::new(AtomicBool::new(false));
+        listener.set_nonblocking(true).unwrap();
+        let worker_routes = routes.clone();
+        let worker_hits = hits.clone();
+        let worker_stop = stop.clone();
+        let handle = thread::spawn(move || {
+            while !worker_stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((stream, _)) => serve(stream, &worker_routes, &worker_hits),
+                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        MockServer {
+            base_url,
+            hits,
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    pub fn hit_count(&self, path: &str) -> usize {
+        self.hits.lock().unwrap().get(path).copied().unwrap_or(0)
+    }
+}
+
+impl Drop for MockServer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn serve(
+    mut stream: TcpStream,
+    routes: &HashMap<String, Vec<u8>>,
+    hits: &Arc<Mutex<HashMap<String, usize>>>,
+) {
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let mut request = Vec::new();
+    let mut buffer = [0u8; 2048];
+    loop {
+        match stream.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => {
+                request.extend_from_slice(&buffer[..read]);
+                if let Some(position) = request.windows(4).position(|window| window == b"\r\n\r\n") {
+                    let header_end = position + 4;
+                    let header_text = String::from_utf8_lossy(&request[..header_end]);
+                    let content_length = header_text
+                        .lines()
+                        .find_map(|line| {
+                            let (name, value) = line.split_once(':')?;
+                            name.eq_ignore_ascii_case("content-length")
+                                .then(|| value.trim().parse::<usize>().ok())
+                                .flatten()
+                        })
+                        .unwrap_or(0);
+                    while request.len() < header_end + content_length {
+                        match stream.read(&mut buffer) {
+                            Ok(0) => break,
+                            Ok(read) => request.extend_from_slice(&buffer[..read]),
+                            Err(_) => break,
+                        }
+                    }
+                    break;
+                }
+                if request.len() > 64 * 1024 {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    let text = String::from_utf8_lossy(&request);
+    let path = text
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .unwrap_or("/");
+    *hits.lock().unwrap().entry(path.to_string()).or_insert(0) += 1;
+    let (status, body) = match routes.get(path) {
+        Some(body) => ("200 OK", body.clone()),
+        None => ("404 Not Found", format!("missing route {path}").into_bytes()),
+    };
+    let header = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(header.as_bytes());
+    let _ = stream.write_all(&body);
+    let _ = stream.flush();
+}
+#[test]
+fn device_code_flow_authenticates_xbox_xsts_minecraft_and_profile() {
+    let server = MockServer::start(|base| {
+        let mut routes = HashMap::new();
+        routes.insert(
+            "/device".to_string(),
+            serde_json::json!({
+                "device_code": "device-123",
+                "user_code": "ABCD-EFGH",
+                "verification_uri": format!("{base}/verify"),
+                "expires_in": 60,
+                "interval": 0,
+                "message": "Enter ABCD-EFGH"
+            })
+            .to_string()
+            .into_bytes(),
+        );
+        routes.insert(
+            "/token".to_string(),
+            serde_json::json!({
+                "access_token": "ms-access-token",
+                "refresh_token": "ms-refresh-token",
+                "expires_in": 3600,
+                "token_type": "Bearer"
+            })
+            .to_string()
+            .into_bytes(),
+        );
+        routes.insert(
+            "/xbox".to_string(),
+            serde_json::json!({
+                "Token": "xbl-token",
+                "DisplayClaims": { "xui": [{ "uhs": "uhs-123" }] }
+            })
+            .to_string()
+            .into_bytes(),
+        );
+        routes.insert(
+            "/xsts".to_string(),
+            serde_json::json!({
+                "Token": "xsts-token",
+                "DisplayClaims": { "xui": [{ "uhs": "uhs-123" }] }
+            })
+            .to_string()
+            .into_bytes(),
+        );
+        routes.insert(
+            "/minecraft".to_string(),
+            serde_json::json!({ "access_token": "mc-access-token", "expires_in": 3600 })
+                .to_string()
+                .into_bytes(),
+        );
+        routes.insert(
+            "/profile".to_string(),
+            serde_json::json!({ "id": "uuid-alex", "name": "Alex" })
+                .to_string()
+                .into_bytes(),
+        );
+        routes
+    });
+    let base = server.base_url.clone();
+    let config = MicrosoftAuthConfig {
+        client_id: "test-client".into(),
+        device_code_url: format!("{base}/device"),
+        token_url: format!("{base}/token"),
+        xbox_live_url: format!("{base}/xbox"),
+        xsts_url: format!("{base}/xsts"),
+        minecraft_login_url: format!("{base}/minecraft"),
+        minecraft_profile_url: format!("{base}/profile"),
+    };
+    let authenticator = MicrosoftAuthenticator::new(HttpClient::new(), config);
+    let mut shown_code = None;
+    let session = authenticator
+        .authenticate_device_code(
+            |device| {
+                shown_code = Some(device.user_code.clone());
+                assert_eq!(device.device_code, "device-123");
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+    assert_eq!(shown_code.as_deref(), Some("ABCD-EFGH"));
+    assert_eq!(session.username, "Alex");
+    assert_eq!(session.uuid, "uuid-alex");
+    assert_eq!(session.access_token, "mc-access-token");
+    assert_eq!(session.refresh_token, "ms-refresh-token");
+
+}
+
+#[test]
+fn account_mapping_uses_offline_credentials_or_device_flow() {
+    let offline = Account::offline(1, "Steve");
+    assert_eq!(
+        auth_for_account(&offline),
+        LaunchAuth::offline("Steve", &offline.uuid)
+    );
+    let microsoft = Account {
+        id: "acc-ms".into(),
+        username: "Alex".into(),
+        kind: AccountKind::Microsoft,
+        uuid: "uuid-alex".into(),
+    };
+    assert_eq!(auth_for_account(&microsoft), LaunchAuth::MicrosoftDeviceFlow);
 }

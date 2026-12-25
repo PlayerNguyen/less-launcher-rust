@@ -18,12 +18,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - name: Install tooling
         run: bun install --frozen-lockfile
+      - name: Check Rust file rules (new files)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bun run check:rust-rules --base "$BASE_SHA"
       - name: Check code duplication (threshold 1%)
         run: bun run check:duplicates
 

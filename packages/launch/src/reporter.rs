@@ -3,20 +3,21 @@
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
-use less_auth::AuthObserver;
 use less_core::LogLevel;
 use less_logging::{Log, LogFactory};
 
 use crate::model::{LaunchPhase, LaunchStage, LaunchUpdate, ProgressSnapshot};
 use crate::progress::{ByteCounters, ProgressTracker};
 
+mod events;
+
 /// Sends log and throttled progress updates from a launch worker.
 pub struct Reporter {
-    tx: Sender<LaunchUpdate>,
+    pub(super) tx: Sender<LaunchUpdate>,
     counters: std::sync::Arc<ByteCounters>,
     tracker: ProgressTracker,
     start: Instant,
-    phase: LaunchPhase,
+    pub(super) phase: LaunchPhase,
     stage: LaunchStage,
     log_factory: Option<LogFactory>,
     log: Option<Log>,
@@ -51,7 +52,7 @@ impl Reporter {
             .map(|factory| factory.create("[Game]"))
     }
 
-    fn write_log(&self, level: LogLevel, message: &str) {
+    pub(super) fn write_log(&self, level: LogLevel, message: &str) {
         if let Some(log) = &self.log {
             log.raw(level, message);
         }
@@ -127,50 +128,5 @@ impl Reporter {
             let snapshot = self.tracker.snapshot(now, self.stage);
             let _ = self.tx.send(LaunchUpdate::progress(self.phase, snapshot));
         }
-    }
-
-    /// Sends a small helper log line and writes it to the attached log file.
-    pub fn log(&self, level: LogLevel, message: impl Into<String>) {
-        let message = message.into();
-        self.write_log(level, &message);
-        let _ = self
-            .tx
-            .send(LaunchUpdate::log(self.phase, level, message));
-    }
-
-    /// Sends the one-time "game started" event for the current phase.
-    pub fn started(&self, message: impl Into<String>) {
-        let message = message.into();
-        self.write_log(LogLevel::Info, &message);
-        let _ = self
-            .tx
-            .send(LaunchUpdate::started(self.phase, message));
-    }
-
-    /// Sends a terminal finished update and writes it to the log file.
-    pub fn finished(&self, phase: LaunchPhase, level: LogLevel, message: impl Into<String>) {
-        let message = message.into();
-        self.write_log(level, &message);
-        let _ = self
-            .tx
-            .send(LaunchUpdate::finished(phase, level, message));
-    }
-
-    /// Sends a terminal failed update and writes it to the log file as an error.
-    pub fn failed(&self, message: impl Into<String>) {
-        let message = message.into();
-        self.write_log(LogLevel::Error, &message);
-        let _ = self.tx.send(LaunchUpdate::failed(message));
-    }
-
-    /// Sends a raw update.
-    pub fn send(&self, update: LaunchUpdate) {
-        let _ = self.tx.send(update);
-    }
-}
-
-impl AuthObserver for Reporter {
-    fn log(&self, level: LogLevel, message: &str) {
-        Reporter::log(self, level, message.to_string());
     }
 }

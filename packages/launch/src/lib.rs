@@ -75,3 +75,7 @@ pub use progress::{ByteCounters, EventThrottle, ProgressTracker, SpeedWindow};
 pub use session::LaunchSession;
 
 pub use less_error::{Error, Result};
+
+#[cfg(test)]
+#[path = "test_lib.rs"]
+mod tests;

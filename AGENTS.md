@@ -1,5 +1,16 @@
 # Agent Guidelines
 
+## Code organization and tests
+
+- Test files must live beside the `.rs` source file they test, using the `test_<name>.rs` naming
+  convention. For example, `main.rs` is tested by `test_main.rs` in the same directory.
+- A `.rs` source file must not exceed 150 lines, except for test files and `mod.rs` / index
+  barrel files. If a file exceeds the limit, review the logic and single responsibility, then split
+  it into smaller focused files.
+- Before creating a new file, consider whether the code belongs in another package instead. Check
+  whether `packages/<name>` already exists; if not, create the package and import it. Avoid circular
+  dependencies between packages.
+
 ## Icons
 
 UI icons are [Lucide](https://lucide.dev) glyphs. `lucide-static` is pinned in `package.json` and
