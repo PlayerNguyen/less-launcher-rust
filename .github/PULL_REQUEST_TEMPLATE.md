@@ -23,3 +23,8 @@
 - [ ] Docs (`README.md`, `AGENTS.md`, comments) updated for behavior or workflow changes.
 - [ ] New or changed user-facing text is updated in all i18n locales (`packages/i18n`).
 - [ ] Icons (if any) were added via `bun run gen:icons`; `packages/ui/src/lucide.rs` was not hand-edited.
+
+# Screenshots
+<!-- Required for any View / UI changes (new views, layout, components, visual states or themes).
+     If this PR changes any View / UI, you must fill in this section with screenshots and push
+     them to the current PR description before merging. -->
