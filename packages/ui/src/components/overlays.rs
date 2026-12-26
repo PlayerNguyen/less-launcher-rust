@@ -45,7 +45,7 @@ pub fn popover_panel(
         .shadow(
             elevation::SHADOW_XL_Y,
             elevation::SHADOW_XL_BLUR,
-            Color::BLACK.alpha(elevation::TOAST_ALPHA),
+            p.shadow,
         )
         .transition(dropdown_transition())
 }
@@ -65,13 +65,13 @@ pub fn list_row(p: &Palette) -> El {
 }
 
 /// Modal backdrop.
-pub fn modal_backdrop(dialog: El) -> El {
+pub fn modal_backdrop(p: &Palette, dialog: El) -> El {
     el().key("dialog-backdrop")
         .absolute(0.0, 0.0)
         .w_full()
         .h_full()
         .center()
-        .fill(Color::BLACK.alpha(elevation::SCRIM_ALPHA))
+        .fill(p.scrim)
         .child(dialog)
 }
 
@@ -86,7 +86,7 @@ pub fn modal_surface(p: &Palette, key: &'static str, width: f32) -> El {
         .shadow(
             elevation::SHADOW_2XL_Y,
             elevation::SHADOW_2XL_BLUR,
-            Color::BLACK.alpha(elevation::SCRIM_ALPHA),
+            p.shadow,
         )
 }
 

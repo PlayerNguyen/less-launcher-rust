@@ -1,6 +1,6 @@
 
 use super::*;
-use less_core::{Loader, LogLevel, Nav};
+use less_core::{Loader, LogLevel, Nav, ThemeId};
 use less_launch::{LaunchPhase, LaunchSession};
 use rune::Env;
 
@@ -971,6 +971,40 @@ fn each_profile_keeps_its_own_language() {
     rt.update(|s, tx| s.switch_account(0, tx));
     rt.frame(0.0);
     assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+}
+
+#[test]
+fn theme_selectbox_switches_and_persists_per_profile() {
+    let mut rt = runtime();
+    let steve_id = rt.state.accounts[0].id.clone();
+    rt.update(|s, _| s.nav = Nav::Settings);
+    rt.frame(0.0);
+    assert!(rt.find("settings-theme").is_some());
+
+    click(&mut rt, "theme-select-trigger");
+    assert!(rt.state.theme_select_open);
+    click(&mut rt, "theme-select-option-light");
+    assert_eq!(rt.state.theme, ThemeId::Light);
+    assert!(!rt.state.theme_select_open);
+    assert_eq!(rt.state.settings_for(&steve_id).theme, ThemeId::Light);
+    assert!(rt.find("theme-select-trigger").is_some());
+
+    rt.update(|s, tx| s.switch_account(1, tx));
+    rt.frame(0.0);
+    assert_eq!(rt.state.theme, ThemeId::Oled);
+    rt.update(|s, _| s.set_theme(ThemeId::Dark));
+    rt.frame(0.0);
+    assert_eq!(rt.state.theme, ThemeId::Dark);
+    assert_eq!(
+        rt.state
+            .settings_for(&rt.state.accounts[1].id)
+            .theme,
+        ThemeId::Dark
+    );
+
+    rt.update(|s, tx| s.switch_account(0, tx));
+    rt.frame(0.0);
+    assert_eq!(rt.state.theme, ThemeId::Light);
 }
 
 #[test]

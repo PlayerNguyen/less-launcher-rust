@@ -2,7 +2,7 @@
 
 use less_ui::text_style;
 use less_ui::{Palette, control, dot, elevation, radius, spacing};
-use rune::{Color, El, col, row, text};
+use rune::{El, col, row, text};
 
 use crate::state::{LessState, ToastKind};
 
@@ -39,7 +39,7 @@ pub fn toasts(s: &LessState, p: &Palette) -> El {
                 .shadow(
                     elevation::SHADOW_MD_Y,
                     elevation::SHADOW_MD_BLUR,
-                    Color::BLACK.alpha(elevation::TOAST_ALPHA),
+                    p.shadow,
                 )
                 .child(dot(color, 6.0))
                 .child(

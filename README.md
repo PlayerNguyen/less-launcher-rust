@@ -12,9 +12,9 @@ A native desktop launcher for Minecraft, written in Rust.
 - **Discover**: browse and install modpacks
 - **Accounts**: switch accounts or add an offline/Microsoft account
 - **Console**: live launcher logs with level filters
-- **Settings**: RAM, resolution, console behaviour and language
+- **Settings**: RAM, resolution, console behaviour, language and theme (Dark, OLED, Light)
 - **Java profiles**: manage multiple Java runtimes per profile, detect installed JDK/JRE, download JREs (Adoptium) and configure JVM arguments
-- Per-profile settings: language, Java profiles, JVM arguments, resolution and console behaviour
+- Per-profile settings: language, theme, Java profiles, JVM arguments, resolution and console behaviour
 - Launch progress bar with stop/cancel support
 - English by default with Vietnamese and English interface options
 
@@ -89,6 +89,8 @@ The shared UI layer lives in `packages/ui`:
 
 - `less_ui::tokens` holds Tailwind-style scales (`spacing::S4`, `radius::R2XL`, `color`,
   `text_style`, `control`, `elevation`, `motion`) plus the semantic `Palette`.
+- Themes are selected by `less_core::ThemeId` (`Dark`, `Oled`, `Light`) and resolved with
+  `Palette::for_theme(theme)`. All views receive `&Palette`, so tokens stay theme-agnostic.
 - `less_ui::components` holds the reusable Rune components: cards/panels, buttons, icon buttons,
   section headers, empty states, stats, form fields, text/search inputs, selects/dropdowns,
   modals/popovers, list rows, segmented controls, switches and sliders.
@@ -97,8 +99,9 @@ The shared UI layer lives in `packages/ui`:
 
 When adding or changing views, compose these components and reference tokens instead of
 hardcoding radii, paddings, colors or typography. Representative states are rendered by the
-headless e2e snapshot scenes (`home-empty`, `settings`, `settings-language-select`,
-`create-dialog`, `create-dialog-select`, `empty-console`, and others).
+headless e2e snapshot scenes (`home-empty`, `settings`, `settings-light`, `settings-oled`,
+`settings-language-select`, `create-dialog`, `create-dialog-select`, `empty-console`,
+and others).
 
 ## License
 

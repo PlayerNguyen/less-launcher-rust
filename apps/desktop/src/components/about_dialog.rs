@@ -78,5 +78,5 @@ pub(crate) fn about_dialog(s: &LessState, p: &Palette) -> El {
             )),
     )
     .child(close_button(p, lang));
-    modal_backdrop(shell)
+    modal_backdrop(p, shell)
 }

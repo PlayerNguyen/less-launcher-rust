@@ -1,10 +1,14 @@
-//! Semantic dark palette consumed by views and shared components.
+//! Semantic palette consumed by views and shared components.
 
-use super::color;
-use less_core::{Loader, LogLevel};
+use less_core::{Loader, LogLevel, ThemeId};
 use rune::Color;
 
+pub(super) fn c(hex: &str) -> Color {
+    rune::hex(hex).expect("valid palette hex")
+}
+
 pub struct Palette {
+    pub is_dark: bool,
     pub bg: Color,
     pub bg_deep: Color,
     pub panel: Color,
@@ -37,46 +41,20 @@ pub struct Palette {
     pub portal_violet: Color,
     pub portal_amethyst: Color,
     pub portal_indigo: Color,
+    pub portal_fg: Color,
+    pub scrim: Color,
+    pub shadow: Color,
+    pub loader_fabric: Color,
+    pub loader_forge: Color,
 }
 
 impl Palette {
-    pub fn dark() -> Self {
-        use color::*;
-        let accent = accent();
-        let accent_bright = accent_bright();
-        Palette {
-            bg: neutral_950(),
-            bg_deep: neutral_975(),
-            panel: neutral_900(),
-            card: neutral_850(),
-            card_hover: neutral_800(),
-            raised: neutral_750(),
-            raised_2: neutral_700(),
-            field: neutral_950_field(),
-            line: neutral_700_line(),
-            line_soft: neutral_800_line(),
-            line_strong: neutral_600_line(),
-            text_strong: neutral_50(),
-            text: neutral_200(),
-            muted: neutral_400(),
-            faint: neutral_500(),
-            dim: neutral_600(),
-            accent,
-            accent_hover: accent_hover(),
-            accent_bright,
-            accent_ink: accent_ink(),
-            accent_soft: accent.alpha(0.28),
-            accent_line: accent_bright.alpha(0.30),
-            amber: amber(),
-            red: red(),
-            red_soft: red_soft(),
-            cyan: cyan(),
-            purple: purple(),
-            portal_top: color::portal_top(),
-            portal_bottom: color::portal_bottom(),
-            portal_violet: color::portal_violet(),
-            portal_amethyst: color::portal_amethyst(),
-            portal_indigo: color::portal_indigo(),
+    /// Resolves the palette for a persisted [`ThemeId`].
+    pub fn for_theme(theme: ThemeId) -> Self {
+        match theme {
+            ThemeId::Dark => Self::dark(),
+            ThemeId::Oled => Self::oled(),
+            ThemeId::Light => Self::light(),
         }
     }
 
@@ -92,9 +70,13 @@ impl Palette {
     pub fn loader_color(&self, loader: Loader) -> Color {
         match loader {
             Loader::Vanilla => self.accent_bright,
-            Loader::Fabric => rune::hex("#d9b777").expect("valid palette hex"),
-            Loader::Forge => rune::hex("#d9917f").expect("valid palette hex"),
+            Loader::Fabric => self.loader_fabric,
+            Loader::Forge => self.loader_forge,
             Loader::NeoForge => self.purple,
         }
     }
 }
+
+#[cfg(test)]
+#[path = "test_palette.rs"]
+mod tests;

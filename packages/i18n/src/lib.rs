@@ -11,7 +11,7 @@ pub use key::Key;
 pub use lang::Lang;
 pub use seed::{seed_instances, seed_modpacks, seed_news};
 
-use less_core::{AccountKind, Loader, LogLevel, ModpackFilter, UsernameError};
+use less_core::{AccountKind, Loader, LogLevel, ModpackFilter, ThemeId, UsernameError};
 use less_launch::{LaunchPhase, LaunchStage, ProgressSnapshot, format_bytes, format_eta, format_speed};
 
 /// Look up a static message for `lang`.
@@ -34,6 +34,15 @@ pub fn tf(lang: Lang, key: Key, args: &[(&str, &str)]) -> String {
 pub fn loader_label(lang: Lang, loader: Loader) -> &'static str {
     let _ = lang;
     loader.label()
+}
+
+/// Localized theme name for settings pickers and summaries.
+pub fn theme_label(lang: Lang, theme: ThemeId) -> &'static str {
+    match theme {
+        ThemeId::Dark => tr(lang, Key::ThemeDark),
+        ThemeId::Oled => tr(lang, Key::ThemeOled),
+        ThemeId::Light => tr(lang, Key::ThemeLight),
+    }
 }
 
 /// Localized display name for a registered instance provider id.

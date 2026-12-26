@@ -56,7 +56,7 @@ pub(crate) struct DialogViewport {
 }
 
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
-    let p = Palette::dark();
+    let p = Palette::for_theme(s.theme);
     if !s.onboarded {
         return onboarding::view(s, &p);
     }

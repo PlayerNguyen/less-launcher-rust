@@ -99,5 +99,5 @@ pub(crate) fn delete_instance_dialog(s: &LessState, p: &Palette) -> El {
             ButtonKind::Danger,
             |s: &mut LessState, tx: &mut Tx| s.confirm_delete_instance(tx),
         ));
-    modal_backdrop(shell)
+    modal_backdrop(p, shell)
 }

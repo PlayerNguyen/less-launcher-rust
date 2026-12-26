@@ -9,9 +9,9 @@ use crate::{Palette, control, radius};
 
 /// Builds the rune-kit theme from the shared launcher palette and metrics.
 pub fn themed_kit(p: &Palette) -> Kit {
-    let base = Kit::neutral(true);
+    let base = Kit::neutral(p.is_dark);
     let mut kit = Kit {
-        dark: true,
+        dark: p.is_dark,
         c: palette::kit_palette(p),
         elevation: metrics::kit_elevation(p),
         radius: Radius {

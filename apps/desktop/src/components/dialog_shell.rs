@@ -47,7 +47,7 @@ pub(crate) fn modal_shell(
         .child(header)
         .child(body)
         .child(footer);
-    modal_backdrop(panel)
+    modal_backdrop(p, panel)
 }
 
 /// Bounded scroll column sized to the dialog body.

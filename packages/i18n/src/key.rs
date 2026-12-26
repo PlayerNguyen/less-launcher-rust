@@ -165,6 +165,9 @@ pub enum Key {
     SettingsVerifyEveryLaunchHint,
     SettingsTitle,
     SettingsSubtitle,
+    SettingsGroupAppearance,
+    SettingsThemeTitle,
+    SettingsThemeHint,
     SettingsGroupPerformance,
     SettingsGroupJava,
     SettingsGroupDisplay,
@@ -172,6 +175,9 @@ pub enum Key {
     SettingsGroupLanguage,
     SettingsLanguageTitle,
     SettingsLanguageHint,
+    ThemeDark,
+    ThemeOled,
+    ThemeLight,
 
     // Instance editing & deletion
     InstanceEdit,

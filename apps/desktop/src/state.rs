@@ -24,7 +24,7 @@ use std::time::Duration;
 
 use less_core::{
     Account, AccountKind, AppSettings, Instance, JavaProfile, LogEntry, LogFilter, LogLevel,
-    Modpack, ModpackFilter, Nav,
+    Modpack, ModpackFilter, Nav, ThemeId,
 };
 use less_i18n::{self as i18n, Lang};
 use less_launch::{LaunchEndpoints, LaunchSession, MicrosoftAuthConfig};
@@ -69,6 +69,8 @@ pub enum Scene {
     Console,
     Settings,
     SettingsLanguageOpen,
+    SettingsLight,
+    SettingsOled,
     CreateDialog,
     CreateDialogSelect,
     CreateDialogLoading,
@@ -113,6 +115,8 @@ pub struct JavaDownloadJob {
 pub struct LessState {
     pub lang: Lang,
     pub lang_select_open: bool,
+    pub theme: ThemeId,
+    pub theme_select_open: bool,
     pub onboarded: bool,
     pub onboarding_error: Option<String>,
     pub nav: Nav,
@@ -224,6 +228,7 @@ impl Default for LessState {
         let mut res_height = TextEdit::default();
         res_height.replace_text(&defaults.height.to_string());
         let lang = Lang::from_code(&defaults.language).unwrap_or(Lang::En);
+        let theme = defaults.theme;
         let java_profiles = defaults.java_profiles.clone();
         let active_java_profile = defaults
             .active_java_profile
@@ -233,6 +238,8 @@ impl Default for LessState {
         LessState {
             lang,
             lang_select_open: false,
+            theme,
+            theme_select_open: false,
             onboarded: false,
             onboarding_error: None,
             nav: Nav::Home,

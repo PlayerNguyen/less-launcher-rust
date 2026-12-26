@@ -142,5 +142,5 @@ pub(crate) fn finish_dialog(
         );
     }
     body = body.child(dialog_footer(p, lang, submit_key, submit_label, on_submit));
-    modal_backdrop(body)
+    modal_backdrop(p, body)
 }

@@ -54,5 +54,5 @@ pub(crate) fn logout_dialog(s: &LessState, p: &Palette) -> El {
         ButtonKind::Danger,
         |s: &mut LessState, tx: &mut Tx| s.logout_current_account(tx),
     ));
-    modal_backdrop(shell)
+    modal_backdrop(p, shell)
 }

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::ThemeId;
+
 /// Default JVM arguments used when a Java profile is created.
 pub fn default_jvm_args() -> String {
     "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions".into()
@@ -64,6 +66,8 @@ impl JavaProfile {
 pub struct AppSettings {
     /// Interface language code for this profile (`en` or `vi`). Defaults to English.
     pub language: String,
+    /// Visual theme for this profile. Defaults to [`ThemeId::Oled`].
+    pub theme: ThemeId,
     /// Absolute path to the active Java executable, or `None` when none is available.
     /// Serialized as `null` when missing; kept in sync with the active [`JavaProfile`].
     pub java_path: Option<String>,
@@ -96,6 +100,7 @@ impl Default for AppSettings {
         }];
         AppSettings {
             language: "en".into(),
+            theme: ThemeId::Oled,
             java_path,
             width: 1280,
             height: 720,
@@ -158,6 +163,7 @@ impl AppSettings {
 #[serde(default)]
 struct AppSettingsRepr {
     language: String,
+    theme: ThemeId,
     java_path: Option<String>,
     width: u32,
     height: u32,
@@ -173,6 +179,7 @@ impl Default for AppSettingsRepr {
         let defaults = AppSettings::default();
         AppSettingsRepr {
             language: defaults.language,
+            theme: defaults.theme,
             java_path: defaults.java_path,
             width: defaults.width,
             height: defaults.height,
@@ -189,6 +196,7 @@ impl From<AppSettingsRepr> for AppSettings {
     fn from(repr: AppSettingsRepr) -> Self {
         let mut settings = AppSettings {
             language: repr.language,
+            theme: repr.theme,
             java_path: repr.java_path,
             width: repr.width,
             height: repr.height,
@@ -215,6 +223,19 @@ mod tests {
         assert_eq!(settings.active_java_profile.as_deref(), Some("java-21"));
         assert_eq!(settings.java_profiles[0].path, settings.java_path);
         assert_eq!(settings.java_profiles[0].jvm_args, settings.jvm_args);
+    }
+
+    #[test]
+    fn theme_defaults_oled_and_roundtrips() {
+        let legacy: AppSettings = serde_json::from_str("{}").unwrap();
+        assert_eq!(legacy.theme, ThemeId::Oled);
+
+        let mut settings = AppSettings::default();
+        settings.theme = ThemeId::Light;
+        let encoded = serde_json::to_string(&settings).unwrap();
+        assert!(encoded.contains("\"theme\":\"light\""));
+        let decoded: AppSettings = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded.theme, ThemeId::Light);
     }
 
     #[test]
