@@ -44,29 +44,12 @@ pub fn provider_label(lang: Lang, provider_id: &str) -> String {
     }
 }
 
-/// Localized description for a registered instance provider id.
-pub fn provider_description(lang: Lang, provider_id: &str) -> String {
-    match provider_id {
-        "vanilla" => tr(lang, Key::WizardVanillaDescription).to_string(),
-        _ => String::new(),
-    }
-}
-
 /// Localized label for a provider wizard argument id.
 pub fn wizard_argument_label(lang: Lang, arg_id: &str) -> String {
     match arg_id {
         "name" => tr(lang, Key::FieldInstanceName).to_string(),
         "minecraft_version" => tr(lang, Key::FieldMcVersion).to_string(),
         _ => arg_id.to_string(),
-    }
-}
-
-/// Localized helper text for a provider wizard argument id.
-pub fn wizard_argument_help(lang: Lang, arg_id: &str) -> Option<&'static str> {
-    match arg_id {
-        "name" => Some(tr(lang, Key::WizardArgNameHelp)),
-        "minecraft_version" => Some(tr(lang, Key::WizardArgVersionHelp)),
-        _ => None,
     }
 }
 
@@ -214,10 +197,6 @@ mod tests {
             provider_label(Lang::Vi, "vanilla")
         );
         assert_ne!(
-            provider_description(Lang::En, "vanilla"),
-            provider_description(Lang::Vi, "vanilla")
-        );
-        assert_ne!(
             wizard_argument_label(Lang::En, "name"),
             wizard_argument_label(Lang::Vi, "name")
         );
@@ -226,28 +205,31 @@ mod tests {
             wizard_argument_label(Lang::Vi, "minecraft_version")
         );
         assert_ne!(
-            wizard_argument_help(Lang::En, "name"),
-            wizard_argument_help(Lang::Vi, "name")
+            tr(Lang::En, Key::WizardGroupAvailable),
+            tr(Lang::Vi, Key::WizardGroupAvailable)
         );
         assert_ne!(
-            wizard_argument_help(Lang::En, "minecraft_version"),
-            wizard_argument_help(Lang::Vi, "minecraft_version")
+            tr(Lang::En, Key::WizardGroupComingSoon),
+            tr(Lang::Vi, Key::WizardGroupComingSoon)
         );
         assert_ne!(
-            wizard_argument_placeholder(Lang::En, "name"),
-            wizard_argument_placeholder(Lang::Vi, "name")
+            tr(Lang::En, Key::WizardManifestLoadingShort),
+            tr(Lang::Vi, Key::WizardManifestLoadingShort)
         );
-        assert_eq!(provider_label(Lang::En, "fabric"), "fabric");
+        assert_ne!(
+            tr(Lang::En, Key::WizardManifestOfflineShort),
+            tr(Lang::Vi, Key::WizardManifestOfflineShort)
+        );
+        assert!(
+            tr(Lang::En, Key::WizardManifestOfflineHelp).contains("No internet connection")
+        );
+        assert!(
+            tr(Lang::Vi, Key::WizardManifestOfflineHelp).contains("Không có kết nối mạng")
+        );
+        assert_eq!(tr(Lang::En, Key::WizardFabricName), "Fabric");
+        assert_eq!(tr(Lang::Vi, Key::WizardOptiFineName), "OptiFine");
         assert_eq!(wizard_argument_label(Lang::En, "custom"), "custom");
-        assert_eq!(wizard_argument_help(Lang::En, "custom"), None);
-        assert!(
-            tr(Lang::En, Key::WizardManifestOffline)
-                .contains("No internet connection")
-        );
-        assert!(
-            tr(Lang::Vi, Key::WizardManifestOffline)
-                .contains("Không có kết nối mạng")
-        );
+        assert_eq!(provider_label(Lang::En, "fabric"), "fabric");
     }
 
     #[test]

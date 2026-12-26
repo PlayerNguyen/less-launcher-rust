@@ -7,6 +7,14 @@ use rune::TextEdit;
 
 use super::LessState;
 
+/// Field that owns the current inline validation error in the edit-instance dialog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditErrorField {
+    Name,
+    Version,
+    General,
+}
+
 /// Draft values for editing an existing instance in the active profile.
 pub struct InstanceEditDraft {
     pub id: String,
@@ -22,6 +30,8 @@ pub struct InstanceEditDraft {
     pub description: TextEdit,
     pub jvm_args: TextEdit,
     pub game_args: TextEdit,
+    /// Whether the advanced arguments section is expanded.
+    pub advanced_open: bool,
 }
 
 impl InstanceEditDraft {
@@ -48,6 +58,7 @@ impl InstanceEditDraft {
             description,
             jvm_args,
             game_args,
+            advanced_open: false,
         }
     }
 
@@ -69,6 +80,7 @@ impl LessState {
             return false;
         };
         self.instance_edit = Some(InstanceEditDraft::from_instance(instance));
+        self.edit_error_field = None;
         if self.auto_fetch_manifest
             && self.wizard_versions.is_none()
             && self.wizard_manifest_job.is_none()
@@ -83,6 +95,8 @@ impl LessState {
             draft.version = version.trim().to_string();
             draft.version_open = false;
         }
+        self.dialog_error = None;
+        self.edit_error_field = None;
     }
 
     /// Switches the edit draft to a supported loader and its provider.
@@ -94,6 +108,15 @@ impl LessState {
         if let Some(draft) = &mut self.instance_edit {
             draft.loader = loader;
             draft.provider = provider.id().to_string();
+        }
+        self.dialog_error = None;
+        self.edit_error_field = None;
+    }
+
+    /// Toggles the advanced JVM/game argument section in the edit dialog.
+    pub fn toggle_edit_advanced(&mut self) {
+        if let Some(draft) = &mut self.instance_edit {
+            draft.advanced_open = !draft.advanced_open;
         }
     }
 

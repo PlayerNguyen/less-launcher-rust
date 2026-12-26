@@ -7,12 +7,14 @@ mod instance_edit;
 mod java;
 mod launch;
 mod profile;
+mod scene_edit;
 mod scenes;
 mod settings;
 mod wizard;
 
-pub use instance_edit::InstanceEditDraft;
+pub use instance_edit::{EditErrorField, InstanceEditDraft};
 pub use scenes::apply_scene;
+pub use wizard::{WizardErrorField, WizardManifestStatus, WizardPreview};
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -69,6 +71,9 @@ pub enum Scene {
     SettingsLanguageOpen,
     CreateDialog,
     CreateDialogSelect,
+    CreateDialogLoading,
+    CreateDialogOffline,
+    CreateDialogError,
     AddAccountDialog,
     Launching,
     Running,
@@ -76,6 +81,8 @@ pub enum Scene {
     EmptyConsole,
     CompactSidebar,
     EditDialog,
+    EditDialogAdvanced,
+    EditDialogError,
     DeleteDialog,
     InstanceActionsMenu,
     AccountMenu,
@@ -173,6 +180,8 @@ pub struct LessState {
     pub instance_menu_open: bool,
     pub dialog: Dialog,
     pub dialog_error: Option<String>,
+    /// Field that owns the current inline validation error in the create-instance wizard.
+    pub wizard_error_field: Option<WizardErrorField>,
     /// Selected instance provider id inside the instance-creation wizard.
     pub wizard_provider: String,
     /// Current wizard argument values, keyed by provider argument id.
@@ -181,6 +190,8 @@ pub struct LessState {
     pub draft_account_kind: AccountKind,
     /// Draft values while the edit-instance dialog is open.
     pub instance_edit: Option<InstanceEditDraft>,
+    /// Field that owns the current inline validation error in the edit-instance dialog.
+    pub edit_error_field: Option<EditErrorField>,
     /// Whether the delete-instance dialog should also remove the instance folder.
     pub delete_instance_remove_files: bool,
     /// Id of the instance whose actions dropdown is open, if any.
@@ -268,11 +279,13 @@ impl Default for LessState {
             instance_menu_open: false,
             dialog: Dialog::None,
             dialog_error: None,
+            wizard_error_field: None,
             wizard_provider: String::new(),
             wizard_values: HashMap::new(),
             draft_username: TextEdit::default(),
             draft_account_kind: AccountKind::Offline,
             instance_edit: None,
+            edit_error_field: None,
             delete_instance_remove_files: false,
             instance_actions_menu: None,
             instance_actions_anchor: String::new(),

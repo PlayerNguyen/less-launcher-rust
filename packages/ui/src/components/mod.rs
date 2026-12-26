@@ -13,6 +13,7 @@ mod overlays;
 mod primitives;
 mod segmented;
 mod select;
+mod select_menu;
 mod select_view;
 
 pub use buttons::*;
@@ -25,4 +26,5 @@ pub use overlays::*;
 pub use primitives::*;
 pub use segmented::*;
 pub use select::*;
+pub use select_menu::*;
 pub use select_view::*;

@@ -6,6 +6,12 @@ use super::{Dialog, LessState, Scene};
 
 /// Applies a named scene for snapshots and tests.
 pub fn apply_scene(s: &mut LessState, scene: Scene) {
+    if super::wizard::apply_create_scene(s, scene) {
+        return;
+    }
+    if super::scene_edit::apply_scene(s, scene) {
+        return;
+    }
     match scene {
         Scene::Default | Scene::Onboarding => {}
         Scene::OnboardingError => {
@@ -49,20 +55,11 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.nav = Nav::Settings;
             s.lang_select_open = true;
         }
-        Scene::CreateDialog => {
-            s.ensure_demo_profile();
-            s.nav = Nav::Instances;
-            s.open_dialog(Dialog::CreateInstance);
-        }
-        Scene::CreateDialogSelect => {
-            s.ensure_demo_profile();
-            s.nav = Nav::Instances;
-            s.auto_fetch_manifest = false;
-            s.wizard_versions = None;
-            s.wizard_manifest_job = None;
-            s.open_dialog(Dialog::CreateInstance);
-            s.wizard_select_open = Some(less_instance::ARG_MINECRAFT_VERSION.to_string());
-        }
+        Scene::CreateDialog
+        | Scene::CreateDialogSelect
+        | Scene::CreateDialogLoading
+        | Scene::CreateDialogOffline
+        | Scene::CreateDialogError => {}
         Scene::AddAccountDialog => {
             s.ensure_demo_profile();
             s.nav = Nav::Accounts;
@@ -101,12 +98,7 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.nav = Nav::Home;
             s.sidebar_compact = true;
         }
-        Scene::EditDialog => {
-            s.ensure_demo_profile();
-            s.nav = Nav::Instances;
-            let id = s.selected_instance.clone();
-            s.open_dialog(Dialog::EditInstance(id));
-        }
+        Scene::EditDialog | Scene::EditDialogAdvanced | Scene::EditDialogError => {}
         Scene::DeleteDialog => {
             s.ensure_demo_profile();
             s.nav = Nav::Instances;

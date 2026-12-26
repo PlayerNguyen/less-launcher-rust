@@ -81,3 +81,18 @@ pub fn cyan() -> Color {
 pub fn purple() -> Color {
     c("#b79ae0")
 }
+pub fn portal_top() -> Color {
+    c("#1a1f30")
+}
+pub fn portal_bottom() -> Color {
+    c("#121624")
+}
+pub fn portal_violet() -> Color {
+    c("#8b5cf6")
+}
+pub fn portal_amethyst() -> Color {
+    c("#a78bfa")
+}
+pub fn portal_indigo() -> Color {
+    c("#7388c7")
+}

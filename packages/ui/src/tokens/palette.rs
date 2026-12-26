@@ -32,6 +32,11 @@ pub struct Palette {
     pub red_soft: Color,
     pub cyan: Color,
     pub purple: Color,
+    pub portal_top: Color,
+    pub portal_bottom: Color,
+    pub portal_violet: Color,
+    pub portal_amethyst: Color,
+    pub portal_indigo: Color,
 }
 
 impl Palette {
@@ -67,6 +72,11 @@ impl Palette {
             red_soft: red_soft(),
             cyan: cyan(),
             purple: purple(),
+            portal_top: color::portal_top(),
+            portal_bottom: color::portal_bottom(),
+            portal_violet: color::portal_violet(),
+            portal_amethyst: color::portal_amethyst(),
+            portal_indigo: color::portal_indigo(),
         }
     }
 

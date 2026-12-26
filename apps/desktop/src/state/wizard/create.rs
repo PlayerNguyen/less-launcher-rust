@@ -5,7 +5,7 @@ use less_i18n::{self as i18n, Key};
 use less_instance::{InstanceProvider, VANILLA_PROVIDER_ID, WizardValues};
 use rune::Tx;
 
-use crate::state::{LessState, ToastKind};
+use crate::state::{LessState, ToastKind, WizardErrorField};
 
 impl LessState {
 
@@ -25,26 +25,33 @@ impl LessState {
         }
     }
 
-    fn instance_creation_error(&self, error: &less_error::Error) -> String {
+    fn instance_creation_error(&self, error: &less_error::Error) -> (String, WizardErrorField) {
         match error {
-            less_error::Error::MissingField(field) if field == "instance name" => {
-                i18n::tr(self.lang, Key::ErrInstanceNameEmpty).to_string()
-            }
-            less_error::Error::MissingField(field) if field == "minecraft version" => {
-                i18n::tr(self.lang, Key::ErrInstanceVersionRequired).to_string()
-            }
-            less_error::Error::MissingField(field) => i18n::tf(
-                self.lang,
-                Key::ErrInstanceWizardArgument,
-                &[("field", field)],
+            less_error::Error::MissingField(field) if field == "instance name" => (
+                i18n::tr(self.lang, Key::ErrInstanceNameEmpty).to_string(),
+                WizardErrorField::Name,
             ),
-            less_error::Error::InvalidInput(_) => {
-                i18n::tr(self.lang, Key::ErrInstanceVersionUnsupported).to_string()
-            }
-            less_error::Error::Unsupported(_) => {
-                i18n::tr(self.lang, Key::ErrInstanceProviderUnsupported).to_string()
-            }
-            other => other.to_string(),
+            less_error::Error::MissingField(field) if field == "minecraft version" => (
+                i18n::tr(self.lang, Key::ErrInstanceVersionRequired).to_string(),
+                WizardErrorField::Version,
+            ),
+            less_error::Error::MissingField(field) => (
+                i18n::tf(
+                    self.lang,
+                    Key::ErrInstanceWizardArgument,
+                    &[("field", field)],
+                ),
+                WizardErrorField::General,
+            ),
+            less_error::Error::InvalidInput(_) => (
+                i18n::tr(self.lang, Key::ErrInstanceVersionUnsupported).to_string(),
+                WizardErrorField::Version,
+            ),
+            less_error::Error::Unsupported(_) => (
+                i18n::tr(self.lang, Key::ErrInstanceProviderUnsupported).to_string(),
+                WizardErrorField::General,
+            ),
+            other => (other.to_string(), WizardErrorField::General),
         }
     }
 
@@ -52,6 +59,7 @@ impl LessState {
         let Some(wizard) = self.wizard_definition() else {
             self.dialog_error =
                 Some(i18n::tr(self.lang, Key::ErrInstanceProviderUnsupported).to_string());
+            self.wizard_error_field = Some(WizardErrorField::General);
             return;
         };
         let provider_id = self.wizard_provider.clone();
@@ -77,7 +85,9 @@ impl LessState {
         let spec = match spec_result {
             Ok(spec) => spec,
             Err(error) => {
-                self.dialog_error = Some(self.instance_creation_error(&error));
+                let (message, field) = self.instance_creation_error(&error);
+                self.dialog_error = Some(message);
+                self.wizard_error_field = Some(field);
                 return;
             }
         };

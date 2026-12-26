@@ -75,14 +75,11 @@ pub fn modal_backdrop(dialog: El) -> El {
         .child(dialog)
 }
 
-/// Modal panel shell with tokenized width/padding/radius/shadow.
-pub fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
+/// Modal panel surface with tokenized width/radius/shadow and no padding.
+pub fn modal_surface(p: &Palette, key: &'static str, width: f32) -> El {
     col()
         .key(key)
-        .role("dialog")
         .w(width)
-        .padding(padding)
-        .gap(gap)
         .radius(radius::R2XL)
         .fill(p.card)
         .border(control::BORDER, p.line)
@@ -91,6 +88,11 @@ pub fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap
             elevation::SHADOW_2XL_BLUR,
             Color::BLACK.alpha(elevation::SCRIM_ALPHA),
         )
+}
+
+/// Modal panel shell with tokenized width/padding/radius/shadow.
+pub fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
+    modal_surface(p, key, width).padding(padding).gap(gap)
 }
 
 /// Standard modal header with title, subtitle and close icon button.
@@ -102,31 +104,33 @@ pub fn modal_header<S: 'static>(
     close_label: &str,
     on_close: impl Fn(&mut S, &mut Tx) + 'static,
 ) -> El {
-    row()
+    let header = row()
         .w_full()
         .items_start()
         .justify_between()
-        .gap(spacing::S3)
+        .gap(spacing::S3);
+    let mut titles = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(spacing::S1)
         .child(
-            col()
-                .grow(1.0)
-                .min_w(0.0)
-                .gap(spacing::S1)
-                .child(
-                    text(title)
-                        .w_full()
-                        .wrap()
-                        .font(text_style::DIALOG_TITLE)
-                        .color(p.text_strong),
-                )
-                .child(
-                    text(subtitle)
-                        .w_full()
-                        .wrap()
-                        .font(text_style::SM.lh(18.0))
-                        .color(p.muted),
-                ),
-        )
+            text(title)
+                .w_full()
+                .wrap()
+                .font(text_style::DIALOG_TITLE)
+                .color(p.text_strong),
+        );
+    if !subtitle.is_empty() {
+        titles = titles.child(
+            text(subtitle)
+                .w_full()
+                .wrap()
+                .font(text_style::SM.lh(18.0))
+                .color(p.muted),
+        );
+    }
+    header
+        .child(titles)
         .child(icon_button(
             p,
             close_key,

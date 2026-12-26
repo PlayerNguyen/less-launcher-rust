@@ -5,6 +5,8 @@
 pub struct SelectOption {
     pub value: String,
     pub label: String,
+    /// Optional short tag rendered beside the label (for example `Latest`).
+    pub tag: Option<String>,
 }
 
 impl SelectOption {
@@ -12,7 +14,14 @@ impl SelectOption {
         Self {
             value: value.into(),
             label: label.into(),
+            tag: None,
         }
+    }
+
+    /// Attaches a short tag/badge to the option.
+    pub fn with_tag(mut self, tag: impl Into<String>) -> Self {
+        self.tag = Some(tag.into());
+        self
     }
 }
 
@@ -70,12 +79,21 @@ impl SelectSpec {
         self
     }
 
-    pub(super) fn current_label(&self) -> String {
+    pub(super) fn current_option(&self) -> Option<&SelectOption> {
         let current = self.current.as_deref().unwrap_or_default();
         self.options
             .iter()
             .find(|option| option.value == current)
+    }
+
+    pub(super) fn current_label(&self) -> String {
+        self.current_option()
             .map(|option| option.label.clone())
-            .unwrap_or_else(|| current.to_string())
+            .unwrap_or_else(|| self.current.clone().unwrap_or_default())
+    }
+
+    pub(super) fn current_tag(&self) -> Option<&str> {
+        self.current_option()
+            .and_then(|option| option.tag.as_deref())
     }
 }

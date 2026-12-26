@@ -7,6 +7,7 @@
 //! [`tokens`] (`spacing::S4`, `radius::R2XL`, `text_style::SM`, `control::FIELD`, …) instead
 //! of hardcoding raw sizing/color values in views. See `README.md` for migration notes.
 
+mod brand;
 mod lucide;
 
 pub mod components;
@@ -59,6 +60,8 @@ pub enum Icon {
     Sparkle,
     PanelLeftClose,
     PanelLeftOpen,
+    CloudOff,
+    Minecraft,
 }
 
 impl Icon {
@@ -102,6 +105,8 @@ impl Icon {
             Icon::Sparkle => &lucide::SPARKLE,
             Icon::PanelLeftClose => &lucide::PANEL_LEFT_CLOSE,
             Icon::PanelLeftOpen => &lucide::PANEL_LEFT_OPEN,
+            Icon::CloudOff => &lucide::CLOUD_OFF,
+            Icon::Minecraft => &brand::MINECRAFT,
         }
     }
 }

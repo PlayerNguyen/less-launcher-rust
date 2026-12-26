@@ -5,7 +5,7 @@ use less_i18n::{self as i18n, Key};
 use less_instance::{ARG_MINECRAFT_VERSION, VANILLA_PROVIDER_ID};
 use rune::Tx;
 
-use super::super::{LessState, ToastKind};
+use super::super::{EditErrorField, LessState, ToastKind};
 
 impl LessState {
     fn edit_version_is_known(&self, provider_id: &str, version: &str) -> bool {
@@ -32,11 +32,13 @@ impl LessState {
         let name = draft.name.text.trim().to_string();
         if name.is_empty() {
             self.dialog_error = Some(i18n::tr(self.lang, Key::ErrInstanceNameEmpty).into());
+            self.edit_error_field = Some(EditErrorField::Name);
             return;
         }
         let version = draft.version.trim().to_string();
         if version.is_empty() {
             self.dialog_error = Some(i18n::tr(self.lang, Key::ErrInstanceVersionRequired).into());
+            self.edit_error_field = Some(EditErrorField::Version);
             return;
         }
         let loader = draft.loader;
@@ -49,6 +51,7 @@ impl LessState {
                 Key::EditInstanceLoaderUnsupported,
                 &[("loader", loader.label())],
             ));
+            self.edit_error_field = Some(EditErrorField::Version);
             return;
         }
         let validation_provider = if less_instance::find_provider(&provider).is_some() {
@@ -59,6 +62,7 @@ impl LessState {
         if !self.edit_version_is_known(&validation_provider, &version) {
             self.dialog_error =
                 Some(i18n::tr(self.lang, Key::ErrInstanceVersionUnsupported).into());
+            self.edit_error_field = Some(EditErrorField::Version);
             return;
         }
         let ram_gb = draft.ram_gb.clamp(less_core::MIN_RAM_GB, less_core::MAX_RAM_GB);
@@ -68,6 +72,7 @@ impl LessState {
 
         let Some(instance) = self.instances.iter_mut().find(|item| item.id == id) else {
             self.dialog_error = Some(i18n::tr(self.lang, Key::ErrInstanceDeleteNotFound).into());
+            self.edit_error_field = Some(EditErrorField::General);
             return;
         };
         instance.name = name.clone();
