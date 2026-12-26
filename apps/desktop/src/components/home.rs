@@ -202,35 +202,40 @@ fn hero(s: &LessState, p: &Palette) -> El {
 fn feed_card(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let news = s.news();
-    let mut feed = card(p).key("feed-card").grow(1.0).min_w(0.0).child(
-        row()
-            .w_full()
-            .px(spacing::S5)
-            .pt(spacing::S4)
-            .pb(spacing::S3_5)
-            .center_y()
-            .justify_between()
-            .child(
-                row()
-                    .center_y()
-                    .gap(spacing::S2)
-                    .child(icon(Icon::Newspaper, 15.0, p.accent_bright))
-                    .child(
-                        text(i18n::tr(lang, Key::FeedTitle))
-                            .font(text_style::BASE_SEMIBOLD)
-                            .color(p.text_strong),
-                    ),
-            )
-            .child(
-                text(i18n::tf(
-                    lang,
-                    Key::FeedCount,
-                    &[("count", &news.len().to_string())],
-                ))
-                .font(text_style::CAPTION)
-                .color(p.faint),
-            ),
-    );
+    let mut feed = card(p)
+        .key("feed-card")
+        .grow(1.0)
+        .min_w(0.0)
+        .clip_rounded(radius::R2XL)
+        .child(
+            row()
+                .w_full()
+                .px(spacing::S5)
+                .pt(spacing::S4)
+                .pb(spacing::S3_5)
+                .center_y()
+                .justify_between()
+                .child(
+                    row()
+                        .center_y()
+                        .gap(spacing::S2)
+                        .child(icon(Icon::Newspaper, 15.0, p.accent_bright))
+                        .child(
+                            text(i18n::tr(lang, Key::FeedTitle))
+                                .font(text_style::BASE_SEMIBOLD)
+                                .color(p.text_strong),
+                        ),
+                )
+                .child(
+                    text(i18n::tf(
+                        lang,
+                        Key::FeedCount,
+                        &[("count", &news.len().to_string())],
+                    ))
+                    .font(text_style::CAPTION)
+                    .color(p.faint),
+                ),
+        );
     for item in news {
         let is_new = item.tag == i18n::tr(lang, Key::NewsTagNew);
         feed = feed.child(divider(p)).child(
@@ -273,27 +278,42 @@ fn feed_card(s: &LessState, p: &Palette) -> El {
 
 fn quick_card(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
-    let mut quick = card(p).key("quick-card").w(330.0).child(
-        row()
-            .w_full()
-            .px(spacing::S4)
-            .pt(spacing::S4)
-            .pb(spacing::S3)
-            .center_y()
-            .justify_between()
-            .child(
-                text(i18n::tr(lang, Key::QuickTitle))
-                    .font(text_style::BASE_SEMIBOLD)
-                    .color(p.text_strong),
-            )
-            .child(
-                text(i18n::tr(lang, Key::QuickSeeAll))
-                    .font(text_style::SM_MED)
-                    .color(p.accent_bright)
-                    .hover(p.text_strong)
-                    .on_press(|s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Instances)),
-            ),
-    );
+    let mut quick = card(p)
+        .key("quick-card")
+        .w(330.0)
+        .clip_rounded(radius::R2XL)
+        .child(
+            row()
+                .w_full()
+                .px(spacing::S4)
+                .pt(spacing::S4)
+                .pb(spacing::S3)
+                .center_y()
+                .justify_between()
+                .child(
+                    text(i18n::tr(lang, Key::QuickTitle))
+                        .font(text_style::BASE_SEMIBOLD)
+                        .color(p.text_strong),
+                )
+                .child(
+                    row()
+                        .key("quick-see-all")
+                        .role("button")
+                        .label(i18n::tr(lang, Key::QuickSeeAll))
+                        .focusable(true)
+                        .center_y()
+                        .hover_group()
+                        .on_press(|s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Instances))
+                        .child(
+                            text(i18n::tr(lang, Key::QuickSeeAll))
+                                .key("quick-see-all-label")
+                                .font(text_style::SM_MED)
+                                .color(p.accent_bright)
+                                .group_color(p.text_strong)
+                                .a11y_hidden(),
+                        ),
+                ),
+        );
     if s.instances.is_empty() {
         quick = quick.child(divider(p)).child(
             el().padding(spacing::S4)

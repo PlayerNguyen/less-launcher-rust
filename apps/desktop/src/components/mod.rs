@@ -46,6 +46,8 @@ mod toasts;
 mod test_console;
 #[cfg(test)]
 mod test_dialog_layout;
+#[cfg(test)]
+mod test_home;
 
 use less_core::Nav;
 use less_ui::Palette;
