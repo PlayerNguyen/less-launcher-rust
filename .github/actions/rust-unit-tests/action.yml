@@ -1,0 +1,8 @@
+name: Rust unit tests
+description: Run workspace unit tests and capture the log for the job summary.
+runs:
+  using: composite
+  steps:
+    - name: Run workspace unit tests
+      shell: bash
+      run: cargo test --workspace --lib --bins 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"

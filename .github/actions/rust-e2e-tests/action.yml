@@ -1,0 +1,8 @@
+name: Rust e2e tests
+description: Run the desktop e2e smoke tests and capture the log for the job summary.
+runs:
+  using: composite
+  steps:
+    - name: Run e2e smoke tests
+      shell: bash
+      run: cargo test -p less-launcher --test e2e -- --test-threads=1 2>&1 | tee "$RUNNER_TEMP/e2e-test.log"

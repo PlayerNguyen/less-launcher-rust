@@ -22,34 +22,74 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - uses: ./.github/actions/setup-linux-rust
-      - name: Run workspace unit tests
-        run: cargo test --workspace --lib --bins
-      - name: Build desktop app
-        run: cargo build -p less-launcher
-      - name: Run e2e smoke tests
-        run: cargo test -p less-launcher --test e2e -- --test-threads=1
+        id: setup_rust
+      - uses: ./.github/actions/rust-unit-tests
+        id: test
+      - uses: ./.github/actions/build-desktop
+        id: build
+      - uses: ./.github/actions/rust-e2e-tests
+        id: e2e
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Verify
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Setup Linux Rust=${{ steps.setup_rust.outcome }}
+            Run workspace unit tests=${{ steps.test.outcome }}
+            Build desktop app=${{ steps.build.outcome }}
+            Run e2e smoke tests=${{ steps.e2e.outcome }}
+          files: |
+            cargo test output=${{ runner.temp }}/cargo-test.log
+            cargo build output=${{ runner.temp }}/desktop-build.log
+            e2e test output=${{ runner.temp }}/e2e-test.log
 
   notes:
     name: Generate release notes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-bun
+        id: setup_bun
       - name: Generate release notes
+        id: notes
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >-
-          bun scripts/gen-release-notes.ts
-          --version "$GITHUB_REF_NAME"
-          --out-dir dist/release-notes
+        run: |
+          bun scripts/gen-release-notes.ts \
+            --version "$GITHUB_REF_NAME" \
+            --out-dir dist/release-notes 2>&1 | tee "$RUNNER_TEMP/release-notes.log"
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: release-notes
           path: dist/release-notes
           if-no-files-found: error
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Generate release notes
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Setup Bun=${{ steps.setup_bun.outcome }}
+            Generate release notes=${{ steps.notes.outcome }}
+            Upload artifact=${{ steps.upload.outcome }}
+          metrics: |
+            Version=${{ github.ref_name }}
+          files: |
+            Release notes generator output=${{ runner.temp }}/release-notes.log
+            release-notes.md=dist/release-notes/release-notes.md
+            release-notes.json=dist/release-notes/release-notes.json
 
   build-windows:
     name: Build Windows
@@ -57,26 +97,57 @@ jobs:
     needs: verify
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - name: Rust toolchain
+        id: rust
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        id: cache
       - name: Build release binary
+        id: build
+        shell: bash
         env:
           LESS_LAUNCHER_VERSION: ${{ github.ref_name }}
           LESS_LAUNCHER_BUILD_ENV: production
-        run: cargo build --release -p less-launcher
+        run: cargo build --release -p less-launcher 2>&1 | tee "$RUNNER_TEMP/windows-build.log"
       - name: Package zip
+        id: package
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path target/release/less-launcher.exe `
-            -DestinationPath "dist/less-launcher-$tag-windows-x64.zip" -Force
+          $zip = "dist/less-launcher-$tag-windows-x64.zip"
+          Compress-Archive -Path target/release/less-launcher.exe -DestinationPath $zip -Force
+          $size = [math]::Round((Get-Item $zip).Length / 1MB, 2)
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "zip_name=less-launcher-$tag-windows-x64.zip" >> $env:GITHUB_OUTPUT
+          "zip_size=$size MB" >> $env:GITHUB_OUTPUT
+          "zip_sha256=$hash" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: windows
           path: dist/*.zip
           if-no-files-found: error
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Build Windows
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Rust toolchain=${{ steps.rust.outcome }}
+            Rust cache=${{ steps.cache.outcome }}
+            Build release binary=${{ steps.build.outcome }}
+            Package zip=${{ steps.package.outcome }}
+            Upload artifact=${{ steps.upload.outcome }}
+          metrics: |
+            Artifact=${{ steps.package.outputs.zip_name }}
+            Size=${{ steps.package.outputs.zip_size }}
+            SHA-256=${{ steps.package.outputs.zip_sha256 }}
+          files: |
+            cargo build output=${{ runner.temp }}/windows-build.log
 
   build-macos:
     name: Build macOS
@@ -84,29 +155,40 @@ jobs:
     needs: verify
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - name: Rust toolchain
+        id: rust
         uses: dtolnay/rust-toolchain@stable
       - name: Add macOS targets
+        id: targets
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
+        id: cache
       - name: Build release binaries
+        id: build
+        shell: bash
         env:
           LESS_LAUNCHER_VERSION: ${{ github.ref_name }}
           LESS_LAUNCHER_BUILD_ENV: production
         run: |
-          cargo build --release -p less-launcher --target aarch64-apple-darwin
-          cargo build --release -p less-launcher --target x86_64-apple-darwin
+          {
+            cargo build --release -p less-launcher --target aarch64-apple-darwin
+            cargo build --release -p less-launcher --target x86_64-apple-darwin
+          } 2>&1 | tee "$RUNNER_TEMP/macos-build.log"
       - name: Assemble and sign app bundle
+        id: bundle
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           core="${tag#v}"
           app="dist/Less Launcher.app"
+          zip="dist/less-launcher-${tag}-macos-universal.zip"
           rm -rf "$app"
           mkdir -p "$app/Contents/MacOS"
           lipo -create -output "$app/Contents/MacOS/less-launcher" \
             target/aarch64-apple-darwin/release/less-launcher \
             target/x86_64-apple-darwin/release/less-launcher
+          archs="$(lipo -archs "$app/Contents/MacOS/less-launcher")"
           cat > "$app/Contents/Info.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -141,12 +223,42 @@ jobs:
           codesign --force --sign - "$app/Contents/MacOS/less-launcher"
           codesign --force --sign - "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
-          ditto -c -k --keepParent "$app" "dist/less-launcher-${tag}-macos-universal.zip"
+          ditto -c -k --keepParent "$app" "$zip"
+          size="$(awk -v bytes="$(stat -f%z "$zip")" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
+          hash="$(shasum -a 256 "$zip" | awk '{print $1}')"
+          {
+            echo "zip_name=less-launcher-${tag}-macos-universal.zip"
+            echo "zip_size=${size} MB"
+            echo "zip_sha256=${hash}"
+            echo "archs=${archs}"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: macos
           path: dist/*.zip
           if-no-files-found: error
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Build macOS
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Rust toolchain=${{ steps.rust.outcome }}
+            Add macOS targets=${{ steps.targets.outcome }}
+            Rust cache=${{ steps.cache.outcome }}
+            Build release binaries=${{ steps.build.outcome }}
+            Assemble and sign app bundle=${{ steps.bundle.outcome }}
+            Upload artifact=${{ steps.upload.outcome }}
+          metrics: |
+            Artifact=${{ steps.bundle.outputs.zip_name }}
+            Architectures=${{ steps.bundle.outputs.archs }}
+            Size=${{ steps.bundle.outputs.zip_size }}
+            SHA-256=${{ steps.bundle.outputs.zip_sha256 }}
+          files: |
+            cargo build output=${{ runner.temp }}/macos-build.log
 
   publish:
     name: Publish GitHub Release
@@ -154,19 +266,24 @@ jobs:
     needs: [notes, build-windows, build-macos]
     steps:
       - uses: actions/checkout@v4
+        id: checkout
         with:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
+        id: download
         with:
           path: dist
           pattern: "*"
           merge-multiple: true
       - name: Generate checksums
+        id: checksums
         working-directory: dist
         run: |
           sha256sum less-launcher-*.zip release-notes.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create GitHub Release
+        id: release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
@@ -175,12 +292,34 @@ jobs:
           prerelease=()
           if [[ "$TAG" == *-* ]]; then
             prerelease=(--prerelease)
+            echo "prerelease=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=no" >> "$GITHUB_OUTPUT"
           fi
-          gh release create "$TAG" \
+          url="$(gh release create "$TAG" \
             dist/less-launcher-*.zip \
             dist/SHA256SUMS.txt \
             dist/release-notes.json \
             --title "$TAG" \
             --notes-file dist/release-notes.md \
             --verify-tag \
-            "${prerelease[@]}"
+            "${prerelease[@]}")"
+          echo "release_url=$url" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Publish GitHub Release
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Download artifacts=${{ steps.download.outcome }}
+            Generate checksums=${{ steps.checksums.outcome }}
+            Create GitHub Release=${{ steps.release.outcome }}
+          metrics: |
+            Tag=${{ github.ref_name }}
+            Prerelease=${{ steps.release.outputs.prerelease }}
+            Release URL=${{ steps.release.outputs.release_url }}
+          files: |
+            SHA256SUMS.txt=dist/SHA256SUMS.txt
+            release-notes.md=dist/release-notes.md

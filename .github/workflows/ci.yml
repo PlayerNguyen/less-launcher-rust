@@ -18,43 +18,111 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-bun
+        id: setup_bun
       - name: Install tooling
+        id: install
         run: bun install --frozen-lockfile
       - name: Check Rust file rules (new files)
+        id: rust_rules
+        shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bun run check:rust-rules --base "$BASE_SHA"
+        run: bun run check:rust-rules --base "$BASE_SHA" 2>&1 | tee "$RUNNER_TEMP/rust-rules.log"
       - name: Check code duplication (threshold 1%)
-        run: bun run check:duplicates
+        id: duplicates
+        shell: bash
+        run: bun run check:duplicates 2>&1 | tee "$RUNNER_TEMP/duplicates.log"
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Duplication check (jscpd)
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Setup Bun=${{ steps.setup_bun.outcome }}
+            Install tooling=${{ steps.install.outcome }}
+            Check Rust file rules=${{ steps.rust_rules.outcome }}
+            Check code duplication=${{ steps.duplicates.outcome }}
+          files: |
+            Rust file rules=${{ runner.temp }}/rust-rules.log
+            Code duplication (jscpd)=${{ runner.temp }}/duplicates.log
 
   scripts:
     name: Script tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - uses: ./.github/actions/setup-bun
-      - name: Test release notes tooling
-        run: bun test scripts
+        id: setup_bun
+      - name: Run script tests
+        id: test
+        shell: bash
+        run: bun test scripts 2>&1 | tee "$RUNNER_TEMP/script-tests.log"
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Script tests
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Setup Bun=${{ steps.setup_bun.outcome }}
+            Run script tests=${{ steps.test.outcome }}
+          files: |
+            bun test output=${{ runner.temp }}/script-tests.log
 
   test:
     name: Rust workspace tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - uses: ./.github/actions/setup-linux-rust
-      - name: Run workspace unit tests
-        run: cargo test --workspace --lib --bins
+        id: setup_rust
+      - uses: ./.github/actions/rust-unit-tests
+        id: test
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: Rust workspace tests
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Setup Linux Rust=${{ steps.setup_rust.outcome }}
+            Run workspace unit tests=${{ steps.test.outcome }}
+          files: |
+            cargo test output=${{ runner.temp }}/cargo-test.log
 
   e2e:
     name: E2E smoke test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - uses: ./.github/actions/setup-linux-rust
-      - name: Build desktop app
-        run: cargo build -p less-launcher
-      - name: Run e2e smoke tests
-        run: cargo test -p less-launcher --test e2e -- --test-threads=1
+        id: setup_rust
+      - uses: ./.github/actions/build-desktop
+        id: build
+      - uses: ./.github/actions/rust-e2e-tests
+        id: e2e
+      - uses: ./.github/actions/job-summary
+        if: always()
+        continue-on-error: true
+        with:
+          title: E2E smoke test
+          status: ${{ job.status }}
+          steps: |
+            Checkout=${{ steps.checkout.outcome }}
+            Setup Linux Rust=${{ steps.setup_rust.outcome }}
+            Build desktop app=${{ steps.build.outcome }}
+            Run e2e smoke tests=${{ steps.e2e.outcome }}
+          files: |
+            cargo build output=${{ runner.temp }}/desktop-build.log
+            cargo test output=${{ runner.temp }}/e2e-test.log
