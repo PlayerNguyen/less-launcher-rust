@@ -1,9 +1,10 @@
 //! Platform helpers: OS/architecture detection and feature flags.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 
 pub use crate::types::{Arch, Os, Platform};
+
+mod version;
 
 impl Os {
     /// Name used in Mojang JSON rules (`windows`, `osx`, `linux`).
@@ -55,41 +56,6 @@ impl Arch {
     }
 }
 
-fn detect_os_version() -> Option<String> {
-    static VERSION: OnceLock<Option<String>> = OnceLock::new();
-    VERSION
-        .get_or_init(|| {
-            if cfg!(target_os = "macos") {
-                let output = std::process::Command::new("sw_vers")
-                    .arg("-productVersion")
-                    .output()
-                    .ok()?;
-                let text = String::from_utf8(output.stdout).ok()?;
-                let trimmed = text.trim();
-                return (!trimmed.is_empty()).then(|| trimmed.to_string());
-            }
-            if cfg!(target_os = "windows") {
-                let output = std::process::Command::new("cmd")
-                    .args(["/C", "ver"])
-                    .output()
-                    .ok()?;
-                let text = String::from_utf8_lossy(&output.stdout);
-                let start = text.find("Version ")? + "Version ".len();
-                let rest = &text[start..];
-                let version: String = rest
-                    .chars()
-                    .take_while(|c| c.is_ascii_digit() || *c == '.')
-                    .collect();
-                return (!version.is_empty()).then_some(version);
-            }
-            std::fs::read_to_string("/proc/sys/kernel/osrelease")
-                .ok()
-                .map(|text| text.trim().to_string())
-                .filter(|text| !text.is_empty())
-        })
-        .clone()
-}
-
 impl Default for Platform {
     fn default() -> Self {
         Self::current()
@@ -103,7 +69,7 @@ impl Platform {
         Platform {
             os: Os::current(),
             arch: Arch::current(),
-            os_version: detect_os_version(),
+            os_version: version::detect_os_version(),
             features: HashMap::new(),
         }
     }
