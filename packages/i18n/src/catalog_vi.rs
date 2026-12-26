@@ -184,9 +184,28 @@ pub fn get(key: Key) -> &'static str {
         Key::GeneralSettingsTitle => "Cài đặt",
         Key::GeneralSettingsSubtitle => "Cài đặt chung cho toàn bộ launcher.",
         Key::GeneralSectionGeneral => "Chung",
+        Key::GeneralSectionInstances => "Phiên bản",
+        Key::GeneralSectionJava => "Java",
         Key::GeneralSectionUpdates => "Cập nhật",
         Key::GeneralSectionAbout => "Giới thiệu",
         Key::GeneralAboutRepository => "Kho GitHub",
+        Key::GeneralInstancesDefaultRamTitle => "Bộ nhớ mặc định cho phiên bản mới",
+        Key::GeneralInstancesDefaultRamHint => {
+            "Áp dụng khi tạo phiên bản mới. Các phiên bản hiện có giữ nguyên bộ nhớ riêng."
+        }
+        Key::GeneralInstancesWindowSizeTitle => "Kích thước cửa sổ trò chơi mặc định",
+        Key::GeneralInstancesWindowSizeHint => "Độ phân giải mặc định cho hồ sơ người chơi mới.",
+        Key::GeneralJavaPathTitle => "Đường dẫn Java mặc định",
+        Key::GeneralJavaPathHint => {
+            "Dùng cho hồ sơ người chơi mới. Để trống để tự động phát hiện Java."
+        }
+        Key::GeneralJavaPathPlaceholder => "Đường dẫn tới tệp java",
+        Key::GeneralJavaJvmArgsTitle => "Tham số JVM mặc định",
+        Key::GeneralJavaJvmArgsHint => {
+            "Dùng cho hồ sơ người chơi mới. Để trống để dùng giá trị mặc định khuyến nghị."
+        }
+        Key::GeneralJavaJvmArgsPlaceholder => "-XX:+UseG1GC ...",
+        Key::GeneralJavaDetectNotFound => "Không tìm thấy bản cài Java",
         Key::UpdatesTitle => "Cập nhật launcher",
         Key::UpdatesSubtitle => "Kiểm tra GitHub Releases để tìm bản launcher mới hơn.",
         Key::UpdatesAutoCheck => "Tự động kiểm tra cập nhật",

@@ -1,6 +1,6 @@
 //! Instance creation submission.
 
-use less_core::{DEFAULT_RAM_GB, Instance, LogLevel};
+use less_core::{Instance, LogLevel};
 use less_i18n::{self as i18n, Key};
 use less_instance::{InstanceProvider, VANILLA_PROVIDER_ID, WizardValues};
 use rune::Tx;
@@ -97,7 +97,7 @@ impl LessState {
             version: spec.minecraft_version.clone(),
             loader: spec.loader,
             provider: spec.provider.clone(),
-            ram_gb: DEFAULT_RAM_GB,
+            ram_gb: self.default_ram_gb(),
             playtime_hours: 0.0,
             last_played: i18n::tr(self.lang, Key::InstanceNeverPlayed).into(),
             description: i18n::tr(self.lang, Key::InstanceNewDescription).into(),

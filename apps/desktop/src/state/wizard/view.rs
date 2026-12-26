@@ -1,6 +1,6 @@
 //! Derived wizard view models for the create-instance dialog.
 
-use less_core::{DEFAULT_RAM_GB, Loader};
+use less_core::Loader;
 use less_instance::{
     ARG_INSTANCE_NAME, ARG_MINECRAFT_VERSION, InstanceWizard, WizardArgumentKind,
 };
@@ -71,7 +71,7 @@ impl LessState {
                 .wizard_value(ARG_MINECRAFT_VERSION)
                 .unwrap_or("")
                 .to_string(),
-            ram_gb: DEFAULT_RAM_GB,
+            ram_gb: self.default_ram_gb(),
         }
     }
 

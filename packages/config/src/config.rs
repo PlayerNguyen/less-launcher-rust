@@ -33,7 +33,7 @@ impl Default for LauncherConfig {
 }
 
 impl LauncherConfig {
-    /// Builds a config from `less-core` app settings, keeping default language, RAM and root dir.
+    /// Builds a config from `less-core` app settings, keeping default RAM and root dir.
     pub fn from_settings(settings: &AppSettings) -> Self {
         LauncherConfig {
             language: settings.language.clone(),
@@ -43,7 +43,10 @@ impl LauncherConfig {
             height: settings.height,
             jvm_args: settings.jvm_args.clone(),
             auto_open_console: settings.auto_open_console,
-            ..Self::default()
+            verify_every_launch: settings.verify_every_launch,
+            default_ram_gb: DEFAULT_RAM_GB,
+            root_dir: PathBuf::from(DEFAULT_ROOT_DIR),
+            updates: crate::types::UpdatePrefs::default(),
         }
     }
 

@@ -13,6 +13,8 @@ impl LessState {
     pub(crate) fn apply_app_config(&mut self, store: ConfigStore, config: LauncherConfig) {
         self.config_store = Some(store);
         self.app_config = config;
+        self.app_config.sanitize();
+        self.sync_general_fields_from_config();
         if let Some(lang) = Lang::from_code(&self.app_config.language) {
             self.lang = lang;
             self.refresh_localized_content();

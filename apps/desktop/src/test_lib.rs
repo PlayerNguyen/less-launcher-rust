@@ -71,6 +71,60 @@ fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
     (path, text)
 }
 
+fn general_config_fixture(prefix: &str) -> (std::path::PathBuf, less_config::ConfigStore) {
+    let root = temp_dir(prefix);
+    let store = less_config::ConfigStore::new(root.join("launcher.json"));
+    (root, store)
+}
+
+fn attach_general_config(
+    rt: &mut rune::Runtime<LessState>,
+    root: &std::path::Path,
+    store: &less_config::ConfigStore,
+) {
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.to_path_buf());
+        s.config_store = Some(store.clone());
+    });
+    rt.frame(0.0);
+}
+
+fn open_general_section(
+    rt: &mut rune::Runtime<LessState>,
+    section: crate::state::GeneralSettingsSection,
+) {
+    rt.update(|s, _| {
+        s.nav = Nav::Settings;
+        s.general_settings_section = section;
+    });
+    rt.frame(0.0);
+}
+
+fn assert_saved_resolution(
+    rt: &rune::Runtime<LessState>,
+    store: &less_config::ConfigStore,
+    width: u32,
+    height: u32,
+) {
+    assert_eq!(rt.state.app_config.width, width);
+    assert_eq!(rt.state.app_config.height, height);
+    let saved = store.load().unwrap();
+    assert_eq!(saved.width, width);
+    assert_eq!(saved.height, height);
+}
+
+fn assert_seeded_settings(settings: &less_core::AppSettings) {
+    assert_eq!(settings.width, 1600);
+    assert_eq!(settings.height, 900);
+    assert_eq!(settings.java_path.as_deref(), Some("/custom/java/bin/java"));
+    assert_eq!(settings.jvm_args, "-Xmx3G");
+    assert_eq!(
+        settings.java_profiles[0].path.as_deref(),
+        Some("/custom/java/bin/java")
+    );
+    assert_eq!(settings.java_profiles[0].jvm_args, "-Xmx3G");
+}
+
 #[test]
 fn sidebar_account_menu_opens_about_dialog_with_version() {
     let mut rt = runtime();
@@ -2251,5 +2305,222 @@ fn global_language_persists_in_launcher_config() {
     let mut reopened = crate::state::demo_state();
     reopened.apply_app_config(store.clone(), store.load().unwrap());
     assert_eq!(reopened.lang, less_i18n::Lang::Vi);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn general_settings_instances_and_java_sections_render_controls() {
+    let mut rt = runtime();
+    click(&mut rt, "nav-settings");
+    assert!(rt.find("settings-section-general").is_some());
+    assert!(rt.find("settings-section-instances").is_some());
+    assert!(rt.find("settings-section-java").is_some());
+    assert!(rt.find("settings-section-updates").is_some());
+    assert!(rt.find("settings-section-about").is_some());
+
+    click(&mut rt, "settings-section-instances");
+    assert_eq!(
+        rt.state.general_settings_section,
+        crate::state::GeneralSettingsSection::Instances
+    );
+    assert!(rt.find("settings-instances-default-ram").is_some());
+    assert!(rt.find("general-default-ram-slider").is_some());
+    assert!(rt.find("settings-instances-default-resolution").is_some());
+    assert!(rt.find("settings-instances-width").is_some());
+    assert!(rt.find("settings-instances-height").is_some());
+
+    click(&mut rt, "settings-section-java");
+    assert_eq!(
+        rt.state.general_settings_section,
+        crate::state::GeneralSettingsSection::Java
+    );
+    assert!(rt.find("settings-java-path").is_some());
+    assert!(rt.find("settings-java-path-detect").is_some());
+    assert!(rt.find("settings-java-jvm-args").is_some());
+}
+
+#[test]
+fn general_instances_default_ram_persists_and_seeds_new_instances() {
+    let (root, store) = general_config_fixture("less-general-ram");
+    let mut rt = runtime();
+    attach_general_config(&mut rt, &root, &store);
+    let existing: Vec<(String, u8)> = rt
+        .state
+        .instances
+        .iter()
+        .map(|instance| (instance.id.clone(), instance.ram_gb))
+        .collect();
+
+    rt.update(|s, _| s.set_default_ram(12.0));
+    rt.frame(0.0);
+    assert_eq!(rt.state.app_config.default_ram_gb, 12);
+    assert_eq!(store.load().unwrap().default_ram_gb, 12);
+
+    rt.update(|s, _| s.set_default_ram(99.0));
+    rt.frame(0.0);
+    assert_eq!(rt.state.app_config.default_ram_gb, less_core::MAX_RAM_GB);
+    rt.update(|s, _| s.set_default_ram(12.0));
+    rt.frame(0.0);
+
+    rt.update(|s, _| {
+        s.open_dialog(crate::state::Dialog::CreateInstance);
+        s.set_wizard_value("name", "Default Ram World");
+        s.set_wizard_value("minecraft_version", "1.21.4");
+    });
+    rt.frame(0.0);
+    assert_eq!(rt.state.wizard_preview().ram_gb, 12);
+    rt.update(|s, tx| s.submit_create_instance(tx));
+    rt.frame(0.0);
+    assert_eq!(rt.state.selected_instance().unwrap().ram_gb, 12);
+    for (id, ram) in existing {
+        let instance = rt.state.instances.iter().find(|i| i.id == id).unwrap();
+        assert_eq!(instance.ram_gb, ram, "existing instance {id} must keep its RAM");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn general_instances_resolution_persists_and_ignores_invalid_edits() {
+    let (root, store) = general_config_fixture("less-general-resolution");
+    let mut rt = runtime();
+    attach_general_config(&mut rt, &root, &store);
+    open_general_section(&mut rt, crate::state::GeneralSettingsSection::Instances);
+    assert!(rt.find("settings-instances-width").is_some());
+
+    rt.update(|s, _| {
+        s.default_width.replace_text("1600");
+        s.default_height.replace_text("900");
+    });
+    rt.frame(0.0);
+    assert_saved_resolution(&rt, &store, 1600, 900);
+
+    rt.update(|s, _| {
+        s.default_width.replace_text("");
+        s.default_height.replace_text("0");
+    });
+    rt.frame(0.0);
+    assert_saved_resolution(&rt, &store, 1600, 900);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn general_java_defaults_persist_and_detect_updates_config() {
+    let (root, store) = general_config_fixture("less-general-java");
+    let mut rt = runtime();
+    attach_general_config(&mut rt, &root, &store);
+    open_general_section(&mut rt, crate::state::GeneralSettingsSection::Java);
+    assert!(rt.find("settings-java-path").is_some());
+    assert!(rt.find("settings-java-path-detect").is_some());
+    assert!(rt.find("settings-java-jvm-args").is_some());
+
+    rt.update(|s, _| {
+        s.default_java_path.replace_text("/custom/java/bin/java");
+        s.default_jvm_args.replace_text("-Xmx3G");
+    });
+    rt.frame(0.0);
+    assert_eq!(
+        rt.state.app_config.java_path.as_deref(),
+        Some("/custom/java/bin/java")
+    );
+    assert_eq!(rt.state.app_config.jvm_args, "-Xmx3G");
+    let saved = store.load().unwrap();
+    assert_eq!(saved.java_path.as_deref(), Some("/custom/java/bin/java"));
+    assert_eq!(saved.jvm_args, "-Xmx3G");
+
+    let extra_roots = [root.join("runtime").join("jre")];
+    let expected = less_jre::find_java_for_major_in(21, &extra_roots)
+        .map(|path| path.to_string_lossy().into_owned())
+        .or_else(less_jre::find_java_path);
+    click(&mut rt, "settings-java-path-detect");
+    if let Some(expected) = expected {
+        assert_eq!(rt.state.default_java_path.text, expected);
+        assert_eq!(
+            rt.state.app_config.java_path.as_deref(),
+            Some(expected.as_str())
+        );
+        assert_eq!(
+            store.load().unwrap().java_path.as_deref(),
+            Some(expected.as_str())
+        );
+    } else {
+        assert!(
+            rt.state
+                .toasts
+                .iter()
+                .any(|toast| toast.kind == crate::state::ToastKind::Warning)
+        );
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn general_defaults_seed_new_profiles_without_touching_existing() {
+    let (root, store) = general_config_fixture("less-general-seed");
+    let mut config = less_config::LauncherConfig::default();
+    config.width = 1600;
+    config.height = 900;
+    config.java_path = Some("/custom/java/bin/java".into());
+    config.jvm_args = "-Xmx3G".into();
+    config.default_ram_gb = 10;
+    config.updates.last_seen_version = less_version::version().to_string();
+    store.save(&config).unwrap();
+
+    let mut rt = onboarding_runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.apply_app_config(store.clone(), config.clone());
+    });
+    rt.frame(0.0);
+    submit_onboarding(&mut rt, "Seeded_01");
+    let account_id = rt.state.active_account().id.clone();
+    assert_seeded_settings(&rt.state.settings_for(&account_id));
+    assert_eq!(rt.state.res_width.text, "1600");
+    assert_eq!(rt.state.java_path.text, "/custom/java/bin/java");
+    assert_eq!(rt.state.jvm_args.text, "-Xmx3G");
+
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.apply_app_config(store.clone(), config.clone());
+        s.open_dialog(crate::state::Dialog::AddAccount);
+        s.draft_username.replace_text("Seeded_02");
+    });
+    rt.frame(0.0);
+    rt.update(|s, tx| s.submit_add_account(tx));
+    rt.frame(0.0);
+    let added_id = rt.state.active_account().id.clone();
+    assert_seeded_settings(&rt.state.settings_for(&added_id));
+
+    let mut data = less_profile::ProfileData::default();
+    let mut profile = less_profile::Profile::offline(1, "Existing");
+    let mut existing = less_core::AppSettings::default();
+    existing.width = 1920;
+    existing.height = 1080;
+    existing.java_path = Some("/existing/java".into());
+    existing.jvm_args = "-Xmx6G".into();
+    existing.java_profiles[0].path = Some("/existing/java".into());
+    existing.java_profiles[0].jvm_args = "-Xmx6G".into();
+    profile.settings = existing;
+    data.upsert(profile).unwrap();
+    let mut existing_state = crate::state::state_from_profile_data(&data);
+    existing_state.apply_app_config(store.clone(), config.clone());
+    let existing_id = existing_state.accounts[0].id.clone();
+    let kept = existing_state.settings_for(&existing_id);
+    assert_eq!(kept.width, 1920);
+    assert_eq!(kept.height, 1080);
+    assert_eq!(kept.java_path.as_deref(), Some("/existing/java"));
+    assert_eq!(kept.jvm_args, "-Xmx6G");
+    assert_eq!(existing_state.res_width.text, "1920");
+    assert_eq!(existing_state.java_path.text, "/existing/java");
+    assert_eq!(existing_state.jvm_args.text, "-Xmx6G");
+
+    let mut fallback = crate::state::demo_state();
+    fallback.apply_app_config(store.clone(), config.clone());
+    fallback.profile_settings.clear();
+    fallback.load_active_settings();
+    assert_eq!(fallback.res_width.text, "1600");
+    assert_eq!(fallback.res_height.text, "900");
+    assert_eq!(fallback.java_path.text, "/custom/java/bin/java");
+    assert_eq!(fallback.jvm_args.text, "-Xmx3G");
     let _ = std::fs::remove_dir_all(&root);
 }

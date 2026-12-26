@@ -53,6 +53,7 @@ impl LessState {
             self.onboarding_error = Some(i18n::username_error(self.lang, error).to_string());
             return;
         }
+        self.sync_general_config();
         let id = self.next_account_seq;
         self.next_account_seq += 1;
         let account = Account::offline(id, &username);
@@ -67,6 +68,7 @@ impl LessState {
         self.instances.clear();
         self.selected_instance.clear();
         self.next_instance_seq = 1;
+        self.load_active_settings();
         self.sync_active_settings();
         self.sync_active_instances();
         self.persist_profiles();

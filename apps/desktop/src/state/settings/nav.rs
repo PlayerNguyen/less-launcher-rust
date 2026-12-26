@@ -9,6 +9,8 @@ use crate::state::LessState;
 pub enum GeneralSettingsSection {
     #[default]
     General,
+    Instances,
+    Java,
     Updates,
     About,
 }
