@@ -224,6 +224,44 @@ fn fresh_launch_shows_onboarding_before_the_main_shell() {
 }
 
 #[test]
+fn onboarding_window_has_drag_region_and_caption_controls() {
+    let mut rt = onboarding_runtime();
+    let band = rt.presented("onboarding-titlebar").unwrap().0;
+    assert_eq!(band[0], 0.0);
+    assert_eq!(band[1], 0.0);
+    assert_eq!(band[2], 1360.0);
+    assert_eq!(band[3], TITLEBAR_HEIGHT);
+
+    let (x, y) = rt.find("onboarding-titlebar").unwrap();
+    rt.pointer_down(x, y);
+    rt.pointer_move(x + 24.0, y + 12.0);
+    rt.pointer_up(x + 24.0, y + 12.0);
+    rt.frame(0.0);
+    assert_eq!(
+        rt.take_titlebar_action(),
+        Some(rune::TitlebarAction::Drag),
+        "pressing and moving the onboarding band must move the window"
+    );
+
+    if cfg!(target_os = "macos") {
+        assert!(rt.find("win-min").is_none());
+        assert!(rt.find("win-max").is_none());
+        assert!(rt.find("win-close").is_none());
+        return;
+    }
+    assert!(rt.find("win-min").is_some());
+    assert!(rt.find("win-max").is_some());
+    assert!(rt.find("win-close").is_some());
+    click(&mut rt, "win-min");
+    assert!(
+        rt.host.minimize.field(),
+        "onboarding minimize button requests a window minimize"
+    );
+    click(&mut rt, "win-close");
+    assert_eq!(rt.take_shell_request(), Some(rune::Shell::Close));
+}
+
+#[test]
 fn onboarding_rejects_invalid_usernames() {
     let mut rt = onboarding_runtime();
     submit_onboarding(&mut rt, "ab");

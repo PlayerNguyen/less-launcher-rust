@@ -31,6 +31,7 @@ mod logout_dialog;
 mod meta_chip;
 mod nav_item;
 mod onboarding;
+mod onboarding_chrome;
 mod read_only_row;
 mod release_notes_dialog;
 mod selectable_title;
@@ -41,6 +42,7 @@ mod titlebar_icon_button;
 mod titlebar_nav;
 mod titlebar_update;
 mod toasts;
+mod window_controls;
 
 #[cfg(test)]
 mod test_console;
@@ -63,7 +65,16 @@ pub(crate) struct DialogViewport {
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let p = Palette::for_theme(s.theme);
     if !s.onboarded {
-        return onboarding::view(s, &p);
+        return el()
+            .key("less-root")
+            .w_full()
+            .h_full()
+            .child(onboarding::view(s, &p))
+            .child(onboarding_chrome::onboarding_chrome(
+                s,
+                &p,
+                cx.is_maximized(),
+            ));
     }
     let mut overlays = Vec::new();
     let content = match s.nav {
