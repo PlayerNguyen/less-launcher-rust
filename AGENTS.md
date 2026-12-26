@@ -77,9 +77,13 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`:
 - verifies the workspace tests and e2e smoke test;
 - generates `release-notes.md` and `release-notes.json` from merged PR descriptions
   (`# Summary` → `## <Area>` → top-level bullets);
-- builds `less-launcher-<tag>-windows-x64.zip` and
-  `less-launcher-<tag>-macos-universal.zip` with `LESS_LAUNCHER_BUILD_ENV=production`;
-- publishes a GitHub Release with both archives, `SHA256SUMS.txt` and `release-notes.json`.
+- installs NSIS and builds `less-launcher-<tag>-windows-x64-setup.exe` — a per-user installer
+  (default `%LOCALAPPDATA%\Programs\Less Launcher`, Start Menu shortcut, optional desktop
+  shortcut, Add/Remove Programs entry, uninstaller that keeps `%APPDATA%\LessLauncher` data) from
+  `apps/desktop/installer/windows.nsi` — plus `less-launcher-<tag>-windows-x64.zip` (portable)
+  and `less-launcher-<tag>-macos-universal.zip` with `LESS_LAUNCHER_BUILD_ENV=production`;
+- publishes a GitHub Release with the archives, the Windows installer, `SHA256SUMS.txt` and
+  `release-notes.json`.
 
 Tags with a suffix (for example `v0.1.0-rc.1`) are published as prereleases. The macOS bundle is
 ad-hoc signed only; Developer ID signing and notarization are follow-up work.
