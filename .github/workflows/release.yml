@@ -123,11 +123,51 @@ jobs:
           "zip_name=less-launcher-$tag-windows-x64.zip" >> $env:GITHUB_OUTPUT
           "zip_size=$size MB" >> $env:GITHUB_OUTPUT
           "zip_sha256=$hash" >> $env:GITHUB_OUTPUT
+      - name: Install NSIS
+        id: nsis
+        shell: pwsh
+        run: |
+          $nsis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) {
+            choco install nsis -y --no-progress
+          }
+          if (-not (Test-Path $nsis)) {
+            throw "NSIS (makensis.exe) was not installed"
+          }
+          "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $nsis /VERSION
+      - name: Package installer
+        id: installer
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $core = ($tag -replace '^v', '').Split('-')[0]
+          $parts = @($core.Split('.') | Where-Object { $_ -ne '' })
+          while ($parts.Count -lt 4) { $parts += '0' }
+          $fileVersion = ($parts[0..3]) -join '.'
+          $workspace = (Get-Location).Path
+          $name = "less-launcher-$tag-windows-x64-setup.exe"
+          $out = "dist/$name"
+          $outPath = Join-Path $workspace $out
+          & makensis `
+            "/DVERSION=$tag" `
+            "/DFILE_VERSION=$fileVersion" `
+            "/DSOURCE_DIR=$workspace\target\release" `
+            "/DLICENSE_FILE=$workspace\LICENSE" `
+            "/DNOTICES_FILE=$workspace\THIRD_PARTY_NOTICES.md" `
+            "/DOUTFILE=$outPath" `
+            apps/desktop/installer/windows.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $size = [math]::Round((Get-Item $outPath).Length / 1MB, 2)
+          $hash = (Get-FileHash -Path $outPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "installer_name=$name" >> $env:GITHUB_OUTPUT
+          "installer_size=$size MB" >> $env:GITHUB_OUTPUT
+          "installer_sha256=$hash" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         id: upload
         with:
           name: windows
-          path: dist/*.zip
+          path: dist/*
           if-no-files-found: error
       - uses: ./.github/actions/job-summary
         if: always()
@@ -141,11 +181,16 @@ jobs:
             Rust cache=${{ steps.cache.outcome }}
             Build release binary=${{ steps.build.outcome }}
             Package zip=${{ steps.package.outcome }}
+            Install NSIS=${{ steps.nsis.outcome }}
+            Package installer=${{ steps.installer.outcome }}
             Upload artifact=${{ steps.upload.outcome }}
           metrics: |
             Artifact=${{ steps.package.outputs.zip_name }}
+            Installer=${{ steps.installer.outputs.installer_name }}
             Size=${{ steps.package.outputs.zip_size }}
+            Installer size=${{ steps.installer.outputs.installer_size }}
             SHA-256=${{ steps.package.outputs.zip_sha256 }}
+            Installer SHA-256=${{ steps.installer.outputs.installer_sha256 }}
           files: |
             cargo build output=${{ runner.temp }}/windows-build.log
 
@@ -279,7 +324,7 @@ jobs:
         id: checksums
         working-directory: dist
         run: |
-          sha256sum less-launcher-*.zip release-notes.json > SHA256SUMS.txt
+          sha256sum less-launcher-*.zip less-launcher-*.exe release-notes.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create GitHub Release
         id: release
@@ -298,6 +343,7 @@ jobs:
           fi
           url="$(gh release create "$TAG" \
             dist/less-launcher-*.zip \
+            dist/less-launcher-*.exe \
             dist/SHA256SUMS.txt \
             dist/release-notes.json \
             --title "$TAG" \
