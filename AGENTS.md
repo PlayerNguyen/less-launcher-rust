@@ -52,6 +52,13 @@ UI icons are [Lucide](https://lucide.dev) glyphs. `lucide-static` is pinned in `
 - Use `icon(Icon::Name, size, color)` in views (`watermark(...)` for decorative watermarks).
 - Follow the `lucide-icons` skill at `.opencode/skills/lucide-icons/SKILL.md` for the full workflow.
 
+## Issues
+
+GitHub issues are written in English with a sentence-style title matching existing issues (no
+`feat:`, `fix:`, or similar prefixes) and the body template in
+`.opencode/skills/create-issue/references/issue-template.md`. Follow the `create-issue` skill at
+`.opencode/skills/create-issue/SKILL.md` when drafting or filing issues.
+
 ## Third-party notices
 
 `THIRD_PARTY_NOTICES.md` is generated from `Cargo.lock` and `lucide-static`. After adding, removing,
