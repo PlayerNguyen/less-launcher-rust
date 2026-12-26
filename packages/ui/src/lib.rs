@@ -5,7 +5,7 @@
 //!
 //! Contributors: compose components from [`components`] and use Tailwind-style scales in
 //! [`tokens`] (`spacing::S4`, `radius::R2XL`, `text_style::SM`, `control::FIELD`, …) instead
-//! of hardcoding raw sizing/color values in views. See `README.md` for migration notes.
+//! of hardcoding raw sizing/color values in views. See `AGENTS.md` for migration notes.
 
 mod brand;
 mod lucide;

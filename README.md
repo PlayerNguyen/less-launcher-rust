@@ -2,22 +2,30 @@
 
 A native desktop launcher for Minecraft, written in Rust.
 
+Built to be fast and light: Less Launcher ships as a single native binary with a GPU-accelerated
+Rune UI — no Electron, Chromium or embedded browser runtime. Downloads stream with checksum
+verification off the UI thread, the console log is virtualized for long histories, and release
+builds use LTO and strip to keep the binary small and the memory footprint low.
+
 ![Less Launcher main screen](docs/images/main-screen.png)
 
 ## Features
 
-- Simple first-run onboarding: pick a username and start playing
-- **Play**: selected instance overview and quick switcher
-- **Instances**: create, search and manage Minecraft instances
-- **Discover**: browse and install modpacks
-- **Accounts**: switch accounts or add an offline/Microsoft account
-- **Console**: live launcher logs with level filters
-- **Settings**: launcher-wide General settings (language, theme, Updates, About) with a section sidebar, plus per-instance settings for RAM, Java, resolution and launch behaviour
-- **Auto-update**: checks GitHub Releases, shows an update indicator in the title bar with circular download progress, installs the selected Windows/macOS archive on click, and shows a release notes popup after updating
-- **Java profiles**: manage multiple Java runtimes per profile, detect installed JDK/JRE, download JREs (Adoptium) and configure JVM arguments
-- Per-profile settings: theme, Java profiles, JVM arguments, resolution and console behaviour
-- Launch progress bar with stop/cancel support
-- English by default with Vietnamese and English interface options
+| Feature | Less Launcher | Minecraft Launcher | Prism Launcher |
+| --- | --- | --- | --- |
+| Footprint & performance | ✅ Native Rust binary, GPU-rendered UI, no browser runtime | ⚠️ Bundled Java runtime | ✅ Native Qt/C++ |
+| Onboarding | ✅ Pick a username and start playing | ⚠️ Microsoft sign-in required | ✅ First-run setup wizard |
+| Play dashboard | ✅ Selected instance overview and quick switcher | ⚠️ Latest version / quick play | ❌ Launch from instance list |
+| Instances | ✅ Create, search and manage instances | ⚠️ Installations list | ✅ Create, search and manage instances |
+| Discover | ✅ Browse and install modpacks from Modrinth & CurseForge | ❌ | ✅ Modrinth, CurseForge, FTB, Technic |
+| Accounts | ✅ Offline and Microsoft accounts, switch in-app | ⚠️ Microsoft only | ✅ Microsoft and offline |
+| Console | ✅ Live logs with level filters and virtualized rows | ❌ Log files only | ✅ Log view |
+| Global settings | ✅ Sidebar: language, theme, updates, about | ⚠️ Basic settings | ✅ Global settings |
+| Per-instance settings | ✅ RAM, Java, resolution and launch behaviour | ⚠️ Limited | ✅ RAM, Java, resolution and more |
+| Java profiles | ✅ Detect JDK/JRE, download Adoptium JREs, configure JVM args | ❌ Managed automatically | ✅ Java management |
+| Auto-update | ✅ GitHub Releases, title-bar progress, release notes popup | ✅ Built-in | ✅ Built-in |
+| Launch progress | ✅ Progress bar with stop/cancel support | ⚠️ Progress, no cancel | ✅ Progress with cancel |
+| Languages | ✅ English default, English and Vietnamese UI | ⚠️ Many languages, no Vietnamese | ✅ Many community translations |
 
 ## Development
 
@@ -63,46 +71,6 @@ bun run check:duplicates # duplicate-code check (max 1%)
 ```
 
 CI runs these checks automatically on pushes and pull requests.
-
-### Release
-
-Pushing a `v*` tag runs `.github/workflows/release.yml`:
-
-- verifies the workspace tests and e2e smoke test;
-- generates `release-notes.md` and `release-notes.json` from merged PR descriptions
-  (`# Summary` → `## <Area>` → top-level bullets);
-- builds `less-launcher-<tag>-windows-x64.zip` and
-  `less-launcher-<tag>-macos-universal.zip` with `LESS_LAUNCHER_BUILD_ENV=production`;
-- publishes a GitHub Release with both archives, `SHA256SUMS.txt` and `release-notes.json`.
-
-Tags with a suffix (for example `v0.1.0-rc.1`) are published as prereleases. The macOS bundle is
-ad-hoc signed only; Developer ID signing and notarization are follow-up work.
-
-Preview release notes locally:
-
-```sh
-bun run gen:release-notes --version v0.2.0
-```
-
-## UI design tokens and components
-
-The shared UI layer lives in `packages/ui`:
-
-- `less_ui::tokens` holds Tailwind-style scales (`spacing::S4`, `radius::R2XL`, `color`,
-  `text_style`, `control`, `elevation`, `motion`) plus the semantic `Palette`.
-- Themes are selected by `less_core::ThemeId` (`Dark`, `Oled`, `Light`) and resolved with
-  `Palette::for_theme(theme)`. All views receive `&Palette`, so tokens stay theme-agnostic.
-- `less_ui::components` holds the reusable Rune components: cards/panels, buttons, icon buttons,
-  section headers, empty states, stats, form fields, text/search inputs, selects/dropdowns,
-  modals/popovers, list rows, segmented controls, switches and sliders.
-- `less_ui::themed_kit` maps the palette, radii, typography and elevation into `rune-kit` so
-  kit controls match the launcher look.
-
-When adding or changing views, compose these components and reference tokens instead of
-hardcoding radii, paddings, colors or typography. Representative states are rendered by the
-headless e2e snapshot scenes (`home-empty`, `settings`, `settings-light`, `settings-oled`,
-`settings-language-select`, `create-dialog`, `create-dialog-select`, `empty-console`,
-and others).
 
 ## License
 
