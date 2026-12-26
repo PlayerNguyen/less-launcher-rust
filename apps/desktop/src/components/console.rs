@@ -99,6 +99,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                         Key::ConsoleLines,
                         &[("count", count_label.as_str())],
                     ))
+                    .key("console-lines")
                     .font(text_style::CAPTION)
                     .color(p.faint),
                 ),

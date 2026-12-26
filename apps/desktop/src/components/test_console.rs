@@ -6,11 +6,15 @@ use crate::state::LessState;
 const DT: f64 = 1.0 / 60.0;
 
 fn runtime() -> Runtime<LessState> {
+    runtime_at(1360.0, 860.0)
+}
+
+fn runtime_at(width: f32, height: f32) -> Runtime<LessState> {
     let spec = AppSpec {
         init: crate::state::demo_state,
         ..crate::app_spec()
     };
-    let mut rt = rune::App::new(spec).headless_runtime((1360.0, 860.0), Env::new(true, 1.0));
+    let mut rt = rune::App::new(spec).headless_runtime((width, height), Env::new(true, 1.0));
     rt.frame(0.0);
     rt
 }
@@ -178,4 +182,55 @@ fn level_filter_remaps_virtual_rows() {
     assert_eq!(message_text(&rt, "log-message-0"), "[Test] line 0");
     assert_eq!(message_text(&rt, "log-message-9"), "[Test] line 90");
     assert!(rt.find("log-message-10").is_none());
+}
+
+#[test]
+fn long_log_lines_wrap_within_card_width_without_changing_line_count() {
+    for width in [1040.0, 1360.0, 1920.0] {
+        let mut rt = runtime_at(width, 860.0);
+        rt.update(|s, _| {
+            s.nav = Nav::Console;
+            s.clear_logs();
+            s.add_log(
+                LogLevel::Info,
+                format!(
+                    "<log4j:Event logger=\"net.minecraft.client.renderer.texture.TextureAtlas\" payload=\"{}\" />",
+                    "x".repeat(240)
+                ),
+            );
+            s.add_log(LogLevel::Info, "short line");
+        });
+        rt.frame(0.0);
+        settle(&mut rt);
+
+        let elements = rt.elements();
+        let by_key = |key: &str| {
+            elements
+                .iter()
+                .find(|e| e.key.as_deref() == Some(key))
+                .unwrap_or_else(|| panic!("missing {key} at width {width}"))
+        };
+        let card = &by_key("console-card").rect;
+        let message = by_key("log-message-0");
+        let size = message.text_size.expect("wrapped message text size");
+        assert!(
+            card[0] + card[2] <= width + 0.5,
+            "console card must fit the window at width {width}: {card:?}"
+        );
+        assert!(
+            message.rect[0] + message.rect[2] <= card[0] + card[2] + 0.5,
+            "message must stay inside the card at width {width}: msg={:?}, card={card:?}",
+            message.rect
+        );
+        assert!(!message.text_cut, "wrapped log text must not be clipped");
+        assert!(
+            size[1] > 18.0,
+            "long log line should wrap at width {width}: {size:?}"
+        );
+        assert_eq!(
+            by_key("console-lines").text.as_deref(),
+            Some("2 lines"),
+            "wrapping must not change the logical line count at width {width}"
+        );
+    }
 }
