@@ -2,10 +2,12 @@
 
 use rune::Icon as Glyph;
 
-/// Minecraft grass-block cube mark used to represent vanilla Minecraft.
+/// Detailed Minecraft grass-block cube mark used to represent vanilla Minecraft.
 ///
-/// SVG vectorization of the Minecraft grass block program icon from Wikimedia Commons
-/// (`Updated Minecraft cube.svg`, CC0 / public-domain geometry; Minecraft is a trademark of
-/// Mojang Studios). The artwork keeps its own colours, so it renders full-colour through
-/// Rune's colour-icon path.
-pub(super) static MINECRAFT: Glyph = Glyph::svg("minecraft", include_str!("../assets/minecraft_cube.svg"));
+/// Vectorised from the Minecraft 26.4 grass block item render (blockrender.dev, plains
+/// biome tint `#91bd59`): 16x16 texel faces with per-face shading, 101 colours and 643
+/// polygons. Minecraft is a trademark of Mojang Studios.
+pub(super) static MINECRAFT: Glyph = Glyph::svg(
+    "minecraft",
+    include_str!("../assets/minecraft_cube.svg"),
+);
