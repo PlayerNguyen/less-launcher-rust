@@ -1,7 +1,8 @@
-//! Console view: filterable, scrollable log stream.
+//! Console view: filterable, virtualized log stream.
 
 use less_core::LogFilter;
 use less_i18n::{self as i18n, Key};
+use less_ui::section_header;
 use less_ui::text_style;
 use less_ui::{
     ButtonKind, ButtonSize, Icon, Palette, action_button, card, control, icon, radius, segment,
@@ -9,8 +10,8 @@ use less_ui::{
 };
 use rune::{El, ScrollSpec, Tx, col, el, row, text};
 
+use super::console_rows;
 use crate::state::LessState;
-use less_ui::section_header;
 
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
@@ -39,19 +40,18 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         ));
     }
 
-    let logs: Vec<_> = s.visible_logs().collect();
+    let indices = console_rows::visible_indices(s);
+    let count = indices.len();
+    let count_label = count.to_string();
     let mut output = col()
         .key("console-output")
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .padding(spacing::S4)
-        .gap(spacing::S1_5)
-        .scroll(ScrollSpec::stick_bottom())
-        .selection_group(true);
+        .scroll(ScrollSpec::stick_bottom());
 
-    if logs.is_empty() {
-        output = output.child(
+    if count == 0 {
+        output = output.padding(spacing::S4).child(
             el().w_full().grow(1.0).center().child(
                 col()
                     .center()
@@ -65,43 +65,7 @@ pub fn view(s: &LessState, p: &Palette) -> El {
             ),
         );
     } else {
-        for (i, entry) in logs.iter().enumerate() {
-            output = output.child(
-                row()
-                    .key(format!("log-{i}"))
-                    .w_full()
-                    .items_start()
-                    .gap(spacing::S2_5)
-                    .child(
-                        text(format!("[{}]", entry.time))
-                            .font(text_style::mono(11.0, 400.0))
-                            .color(p.dim)
-                            .shrink()
-                            .selectable(true)
-                            .selection_color(p.accent.alpha(0.35)),
-                    )
-                    .child(
-                        el().w(spacing::S11).shrink().child(
-                            text(entry.level.label())
-                                .font(text_style::mono(11.0, 600.0))
-                                .color(p.log_color(entry.level))
-                                .selectable(true)
-                                .selection_color(p.accent.alpha(0.35)),
-                        ),
-                    )
-                    .child(
-                        text(entry.message.clone())
-                            .key(format!("log-message-{i}"))
-                            .grow(1.0)
-                            .min_w(0.0)
-                            .wrap()
-                            .font(text_style::mono(11.5, 400.0).lh(18.0))
-                            .color(p.text)
-                            .selectable(true)
-                            .selection_color(p.accent.alpha(0.35)),
-                    ),
-            );
-        }
+        output = output.child(console_rows::log_rows(s, indices));
     }
 
     let log_panel = card(p)
@@ -133,8 +97,9 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                     text(i18n::tf(
                         lang,
                         Key::ConsoleLines,
-                        &[("count", &logs.len().to_string())],
+                        &[("count", count_label.as_str())],
                     ))
+                    .key("console-lines")
                     .font(text_style::CAPTION)
                     .color(p.faint),
                 ),

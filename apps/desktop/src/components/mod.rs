@@ -7,6 +7,7 @@ mod accounts;
 mod active_badge;
 mod add_account_dialog;
 mod console;
+mod console_rows;
 mod create_instance_dialog;
 mod delete_instance_dialog;
 mod dialog;
@@ -41,6 +42,8 @@ mod titlebar_nav;
 mod titlebar_update;
 mod toasts;
 
+#[cfg(test)]
+mod test_console;
 #[cfg(test)]
 mod test_dialog_layout;
 
