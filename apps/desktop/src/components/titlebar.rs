@@ -1,21 +1,20 @@
 //! Title bar: brand, contextual nav/update slot and window caption buttons.
 
-use less_i18n::{self as i18n, Key};
+use less_ui::Palette;
 use less_ui::text_style;
-use less_ui::{Icon, Palette, control, spacing};
-use rune::{El, Tx, el, row, text};
+use less_ui::{control, spacing};
+use rune::{El, el, row, text};
 
 use super::logo_mark::logo_mark;
 use super::sidebar::sidebar_width;
-use super::titlebar_icon_button::titlebar_icon_button;
 use super::titlebar_nav::instance_nav;
 use super::titlebar_update::update_indicator;
+use super::window_controls::window_controls;
 use less_core::Nav;
 
 use crate::state::LessState;
 
 pub(crate) fn titlebar(s: &LessState, p: &Palette, maximized: bool) -> El {
-    let lang = s.lang;
     let compact = s.sidebar_compact;
     // On macOS the window keeps AppKit's traffic lights at the leading edge, so the brand
     // leaves room for them and the app doesn't draw its own caption buttons.
@@ -90,48 +89,6 @@ pub(crate) fn titlebar(s: &LessState, p: &Palette, maximized: bool) -> El {
     if macos {
         titlebar
     } else {
-        titlebar.child(
-            row()
-                .center_y()
-                .gap(spacing::S0_5)
-                .pr(spacing::S3_5)
-                .child(titlebar_icon_button(
-                    p,
-                    "win-min",
-                    i18n::tr(lang, Key::WinMinimize),
-                    Icon::Minus,
-                    false,
-                    |_s: &mut LessState, tx: &mut Tx| {
-                        tx.minimize();
-                    },
-                ))
-                .child(titlebar_icon_button(
-                    p,
-                    "win-max",
-                    i18n::tr(
-                        lang,
-                        if maximized {
-                            Key::WinRestore
-                        } else {
-                            Key::WinMaximize
-                        },
-                    ),
-                    if maximized { Icon::Copy } else { Icon::Square },
-                    false,
-                    |_s: &mut LessState, tx: &mut Tx| {
-                        tx.toggle_maximized();
-                    },
-                ))
-                .child(titlebar_icon_button(
-                    p,
-                    "win-close",
-                    i18n::tr(lang, Key::WinClose),
-                    Icon::X,
-                    true,
-                    |_s: &mut LessState, tx: &mut Tx| {
-                        tx.close_window();
-                    },
-                )),
-        )
+        titlebar.child(window_controls(s, p, maximized))
     }
 }
