@@ -153,6 +153,8 @@ pub struct LessState {
     pub wizard_select_open: Option<String>,
     pub logs: Vec<LogEntry>,
     pub log_filter: LogFilter,
+    /// Incremented when the log buffer is cleared so virtualized rows rekey.
+    pub log_epoch: u64,
     pub instance_query: TextEdit,
     pub java_name: TextEdit,
     pub java_path: TextEdit,
@@ -264,6 +266,7 @@ impl Default for LessState {
             wizard_select_open: None,
             logs: less_core::seed_logs(),
             log_filter: LogFilter::All,
+            log_epoch: 0,
             instance_query: TextEdit::default(),
             java_name,
             java_path,
@@ -448,6 +451,7 @@ impl LessState {
 
     pub fn clear_logs(&mut self) {
         self.logs.clear();
+        self.log_epoch = self.log_epoch.wrapping_add(1);
     }
 
     pub fn visible_logs(&self) -> impl Iterator<Item = &LogEntry> {
