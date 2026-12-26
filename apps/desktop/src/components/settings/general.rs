@@ -24,6 +24,22 @@ pub(super) fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
         ))
         .child(section_item(
             p,
+            "instances",
+            i18n::tr(lang, Key::GeneralSectionInstances),
+            Icon::Layers,
+            active == GeneralSettingsSection::Instances,
+            GeneralSettingsSection::Instances,
+        ))
+        .child(section_item(
+            p,
+            "java",
+            i18n::tr(lang, Key::GeneralSectionJava),
+            Icon::Coffee,
+            active == GeneralSettingsSection::Java,
+            GeneralSettingsSection::Java,
+        ))
+        .child(section_item(
+            p,
             "updates",
             i18n::tr(lang, Key::GeneralSectionUpdates),
             Icon::RefreshCw,
@@ -44,6 +60,10 @@ pub(super) fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
             .gap(spacing::S4)
             .child(super::theme_card::theme_card(s, p, lang, overlays))
             .child(super::language_card::language_card(s, p, lang, overlays)),
+        GeneralSettingsSection::Instances => {
+            super::instances_section::instances_section(s, p, lang)
+        }
+        GeneralSettingsSection::Java => super::java_section::java_section(s, p, lang),
         GeneralSettingsSection::Updates => super::updates_section::updates_section(s, p, lang),
         GeneralSettingsSection::About => super::about_section::about_section(p, lang),
     };

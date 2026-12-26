@@ -9,6 +9,18 @@ use crate::state::{
 /// Applies update/settings scenes; returns false when `scene` is a different scene.
 pub(crate) fn apply_scene(s: &mut LessState, scene: Scene) -> bool {
     match scene {
+        Scene::SettingsInstances => {
+            s.ensure_demo_profile();
+            s.real_update = false;
+            s.nav = Nav::Settings;
+            s.general_settings_section = GeneralSettingsSection::Instances;
+        }
+        Scene::SettingsJava => {
+            s.ensure_demo_profile();
+            s.real_update = false;
+            s.nav = Nav::Settings;
+            s.general_settings_section = GeneralSettingsSection::Java;
+        }
         Scene::SettingsUpdates => {
             s.ensure_demo_profile();
             s.real_update = false;

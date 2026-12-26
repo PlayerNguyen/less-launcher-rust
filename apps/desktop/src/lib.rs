@@ -46,6 +46,10 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     }),
     ("settings-light", |s| apply_scene(s, Scene::SettingsLight)),
     ("settings-oled", |s| apply_scene(s, Scene::SettingsOled)),
+    ("settings-instances", |s| {
+        apply_scene(s, Scene::SettingsInstances)
+    }),
+    ("settings-java", |s| apply_scene(s, Scene::SettingsJava)),
     ("settings-updates", |s| {
         apply_scene(s, Scene::SettingsUpdates)
     }),

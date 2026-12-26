@@ -70,7 +70,9 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.theme = ThemeId::Oled;
             s.nav = Nav::Settings;
         }
-        Scene::SettingsUpdates
+        Scene::SettingsInstances
+        | Scene::SettingsJava
+        | Scene::SettingsUpdates
         | Scene::InstanceSettings
         | Scene::TitlebarUpdateAvailable
         | Scene::TitlebarUpdateDownloading

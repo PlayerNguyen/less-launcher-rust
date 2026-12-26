@@ -22,23 +22,27 @@ impl LessState {
 
     /// Loads the active profile's settings into the settings view controls.
     pub fn load_active_settings(&mut self) {
-        let Some(account) = self.accounts.get(self.active_account) else {
+        let Some(account_id) = self
+            .accounts
+            .get(self.active_account)
+            .map(|account| account.id.clone())
+        else {
             return;
         };
         let settings = self
             .profile_settings
-            .get(&account.id)
+            .get(&account_id)
             .cloned()
-            .unwrap_or_default();
+            .unwrap_or_else(|| self.new_profile_settings());
         self.apply_settings(&settings);
     }
 
-    /// Returns the stored settings for a profile id, or defaults when none were saved.
+    /// Returns the stored settings for a profile id, or seeded defaults when none were saved.
     pub fn settings_for(&self, account_id: &str) -> less_core::AppSettings {
         self.profile_settings
             .get(account_id)
             .cloned()
-            .unwrap_or_default()
+            .unwrap_or_else(|| self.new_profile_settings())
     }
 
     /// Refreshes localized seed content for `lang` without touching persistence.

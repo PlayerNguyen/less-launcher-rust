@@ -25,6 +25,8 @@ const SCENES: &[&str] = &[
     "settings-language-select",
     "settings-light",
     "settings-oled",
+    "settings-instances",
+    "settings-java",
     "settings-updates",
     "instance-settings",
     "titlebar-update-available",

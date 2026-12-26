@@ -23,6 +23,7 @@ impl LessState {
             account.uuid = format!("{id:08x}-0000-4000-8000-{id:012x}");
         }
         let username = account.username.clone();
+        self.sync_general_config();
         self.sync_active_settings();
         self.sync_active_instances();
         self.accounts.push(account);

@@ -78,6 +78,8 @@ pub enum Scene {
     SettingsLanguageOpen,
     SettingsLight,
     SettingsOled,
+    SettingsInstances,
+    SettingsJava,
     SettingsUpdates,
     InstanceSettings,
     TitlebarUpdateAvailable,
@@ -205,6 +207,14 @@ pub struct LessState {
     pub java_dialog: Option<usize>,
     pub res_width: TextEdit,
     pub res_height: TextEdit,
+    /// Default game window width for new profiles (General settings).
+    pub default_width: TextEdit,
+    /// Default game window height for new profiles (General settings).
+    pub default_height: TextEdit,
+    /// Default Java executable path for new profiles (General settings).
+    pub default_java_path: TextEdit,
+    /// Default JVM arguments for new profiles (General settings).
+    pub default_jvm_args: TextEdit,
     pub auto_console: bool,
     /// Whether cached game files are re-hashed on every launch (profile setting, default off).
     pub verify_every_launch: bool,
@@ -267,6 +277,15 @@ impl Default for LessState {
         res_width.replace_text(&defaults.width.to_string());
         let mut res_height = TextEdit::default();
         res_height.replace_text(&defaults.height.to_string());
+        let app_config = less_config::LauncherConfig::from_settings(&defaults);
+        let mut default_width = TextEdit::default();
+        default_width.replace_text(&app_config.width.to_string());
+        let mut default_height = TextEdit::default();
+        default_height.replace_text(&app_config.height.to_string());
+        let mut default_java_path = TextEdit::default();
+        default_java_path.replace_text(app_config.java_path.as_deref().unwrap_or(""));
+        let mut default_jvm_args = TextEdit::default();
+        default_jvm_args.replace_text(&app_config.jvm_args);
         let lang = Lang::from_code(&defaults.language).unwrap_or(Lang::En);
         let theme = defaults.theme;
         let java_profiles = defaults.java_profiles.clone();
@@ -297,7 +316,7 @@ impl Default for LessState {
             profile_settings: HashMap::new(),
             profile_store: None,
             config_store: None,
-            app_config: less_config::LauncherConfig::default(),
+            app_config,
             update_status: UpdateStatus::Idle,
             update_job: None,
             update_api_base: None,
@@ -327,6 +346,10 @@ impl Default for LessState {
             java_dialog: None,
             res_width,
             res_height,
+            default_width,
+            default_height,
+            default_java_path,
+            default_jvm_args,
             auto_console: defaults.auto_open_console,
             verify_every_launch: defaults.verify_every_launch,
             launch: LaunchSession::new(),
@@ -583,6 +606,7 @@ pub(super) fn take_worker_result<T>(
 /// Called at the start of every frame. Returns true only when visible state changed.
 pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
     s.clock = t;
+    s.sync_general_config();
     let mut dirty = false;
     if s.poll_java_download() {
         dirty = true;

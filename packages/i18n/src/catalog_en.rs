@@ -194,9 +194,28 @@ pub fn get(key: Key) -> &'static str {
         Key::GeneralSettingsTitle => "Settings",
         Key::GeneralSettingsSubtitle => "Launcher-wide preferences.",
         Key::GeneralSectionGeneral => "General",
+        Key::GeneralSectionInstances => "Instances",
+        Key::GeneralSectionJava => "Java",
         Key::GeneralSectionUpdates => "Updates",
         Key::GeneralSectionAbout => "About",
         Key::GeneralAboutRepository => "GitHub repository",
+        Key::GeneralInstancesDefaultRamTitle => "Default memory for new instances",
+        Key::GeneralInstancesDefaultRamHint => {
+            "Applied when creating a new instance. Existing instances keep their own memory."
+        }
+        Key::GeneralInstancesWindowSizeTitle => "Default game window size",
+        Key::GeneralInstancesWindowSizeHint => "Default resolution for new player profiles.",
+        Key::GeneralJavaPathTitle => "Default Java path",
+        Key::GeneralJavaPathHint => {
+            "Used for new player profiles. Leave empty to detect Java automatically."
+        }
+        Key::GeneralJavaPathPlaceholder => "Path to java executable",
+        Key::GeneralJavaJvmArgsTitle => "Default JVM arguments",
+        Key::GeneralJavaJvmArgsHint => {
+            "Used for new player profiles. Leave empty to use the recommended defaults."
+        }
+        Key::GeneralJavaJvmArgsPlaceholder => "-XX:+UseG1GC ...",
+        Key::GeneralJavaDetectNotFound => "No Java installation found",
         Key::UpdatesTitle => "Launcher updates",
         Key::UpdatesSubtitle => "Check GitHub Releases for a newer launcher build.",
         Key::UpdatesAutoCheck => "Check for updates automatically",

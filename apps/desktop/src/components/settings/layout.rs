@@ -51,6 +51,39 @@ pub(super) fn group(p: &Palette, title: &str, content: El) -> El {
         )
         .child(content)
 }
+
+pub(super) fn card_heading(p: &Palette, title: &str, hint: &str) -> El {
+    col()
+        .gap(spacing::S1)
+        .child(
+            text(title.to_string())
+                .font(text_style::BASE_SEMIBOLD)
+                .color(p.text_strong),
+        )
+        .child(
+            text(hint.to_string())
+                .font(text_style::SM)
+                .color(p.muted),
+        )
+}
+
+pub(super) fn stacked_card(
+    p: &Palette,
+    key: &'static str,
+    title: &str,
+    hint: &str,
+    control: El,
+) -> El {
+    card(p).key(key).w_full().child(
+        col()
+            .w_full()
+            .px(spacing::S4)
+            .py(spacing::S4)
+            .gap(spacing::S2_5)
+            .child(card_heading(p, title, hint))
+            .child(control),
+    )
+}
 pub(super) fn res_field<S: 'static>(
     p: &Palette,
     edit: &rune::TextEdit,
