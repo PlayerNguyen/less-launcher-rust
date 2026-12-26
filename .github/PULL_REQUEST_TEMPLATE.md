@@ -1,4 +1,7 @@
 <!-- Please write all of this in English otherwise your Pull request or Issue will not be considered -->
+<!-- The # Summary section below is used to generate release notes. Keep each "## <Area>" heading
+     as a business area and write one concise top-level bullet per user-facing change.
+     Release notes are always in English. -->
 
 # Summary
 

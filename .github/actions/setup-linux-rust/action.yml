@@ -1,0 +1,14 @@
+name: Setup Linux Rust
+description: Install Rune Linux build dependencies and the Rust toolchain with caching.
+runs:
+  using: composite
+  steps:
+    - name: Install Rune Linux build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          libvulkan1 mesa-vulkan-drivers libxkbcommon-dev libwayland-dev pkg-config
+    - name: Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
