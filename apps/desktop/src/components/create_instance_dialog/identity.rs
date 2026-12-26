@@ -4,11 +4,10 @@ use less_i18n::{self as i18n, Key, Lang};
 use less_instance::ARG_INSTANCE_NAME;
 use less_ui::text_style;
 use less_ui::{
-    Icon, IconButtonKind, Palette, control, icon, icon_button, spacing, text_field,
+    Icon, IconButtonKind, Palette, control, icon_button, spacing, text_field,
 };
 use rune::{El, Tx, col, row, text};
 
-use super::super::read_only_row::read_only_row;
 use crate::state::{LessState, WizardErrorField};
 
 pub(super) fn name_section(s: &LessState, p: &Palette, lang: Lang) -> El {
@@ -62,28 +61,4 @@ pub(super) fn name_section(s: &LessState, p: &Palette, lang: Lang) -> El {
         section = section.child(super::error_text(p, "wizard-error-name", error));
     }
     section
-}
-
-pub(super) fn location_row(s: &LessState, p: &Palette, lang: Lang) -> Option<El> {
-    let path = s.wizard_instances_dir()?;
-    let path_text = path.display().to_string();
-    let label = format!(
-        "{}: {}",
-        i18n::tr(lang, Key::WizardLocation),
-        path_text
-    );
-    Some(
-        read_only_row("wizard-location", p)
-            .label(label)
-            .help(path_text.clone())
-            .child(icon(Icon::FolderOpen, 14.0, p.muted))
-            .child(
-                text(path_text)
-                    .font(text_style::SM)
-                    .color(p.muted)
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .truncate(),
-            ),
-    )
 }

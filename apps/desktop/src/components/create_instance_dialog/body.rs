@@ -27,9 +27,6 @@ pub(super) fn main_fields(
         preview_card::preview_card(s, p, lang),
         identity::name_section(s, p, lang),
     ];
-    if let Some(location) = identity::location_row(s, p, lang) {
-        fields.push(location);
-    }
     fields.push(version_picker::version_section(
         s,
         p,

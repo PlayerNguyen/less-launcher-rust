@@ -1,7 +1,5 @@
 //! Derived wizard view models for the create-instance dialog.
 
-use std::path::PathBuf;
-
 use less_core::{DEFAULT_RAM_GB, Loader};
 use less_instance::{
     ARG_INSTANCE_NAME, ARG_MINECRAFT_VERSION, InstanceWizard, WizardArgumentKind,
@@ -90,13 +88,5 @@ impl LessState {
         } else {
             WizardManifestStatus::Ready { count }
         }
-    }
-
-    /// Read-only instances directory shown in the real app; hidden in demo/test states.
-    pub fn wizard_instances_dir(&self) -> Option<PathBuf> {
-        self.profile_store.as_ref()?;
-        less_core::app_data_dir()
-            .ok()
-            .map(|root| root.join("instances"))
     }
 }

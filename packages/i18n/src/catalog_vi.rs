@@ -188,7 +188,6 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardManifestLoadingShort => "Đang tải...",
         Key::WizardManifestOfflineShort => "{count} bản offline",
         Key::WizardManifestOfflineHelp => "Không có kết nối mạng. Đang dùng danh sách phiên bản Minecraft có sẵn.",
-        Key::WizardLocation => "Vị trí",
         Key::WizardPreviewLabel => "Xem trước phiên bản",
         Key::FieldInstanceName => "Tên phiên bản",
         Key::PlaceholderInstanceName => "Ví dụ: Survival 1.21",

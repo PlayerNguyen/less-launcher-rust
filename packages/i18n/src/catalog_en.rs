@@ -188,7 +188,6 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardManifestLoadingShort => "Loading...",
         Key::WizardManifestOfflineShort => "{count} offline",
         Key::WizardManifestOfflineHelp => "No internet connection. Using built-in Minecraft versions.",
-        Key::WizardLocation => "Location",
         Key::WizardPreviewLabel => "Instance preview",
         Key::FieldInstanceName => "Instance name",
         Key::PlaceholderInstanceName => "e.g. Survival 1.21",
