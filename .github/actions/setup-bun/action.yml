@@ -1,0 +1,8 @@
+name: Setup Bun
+description: Install the Bun runtime used by repository scripts.
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: latest

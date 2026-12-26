@@ -12,7 +12,9 @@
     "check:duplicates": "jscpd",
     "check:rust-rules": "bun scripts/check-rust-rules.ts",
     "gen:icons": "bun scripts/gen-lucide-icons.ts",
-    "gen:notices": "bun scripts/gen-third-party-notices.ts"
+    "gen:notices": "bun scripts/gen-third-party-notices.ts",
+    "gen:release-notes": "bun scripts/gen-release-notes.ts",
+    "test:scripts": "bun test scripts"
   },
   "devDependencies": {
     "jscpd": "^5.4.4",

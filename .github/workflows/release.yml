@@ -1,0 +1,183 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux-rust
+      - name: Run workspace unit tests
+        run: cargo test --workspace --lib --bins
+      - name: Build desktop app
+        run: cargo build -p less-launcher
+      - name: Run e2e smoke tests
+        run: cargo test -p less-launcher --test e2e -- --test-threads=1
+
+  notes:
+    name: Generate release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-bun
+      - name: Generate release notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          bun scripts/gen-release-notes.ts
+          --version "$GITHUB_REF_NAME"
+          --out-dir dist/release-notes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: dist/release-notes
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows
+    runs-on: windows-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        env:
+          LESS_LAUNCHER_VERSION: ${{ github.ref_name }}
+          LESS_LAUNCHER_BUILD_ENV: production
+        run: cargo build --release -p less-launcher
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path target/release/less-launcher.exe `
+            -DestinationPath "dist/less-launcher-$tag-windows-x64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS
+    runs-on: macos-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Add macOS targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binaries
+        env:
+          LESS_LAUNCHER_VERSION: ${{ github.ref_name }}
+          LESS_LAUNCHER_BUILD_ENV: production
+        run: |
+          cargo build --release -p less-launcher --target aarch64-apple-darwin
+          cargo build --release -p less-launcher --target x86_64-apple-darwin
+      - name: Assemble and sign app bundle
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          core="${tag#v}"
+          app="dist/Less Launcher.app"
+          rm -rf "$app"
+          mkdir -p "$app/Contents/MacOS"
+          lipo -create -output "$app/Contents/MacOS/less-launcher" \
+            target/aarch64-apple-darwin/release/less-launcher \
+            target/x86_64-apple-darwin/release/less-launcher
+          cat > "$app/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleDisplayName</key>
+            <string>Less Launcher</string>
+            <key>CFBundleExecutable</key>
+            <string>less-launcher</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.playernguyen.lesslauncher</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>Less Launcher</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${core}</string>
+            <key>CFBundleVersion</key>
+            <string>${core}</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>11.0</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          # Ad-hoc signing keeps the arm64 binary runnable; Developer ID signing comes later.
+          codesign --force --sign - "$app/Contents/MacOS/less-launcher"
+          codesign --force --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          ditto -c -k --keepParent "$app" "dist/less-launcher-${tag}-macos-universal.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [notes, build-windows, build-macos]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: "*"
+          merge-multiple: true
+      - name: Generate checksums
+        working-directory: dist
+        run: |
+          sha256sum less-launcher-*.zip release-notes.json > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prerelease=()
+          if [[ "$TAG" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$TAG" \
+            dist/less-launcher-*.zip \
+            dist/SHA256SUMS.txt \
+            dist/release-notes.json \
+            --title "$TAG" \
+            --notes-file dist/release-notes.md \
+            --verify-tag \
+            "${prerelease[@]}"
