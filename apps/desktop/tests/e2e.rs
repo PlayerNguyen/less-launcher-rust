@@ -34,6 +34,9 @@ const SCENES: &[&str] = &[
     "edit-dialog",
     "delete-dialog",
     "instance-actions-menu",
+    "account-menu",
+    "about-dialog",
+    "logout-dialog",
 ];
 
 const WIDTH: u32 = 1360;

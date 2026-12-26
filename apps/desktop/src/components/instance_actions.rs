@@ -1,12 +1,11 @@
 //! "More" button and dropdown menu with Edit, Open folder and danger Delete.
 
 use less_i18n::{self as i18n, Key, Lang};
-use less_ui::text_style;
 use less_ui::{
-    Icon, IconButtonKind, Palette, divider, icon, icon_button, list_row, popover_panel, scrim,
+    Icon, IconButtonKind, Palette, divider, icon_button, menu_item, popover_panel, scrim,
     spacing,
 };
-use rune::{Align, Color, El, Side, Tx, text};
+use rune::{Align, El, Side, Tx};
 
 use crate::state::{Dialog, LessState};
 
@@ -29,35 +28,6 @@ pub(super) fn more_button(
             s.arm_timers(tx);
         },
     )
-}
-
-fn menu_item(
-    p: &Palette,
-    lang: Lang,
-    key: &'static str,
-    label: Key,
-    glyph: Icon,
-    danger: bool,
-    on_press: impl Fn(&mut LessState, &mut Tx) + 'static,
-) -> El {
-    let (fg, hover, press) = if danger {
-        (p.red_soft, p.red.alpha(0.18), p.red.alpha(0.30))
-    } else {
-        (p.text, p.card_hover, p.raised_2)
-    };
-    list_row(p)
-        .key(key)
-        .role("button")
-        .label(i18n::tr(lang, label))
-        .focusable(true)
-        .padding(spacing::S2)
-        .gap(spacing::S2)
-        .fill(Color::TRANSPARENT)
-        .hover(hover)
-        .press(press)
-        .on_press(on_press)
-        .child(icon(glyph, 15.0, fg))
-        .child(text(i18n::tr(lang, label)).font(text_style::SM_MED).color(fg))
 }
 
 pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
@@ -98,9 +68,8 @@ pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let menu = menu
         .child(menu_item(
             p,
-            lang,
             "instance-actions-edit",
-            Key::InstanceEdit,
+            i18n::tr(lang, Key::InstanceEdit),
             Icon::Pencil,
             false,
             move |s: &mut LessState, tx: &mut Tx| {
@@ -111,9 +80,8 @@ pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
         ))
         .child(menu_item(
             p,
-            lang,
             "instance-actions-open-folder",
-            Key::InstanceOpenFolder,
+            i18n::tr(lang, Key::InstanceOpenFolder),
             Icon::FolderOpen,
             false,
             move |s: &mut LessState, tx: &mut Tx| {
@@ -121,12 +89,11 @@ pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
                 s.open_instance_folder(&open_id, tx);
             },
         ))
-        .child(divider(p))
+        .child(divider(p).key("instance-actions-divider"))
         .child(menu_item(
             p,
-            lang,
             "instance-actions-delete",
-            Key::InstanceDelete,
+            i18n::tr(lang, Key::InstanceDelete),
             Icon::Trash,
             true,
             move |s: &mut LessState, tx: &mut Tx| {

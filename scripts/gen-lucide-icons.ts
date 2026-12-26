@@ -41,6 +41,8 @@ const ICONS: Entry[] = [
   { variant: "Trash", lucide: "trash-2" },
   { variant: "Pencil", lucide: "pencil" },
   { variant: "Ellipsis", lucide: "ellipsis" },
+  { variant: "Info", lucide: "info" },
+  { variant: "LogOut", lucide: "log-out" },
   { variant: "UserPlus", lucide: "user-plus" },
   { variant: "Package", lucide: "package" },
   { variant: "ChevronRight", lucide: "chevron-right" },

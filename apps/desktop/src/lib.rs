@@ -61,6 +61,9 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("instance-actions-menu", |s| {
         apply_scene(s, Scene::InstanceActionsMenu)
     }),
+    ("account-menu", |s| apply_scene(s, Scene::AccountMenu)),
+    ("about-dialog", |s| apply_scene(s, Scene::AboutDialog)),
+    ("logout-dialog", |s| apply_scene(s, Scene::LogoutDialog)),
 ];
 
 pub fn app_spec() -> AppSpec<LessState> {

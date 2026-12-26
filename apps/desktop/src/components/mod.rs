@@ -2,6 +2,7 @@
 //!
 //! Every UI piece lives in its own module under `components/`.
 
+mod about_dialog;
 mod accounts;
 mod active_badge;
 mod add_account_dialog;
@@ -13,6 +14,7 @@ mod discover;
 mod edit_instance_dialog;
 mod grid_rows;
 mod home;
+mod logout_dialog;
 mod instance_actions;
 mod instance_menu;
 mod instance_summary;
@@ -90,6 +92,9 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
                 ),
         );
 
+    if s.sidebar_account_menu_open {
+        overlays.extend(sidebar::account_menu(s, &p));
+    }
     if s.instance_actions_menu.is_some() {
         overlays.extend(instance_actions::instance_actions_menu(s, &p));
     }

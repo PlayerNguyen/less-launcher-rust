@@ -1,5 +1,6 @@
 //! Application state, actions and timer polling.
 
+mod account_menu;
 mod instance_actions;
 mod instance_delete;
 mod instance_edit;
@@ -49,6 +50,8 @@ pub enum Dialog {
     EditInstance(String),
     DeleteInstance(String),
     AddAccount,
+    About,
+    LogoutConfirm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +78,9 @@ pub enum Scene {
     EditDialog,
     DeleteDialog,
     InstanceActionsMenu,
+    AccountMenu,
+    AboutDialog,
+    LogoutDialog,
 }
 
 /// Background Minecraft version manifest fetch tracked by the UI state.
@@ -181,6 +187,8 @@ pub struct LessState {
     pub instance_actions_menu: Option<String>,
     /// Element key the actions dropdown is anchored to.
     pub instance_actions_anchor: String,
+    /// Whether the sidebar account menu dropdown is open.
+    pub sidebar_account_menu_open: bool,
     pub next_instance_seq: u32,
     pub next_account_seq: u32,
 }
@@ -268,6 +276,7 @@ impl Default for LessState {
             delete_instance_remove_files: false,
             instance_actions_menu: None,
             instance_actions_anchor: String::new(),
+            sidebar_account_menu_open: false,
             next_instance_seq: 1,
             next_account_seq: 1,
         }
@@ -398,6 +407,7 @@ impl LessState {
         self.nav = nav;
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
+        self.sidebar_account_menu_open = false;
     }
 
     pub fn select_instance(&mut self, id: &str, tx: &mut Tx) {
@@ -407,6 +417,7 @@ impl LessState {
         self.selected_instance = inst.id.clone();
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
+        self.sidebar_account_menu_open = false;
         self.arm_timers(tx);
     }
 

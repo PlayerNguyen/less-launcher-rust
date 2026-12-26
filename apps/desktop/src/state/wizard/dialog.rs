@@ -8,6 +8,7 @@ use crate::state::{Dialog, LessState};
 impl LessState {
     pub fn open_dialog(&mut self, dialog: Dialog) {
         self.close_instance_actions_menu();
+        self.close_sidebar_account_menu();
         self.dialog_error = None;
         self.instance_edit = None;
         self.delete_instance_remove_files = false;
@@ -41,6 +42,8 @@ impl LessState {
                 self.draft_username.replace_text("");
                 self.draft_account_kind = AccountKind::Offline;
             }
+            Dialog::About => {}
+            Dialog::LogoutConfirm => {}
             Dialog::None => {}
         }
         self.dialog = dialog;
@@ -53,6 +56,7 @@ impl LessState {
         self.instance_edit = None;
         self.delete_instance_remove_files = false;
         self.close_instance_actions_menu();
+        self.close_sidebar_account_menu();
     }
 
     pub fn cycle_draft_account_kind(&mut self) {
