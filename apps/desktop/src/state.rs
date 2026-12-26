@@ -81,6 +81,7 @@ pub enum Scene {
     SettingsUpdates,
     InstanceSettings,
     TitlebarUpdateAvailable,
+    TitlebarUpdateDownloading,
     ReleaseNotesDialog,
     CreateDialog,
     CreateDialogSelect,

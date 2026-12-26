@@ -11,22 +11,32 @@ pub(crate) fn apply_scene(s: &mut LessState, scene: Scene) -> bool {
     match scene {
         Scene::SettingsUpdates => {
             s.ensure_demo_profile();
+            s.real_update = false;
             s.nav = Nav::Settings;
             s.general_settings_section = GeneralSettingsSection::Updates;
             s.update_status = UpdateStatus::UpToDate;
         }
         Scene::InstanceSettings => {
             s.ensure_demo_profile();
+            s.real_update = false;
             s.nav = Nav::InstanceSettings;
             s.instance_settings_return = Nav::Home;
         }
         Scene::TitlebarUpdateAvailable => {
             s.ensure_demo_profile();
+            s.real_update = false;
             s.nav = Nav::Home;
             s.update_status = UpdateStatus::Available(sample_update_info());
         }
+        Scene::TitlebarUpdateDownloading => {
+            s.ensure_demo_profile();
+            s.real_update = false;
+            s.nav = Nav::Home;
+            s.update_status = UpdateStatus::Downloading { progress: 0.42 };
+        }
         Scene::ReleaseNotesDialog => {
             s.ensure_demo_profile();
+            s.real_update = false;
             s.release_notes_popup = Some(sample_release_notes());
             s.open_dialog(Dialog::ReleaseNotes);
         }

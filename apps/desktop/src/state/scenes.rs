@@ -73,6 +73,7 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
         Scene::SettingsUpdates
         | Scene::InstanceSettings
         | Scene::TitlebarUpdateAvailable
+        | Scene::TitlebarUpdateDownloading
         | Scene::ReleaseNotesDialog => {}
         Scene::CreateDialog
         | Scene::CreateDialogSelect

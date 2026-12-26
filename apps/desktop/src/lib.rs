@@ -55,6 +55,9 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("titlebar-update-available", |s| {
         apply_scene(s, Scene::TitlebarUpdateAvailable)
     }),
+    ("titlebar-update-downloading", |s| {
+        apply_scene(s, Scene::TitlebarUpdateDownloading)
+    }),
     ("release-notes-dialog", |s| {
         apply_scene(s, Scene::ReleaseNotesDialog)
     }),

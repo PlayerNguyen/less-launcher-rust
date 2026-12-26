@@ -28,6 +28,7 @@ const SCENES: &[&str] = &[
     "settings-updates",
     "instance-settings",
     "titlebar-update-available",
+    "titlebar-update-downloading",
     "release-notes-dialog",
     "create-dialog",
     "create-dialog-select",
