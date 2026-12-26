@@ -1,14 +1,16 @@
 //! Dialog open/close and account kind cycling.
 
-use less_core::AccountKind;
+use less_core::{AccountKind, LogLevel};
+use less_i18n::{self as i18n, Key};
 use less_instance::VANILLA_PROVIDER_ID;
 
-use crate::state::{Dialog, LessState};
+use crate::state::{Dialog, LessState, ToastKind};
 
 impl LessState {
     pub fn open_dialog(&mut self, dialog: Dialog) {
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();
+        self.close_onboarding_profile_menu();
         self.dialog_error = None;
         self.wizard_error_field = None;
         self.edit_error_field = None;
@@ -40,6 +42,20 @@ impl LessState {
                     return;
                 }
             }
+            Dialog::DeleteProfile(id) => {
+                if !self.accounts.iter().any(|account| account.id == *id) {
+                    self.add_log(
+                        LogLevel::Warn,
+                        format!("[Profiles] Cannot delete missing profile {id}"),
+                    );
+                    self.toast(
+                        i18n::tr(self.lang, Key::ErrProfileDeleteNotFound),
+                        ToastKind::Warning,
+                    );
+                    self.dialog = Dialog::None;
+                    return;
+                }
+            }
             Dialog::AddAccount => {
                 self.draft_username.replace_text("");
                 self.draft_account_kind = AccountKind::Offline;
@@ -63,6 +79,7 @@ impl LessState {
         self.delete_instance_remove_files = false;
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();
+        self.close_onboarding_profile_menu();
         if was_release_notes {
             self.finish_release_notes();
         }

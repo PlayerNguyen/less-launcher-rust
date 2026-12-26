@@ -14,6 +14,7 @@ const BIN: &str = env!("CARGO_BIN_EXE_less-launcher");
 const SCENES: &[&str] = &[
     "default",
     "onboarding",
+    "profile-picker",
     "home",
     "home-empty",
     "onboarding-error",
@@ -51,6 +52,7 @@ const SCENES: &[&str] = &[
     "account-menu",
     "about-dialog",
     "logout-dialog",
+    "delete-profile-dialog",
 ];
 
 const WIDTH: u32 = 1360;

@@ -13,8 +13,7 @@ impl LessState {
             self.dialog_error = Some(i18n::tr(self.lang, Key::ErrAccountNameEmpty).into());
             return;
         }
-        let id = self.next_account_seq;
-        self.next_account_seq += 1;
+        let id = self.allocate_account_seq();
         let kind = self.draft_account_kind;
         let mut account = Account::offline(id, &username);
         account.id = format!("acc-custom-{id}");
@@ -51,53 +50,40 @@ impl LessState {
         self.arm_timers(tx);
     }
 
-    /// Logs out the current account, switching to another profile or returning to onboarding.
+    /// Logs out the current account, showing the onboarding profile picker.
+    ///
+    /// The profile record, its settings and its instances stay stored and are not deleted.
     pub fn logout_current_account(&mut self, tx: &mut Tx) {
         let Some(account) = self.accounts.get(self.active_account).cloned() else {
             return;
         };
         self.close_dialog();
         self.close_sidebar_account_menu();
+        self.close_onboarding_profile_menu();
         if self.launch.is_active() {
             self.launch.stop();
         }
-        self.accounts.remove(self.active_account);
-        self.profile_settings.remove(&account.id);
-        self.profile_instances.remove(&account.id);
-        self.profile_selected_instances.remove(&account.id);
-        if self.accounts.is_empty() {
-            self.active_account = 0;
-            self.onboarded = false;
-            self.onboarding_error = None;
-            self.draft_username.replace_text("");
-            self.nav = Nav::Home;
-            self.instances.clear();
-            self.selected_instance.clear();
-            self.instance_menu_open = false;
-        } else {
-            if self.active_account >= self.accounts.len() {
-                self.active_account = self.accounts.len() - 1;
-            }
-            self.load_active_instances();
-            self.load_active_settings();
-        }
         self.sync_active_instances();
         self.sync_active_settings();
+        self.onboarded = false;
+        self.onboarding_error = None;
+        self.draft_username.replace_text("");
+        self.nav = Nav::Home;
+        self.instance_menu_open = false;
+        self.instance_actions_menu = None;
         self.persist_profiles();
         self.add_log(
             LogLevel::Info,
             format!("[Auth] Logged out {}", account.username),
         );
-        if self.onboarded {
-            self.toast(
-                i18n::tf(
-                    self.lang,
-                    Key::ToastLoggedOut,
-                    &[("name", &account.username)],
-                ),
-                ToastKind::Info,
-            );
-        }
+        self.toast(
+            i18n::tf(
+                self.lang,
+                Key::ToastLoggedOut,
+                &[("name", &account.username)],
+            ),
+            ToastKind::Info,
+        );
         self.arm_timers(tx);
     }
 

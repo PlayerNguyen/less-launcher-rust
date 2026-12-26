@@ -148,5 +148,15 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.ensure_demo_profile();
             s.open_dialog(Dialog::LogoutConfirm);
         }
+        Scene::ProfilePicker => {
+            s.ensure_demo_profile();
+            s.onboarded = false;
+            s.nav = Nav::Home;
+        }
+        Scene::DeleteProfileDialog => {
+            s.ensure_demo_profile();
+            s.onboarded = false;
+            s.open_dialog(Dialog::DeleteProfile("acc-1".into()));
+        }
     }
 }
