@@ -1,6 +1,5 @@
 //! Accounts view: switch active account and add Offline/Microsoft accounts.
 
-use less_core::AccountKind;
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{
@@ -9,6 +8,7 @@ use less_ui::{
 };
 use rune::{El, Tx, col, el, row, text};
 
+use super::account_bits::{account_meta, account_tile};
 use crate::state::{Dialog, LessState};
 use less_ui::section_header;
 
@@ -69,10 +69,6 @@ pub fn view(s: &LessState, p: &Palette) -> El {
 fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account) -> El {
     let lang = s.lang;
     let active = idx == s.active_account;
-    let (hue, tile_fill) = match acc.kind {
-        AccountKind::Microsoft => (p.accent_bright, p.accent_soft),
-        AccountKind::Offline => (p.amber, p.amber.alpha(0.12)),
-    };
     let trailing: El = if active {
         row()
             .center_y()
@@ -112,18 +108,13 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
                 .gap(spacing::S3)
                 .grow(1.0)
                 .min_w(0.0)
-                .child(
-                    el().size(control::ICON_TILE_LG, control::ICON_TILE_LG)
-                        .radius(radius::XL)
-                        .center()
-                        .fill(tile_fill)
-                        .shrink()
-                        .child(
-                            text(acc.initials())
-                                .font(text_style::mono(12.0, 600.0))
-                                .color(hue),
-                        ),
-                )
+                .child(account_tile(
+                    p,
+                    acc,
+                    control::ICON_TILE_LG,
+                    radius::XL,
+                    12.0,
+                ))
                 .child(
                     col()
                         .grow(1.0)
@@ -136,14 +127,10 @@ fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account)
                                 .truncate(),
                         )
                         .child(
-                            text(format!(
-                                "{}  ·  {}",
-                                i18n::account_kind_label(lang, acc.kind),
-                                acc.short_uuid()
-                            ))
-                            .font(text_style::SM)
-                            .color(p.muted)
-                            .truncate(),
+                            text(account_meta(lang, acc))
+                                .font(text_style::SM)
+                                .color(p.muted)
+                                .truncate(),
                         ),
                 ),
         )

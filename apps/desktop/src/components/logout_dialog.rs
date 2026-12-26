@@ -1,4 +1,4 @@
-//! Logout confirmation dialog warning that profile data will be lost.
+//! Logout confirmation dialog noting that the profile stays saved.
 
 use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
@@ -25,9 +25,9 @@ pub(crate) fn logout_dialog(s: &LessState, p: &Palette) -> El {
         .gap(spacing::S2_5)
         .padding(spacing::S3)
         .radius(radius::LG)
-        .fill(p.red.alpha(0.08))
-        .border(control::BORDER, p.red.alpha(0.30))
-        .child(icon(Icon::Alert, 16.0, p.red_soft))
+        .fill(p.accent_soft)
+        .border(control::BORDER, p.accent_line)
+        .child(icon(Icon::Info, 16.0, p.accent_bright))
         .child(
             text(i18n::tr(lang, Key::LogoutConfirmBody))
                 .key("logout-confirm-body")
@@ -51,7 +51,7 @@ pub(crate) fn logout_dialog(s: &LessState, p: &Palette) -> El {
         "dialog-logout-confirm-submit",
         i18n::tr(lang, Key::LogoutConfirmAction),
         Icon::LogOut,
-        ButtonKind::Danger,
+        ButtonKind::Secondary,
         |s: &mut LessState, tx: &mut Tx| s.logout_current_account(tx),
     ));
     modal_backdrop(p, shell)

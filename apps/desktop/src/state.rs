@@ -57,6 +57,7 @@ pub enum Dialog {
     CreateInstance,
     EditInstance(String),
     DeleteInstance(String),
+    DeleteProfile(String),
     AddAccount,
     About,
     LogoutConfirm,
@@ -69,6 +70,7 @@ pub enum Scene {
     Home,
     Onboarding,
     OnboardingError,
+    ProfilePicker,
     EmptyHome,
     Instances,
     Discover,
@@ -100,6 +102,7 @@ pub enum Scene {
     EditDialogAdvanced,
     EditDialogError,
     DeleteDialog,
+    DeleteProfileDialog,
     InstanceActionsMenu,
     AccountMenu,
     AboutDialog,
@@ -252,6 +255,8 @@ pub struct LessState {
     pub instance_actions_menu: Option<String>,
     /// Element key the actions dropdown is anchored to.
     pub instance_actions_anchor: String,
+    /// Id of the onboarding profile whose actions dropdown is open, if any.
+    pub onboarding_profile_menu: Option<String>,
     /// Whether the sidebar account menu dropdown is open.
     pub sidebar_account_menu_open: bool,
     pub next_instance_seq: u32,
@@ -373,6 +378,7 @@ impl Default for LessState {
             delete_instance_remove_files: false,
             instance_actions_menu: None,
             instance_actions_anchor: String::new(),
+            onboarding_profile_menu: None,
             sidebar_account_menu_open: false,
             next_instance_seq: 1,
             next_account_seq: 1,

@@ -38,7 +38,7 @@ impl LessState {
             .and_then(|id| self.accounts.iter().position(|account| account.id == id))
             .unwrap_or(0);
         self.onboarded = !self.accounts.is_empty();
-        self.next_account_seq = self.accounts.len() as u32 + 1;
+        self.next_account_seq = super::ids::max_account_seq(&self.accounts) + 1;
         if self.onboarded {
             self.load_active_instances();
             self.load_active_settings();

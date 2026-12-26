@@ -62,6 +62,24 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingFootnote => {
             "Bạn có thể thêm tài khoản Microsoft trong mục Tài khoản sau khi vào ứng dụng."
         }
+        Key::OnboardingProfilesTitle => "Hồ sơ đã lưu",
+        Key::OnboardingProfilesEmpty => "Chưa có hồ sơ nào. Tạo hồ sơ mới bên dưới.",
+        Key::OnboardingProfileOpenLabel => "Mở hồ sơ {name}",
+        Key::OnboardingProfileMore => "Thao tác hồ sơ",
+        Key::ProfileDeletePermanently => "Xóa vĩnh viễn",
+        Key::DeleteProfileTitle => "Xóa vĩnh viễn hồ sơ?",
+        Key::DeleteProfileSubtitle => {
+            "Hồ sơ này và toàn bộ phiên bản của nó sẽ bị xóa khỏi thiết bị."
+        }
+        Key::DeleteProfileBody => {
+            "Xóa \"{name}\" cùng toàn bộ phiên bản và dữ liệu trên ổ đĩa? Không thể hoàn tác. Assets, thư viện, phiên bản và runtime dùng chung với hồ sơ khác vẫn được giữ lại."
+        }
+        Key::DeleteProfileConfirm => "Xóa vĩnh viễn",
+        Key::ToastProfileDeleted => "Đã xóa hồ sơ {name}",
+        Key::ToastProfileCleanupFailed => {
+            "Đã xóa hồ sơ {name}, nhưng không thể xóa một số dữ liệu: {error}"
+        }
+        Key::ErrProfileDeleteNotFound => "Không tìm thấy hồ sơ.",
 
         Key::HomeNoInstancesTitle => "Hồ sơ này chưa có phiên bản nào",
         Key::HomeNoInstancesBody => "Tạo phiên bản bằng wizard để bắt đầu chơi.",
@@ -243,7 +261,7 @@ pub fn get(key: Key) -> &'static str {
         Key::LogoutConfirmTitle => "Đăng xuất?",
         Key::LogoutConfirmSubtitle => "Đăng xuất khỏi {name}?",
         Key::LogoutConfirmBody => {
-            "Toàn bộ dữ liệu instances và cài đặt thuộc hồ sơ này sẽ bị mất. Không thể hoàn tác."
+            "Bạn có thể đăng nhập lại hồ sơ này từ màn hình bắt đầu. Các phiên bản và cài đặt của hồ sơ vẫn được giữ trên thiết bị."
         }
         Key::LogoutConfirmAction => "Đăng xuất",
         Key::CreateInstanceTitle => "Tạo phiên bản mới",

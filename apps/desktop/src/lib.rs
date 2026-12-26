@@ -34,6 +34,7 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("onboarding-error", |s| {
         apply_scene(s, Scene::OnboardingError)
     }),
+    ("profile-picker", |s| apply_scene(s, Scene::ProfilePicker)),
     ("home", |s| apply_scene(s, Scene::Home)),
     ("home-empty", |s| apply_scene(s, Scene::EmptyHome)),
     ("instances", |s| apply_scene(s, Scene::Instances)),
@@ -100,6 +101,9 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("account-menu", |s| apply_scene(s, Scene::AccountMenu)),
     ("about-dialog", |s| apply_scene(s, Scene::AboutDialog)),
     ("logout-dialog", |s| apply_scene(s, Scene::LogoutDialog)),
+    ("delete-profile-dialog", |s| {
+        apply_scene(s, Scene::DeleteProfileDialog)
+    }),
 ];
 
 pub fn app_spec() -> AppSpec<LessState> {

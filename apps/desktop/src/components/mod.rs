@@ -3,6 +3,7 @@
 //! Every UI piece lives in its own module under `components/`.
 
 mod about_dialog;
+mod account_bits;
 mod accounts;
 mod active_badge;
 mod add_account_dialog;
@@ -10,6 +11,7 @@ mod console;
 mod console_rows;
 mod create_instance_dialog;
 mod delete_instance_dialog;
+mod delete_profile_dialog;
 mod dialog;
 mod dialog_layout;
 mod dialog_shell;

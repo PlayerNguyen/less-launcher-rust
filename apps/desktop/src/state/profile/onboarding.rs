@@ -54,20 +54,20 @@ impl LessState {
             return;
         }
         self.sync_general_config();
-        let id = self.next_account_seq;
-        self.next_account_seq += 1;
+        let id = self.allocate_account_seq();
         let account = Account::offline(id, &username);
-        self.accounts = vec![account];
-        self.active_account = 0;
+        self.sync_active_instances();
+        self.sync_active_settings();
+        self.accounts.push(account);
+        self.active_account = self.accounts.len() - 1;
         self.onboarded = true;
         self.onboarding_error = None;
+        self.close_onboarding_profile_menu();
         self.nav = Nav::Home;
-        self.profile_settings.clear();
-        self.profile_instances.clear();
-        self.profile_selected_instances.clear();
         self.instances.clear();
         self.selected_instance.clear();
         self.next_instance_seq = 1;
+        self.load_active_instances();
         self.load_active_settings();
         self.sync_active_settings();
         self.sync_active_instances();

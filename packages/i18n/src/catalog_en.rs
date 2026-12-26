@@ -62,6 +62,24 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingFootnote => {
             "You can add a Microsoft account from the Accounts tab after entering the app."
         }
+        Key::OnboardingProfilesTitle => "Saved profiles",
+        Key::OnboardingProfilesEmpty => "No saved profiles yet. Create one below.",
+        Key::OnboardingProfileOpenLabel => "Open profile {name}",
+        Key::OnboardingProfileMore => "Profile actions",
+        Key::ProfileDeletePermanently => "Delete permanently",
+        Key::DeleteProfileTitle => "Delete profile permanently?",
+        Key::DeleteProfileSubtitle => {
+            "This profile and all of its instances will be removed from this device."
+        }
+        Key::DeleteProfileBody => {
+            "Delete \"{name}\" and all of its instances and data on disk? This cannot be undone. Shared assets, libraries, versions and runtimes used by other profiles are kept."
+        }
+        Key::DeleteProfileConfirm => "Delete permanently",
+        Key::ToastProfileDeleted => "Deleted profile {name}",
+        Key::ToastProfileCleanupFailed => {
+            "Deleted profile {name}, but could not remove some data: {error}"
+        }
+        Key::ErrProfileDeleteNotFound => "Profile not found.",
 
         Key::HomeNoInstancesTitle => "No instances in this profile",
         Key::HomeNoInstancesBody => "Create an instance with the instance wizard to start playing.",
@@ -253,7 +271,7 @@ pub fn get(key: Key) -> &'static str {
         Key::LogoutConfirmTitle => "Log out?",
         Key::LogoutConfirmSubtitle => "Log out of {name}?",
         Key::LogoutConfirmBody => {
-            "All instances and settings owned by this profile will be lost. This cannot be undone."
+            "You can sign back in to this profile from the onboarding screen. Its instances and settings stay on this device."
         }
         Key::LogoutConfirmAction => "Log out",
         Key::CreateInstanceTitle => "New instance",

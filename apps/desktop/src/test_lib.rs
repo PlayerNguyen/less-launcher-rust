@@ -49,6 +49,28 @@ fn submit_onboarding(rt: &mut rune::Runtime<LessState>, username: &str) {
     click(rt, "onboarding-submit");
 }
 
+fn logout_to_onboarding(rt: &mut rune::Runtime<LessState>) {
+    click(rt, "sidebar-account");
+    click(rt, "sidebar-account-logout");
+    click(rt, "dialog-logout-confirm-submit");
+}
+
+fn persisted_runtime(
+    data: &less_profile::ProfileData,
+    store: &less_profile::ProfileStore,
+    root: &std::path::Path,
+) -> rune::Runtime<LessState> {
+    let mut rt = onboarding_runtime();
+    rt.update(|s, _| {
+        *s = crate::state::state_from_profile_data(data);
+        s.launch_data_root = Some(root.to_path_buf());
+        s.profile_store = Some(store.clone());
+        s.onboarded = false;
+    });
+    rt.frame(0.0);
+    rt
+}
+
 fn temp_dir(prefix: &str) -> std::path::PathBuf {
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -148,7 +170,7 @@ fn sidebar_account_menu_opens_about_dialog_with_version() {
 }
 
 #[test]
-fn logout_current_account_switches_to_remaining_account() {
+fn logout_keeps_profiles_and_opens_onboarding_profile_picker() {
     let mut rt = runtime();
     assert_eq!(rt.state.accounts.len(), 2);
     let logged_out = rt.state.active_account().username.clone();
@@ -161,23 +183,34 @@ fn logout_current_account_switches_to_remaining_account() {
     assert!(rt.find("dialog-logout-confirm").is_none());
     assert_eq!(rt.state.accounts.len(), 2);
 
-    click(&mut rt, "sidebar-account");
-    click(&mut rt, "sidebar-account-logout");
-    click(&mut rt, "dialog-logout-confirm-submit");
+    logout_to_onboarding(&mut rt);
     assert!(rt.find("sidebar-account-menu").is_none());
-    assert_eq!(rt.state.accounts.len(), 1);
-    assert_ne!(rt.state.active_account().username, logged_out);
-    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 2, "logout must keep the profile");
+    assert_eq!(rt.state.accounts[0].username, logged_out);
+    assert!(!rt.state.onboarded);
+    assert!(rt.find("onboarding").is_some());
+    assert!(rt.find("sidebar").is_none());
+    assert!(rt.find("onboarding-profile-acc-1").is_some());
+    assert!(rt.find("onboarding-profile-acc-2").is_some());
+    assert!(rt.find("onboarding-profile-more-acc-1").is_some());
     assert!(
         rt.state
             .logs
             .iter()
             .any(|entry| entry.message.contains(&format!("Logged out {logged_out}")))
     );
+
+    // Clicking a profile row enters that profile and opens the launcher UI.
+    click(&mut rt, "onboarding-profile-acc-2");
+    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.active_account().username, "Alex_Builder");
+    assert!(rt.find("onboarding").is_none());
+    assert!(rt.find("view-home").is_some());
+    assert_eq!(rt.state.instances.len(), 2);
 }
 
 #[test]
-fn logout_last_account_returns_to_onboarding_and_clears_profile_store() {
+fn logout_last_profile_keeps_it_in_store_and_onboarding_lists_it() {
     let dir = temp_dir("less-launcher-logout");
     let store = less_profile::ProfileStore::new(dir.join("profile.json"));
     let mut rt = onboarding_runtime();
@@ -185,18 +218,26 @@ fn logout_last_account_returns_to_onboarding_and_clears_profile_store() {
     submit_onboarding(&mut rt, "Miner_01");
     assert!(rt.state.onboarded);
     assert_eq!(rt.state.accounts.len(), 1);
+    let profile_id = rt.state.accounts[0].id.clone();
 
     click(&mut rt, "sidebar-account");
     click(&mut rt, "sidebar-account-logout");
     assert!(rt.find("dialog-logout-confirm").is_some());
     click(&mut rt, "dialog-logout-confirm-submit");
     assert!(!rt.state.onboarded);
-    assert!(rt.state.accounts.is_empty());
+    assert_eq!(rt.state.accounts.len(), 1);
+    assert_eq!(rt.state.accounts[0].username, "Miner_01");
     assert!(rt.find("onboarding").is_some());
-    assert!(rt.find("sidebar").is_none());
+    assert!(rt.find(&format!("onboarding-profile-{profile_id}")).is_some());
     let saved = store.load().unwrap();
-    assert!(saved.profiles.is_empty());
-    assert_eq!(saved.active, None);
+    assert_eq!(saved.profiles.len(), 1);
+    assert_eq!(saved.profiles[0].username, "Miner_01");
+    assert_eq!(saved.active.as_deref(), Some(profile_id.as_str()));
+
+    click(&mut rt, &format!("onboarding-profile-{profile_id}"));
+    assert!(rt.state.onboarded);
+    assert!(rt.find("view-home").is_some());
+    assert!(rt.find("hero-empty").is_some());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2523,4 +2564,321 @@ fn general_defaults_seed_new_profiles_without_touching_existing() {
     assert_eq!(fallback.java_path.text, "/custom/java/bin/java");
     assert_eq!(fallback.jvm_args.text, "-Xmx3G");
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn logout_preserves_profile_data_and_instance_folders() {
+    let dir = temp_dir("less-launcher-logout-store");
+    let root = temp_dir("less-launcher-logout-root");
+    let folder = root.join("instances").join("vanilla-1214");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("save.dat"), b"keep").unwrap();
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.profile_store = Some(store.clone());
+        s.launch_data_root = Some(root.clone());
+    });
+    rt.update(|s, _| {
+        s.java_path.replace_text("/jdk/logout/bin/java");
+        s.sync_active_settings();
+        s.persist_profiles();
+    });
+    rt.frame(0.0);
+
+    logout_to_onboarding(&mut rt);
+
+    assert!(!rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 2);
+    assert!(folder.join("save.dat").exists(), "logout must keep instance folders");
+    assert_eq!(rt.state.profile_instances.get("acc-1").unwrap().len(), 4);
+    let saved = store.load().unwrap();
+    assert_eq!(saved.profiles.len(), 2);
+    let steve = saved.find("acc-1").unwrap();
+    assert_eq!(steve.instances.len(), 4);
+    assert_eq!(
+        steve.settings.java_path.as_deref(),
+        Some("/jdk/logout/bin/java")
+    );
+    assert_eq!(saved.find("acc-2").unwrap().instances.len(), 2);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn onboarding_create_profile_keeps_existing_profiles() {
+    let dir = temp_dir("less-launcher-create-with-existing");
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| s.profile_store = Some(store.clone()));
+    rt.frame(0.0);
+
+    logout_to_onboarding(&mut rt);
+    assert!(!rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 2);
+
+    rt.update(|s, _| s.draft_username.replace_text("Third_User"));
+    click(&mut rt, "onboarding-submit");
+    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 3);
+    assert_eq!(rt.state.active_account().username, "Third_User");
+    let new_id = rt.state.active_account().id.clone();
+    assert_eq!(rt.state.instances.len(), 0);
+
+    let saved = store.load().unwrap();
+    assert_eq!(saved.profiles.len(), 3);
+    assert_eq!(saved.find("acc-1").unwrap().instances.len(), 4);
+    assert_eq!(saved.find("acc-2").unwrap().instances.len(), 2);
+    assert_eq!(saved.find(&new_id).unwrap().instances.len(), 0);
+    assert_eq!(saved.active.as_deref(), Some(new_id.as_str()));
+
+    logout_to_onboarding(&mut rt);
+    assert_eq!(rt.state.accounts.len(), 3);
+    assert!(rt.find(&format!("onboarding-profile-{new_id}")).is_some());
+    click(&mut rt, "onboarding-profile-acc-1");
+    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.instances.len(), 4);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn delete_profile_confirms_and_cleans_owned_data() {
+    let root = temp_dir("less-launcher-delete-profile");
+    let dir = temp_dir("less-launcher-delete-profile-store");
+    let write = |rel: &str, data: &[u8]| {
+        let path = root.join(rel);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        std::fs::write(path, data).unwrap();
+    };
+    write("instances/better-mc-4/save.dat", b"save");
+    write("instances/atm10/mods/mod.jar", b"mod");
+    write("instances/vanilla-1214/shared.dat", b"shared");
+    write("instances/fabric-cobblemon/shared.dat", b"shared");
+    write("instances/acc-1/profile.dat", b"profile");
+    write("instances/acc-2/profile.dat", b"keep");
+    write("assets/shared.txt", b"assets");
+    write("libraries/lib.jar", b"lib");
+    write("versions/1.21/version.json", b"version");
+    write("runtime/jre/bin/java", b"java");
+
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.profile_store = Some(store.clone());
+        s.persist_profiles();
+    });
+    rt.frame(0.0);
+
+    logout_to_onboarding(&mut rt);
+    assert!(rt.find("onboarding-profile-more-acc-1").is_some());
+
+    click(&mut rt, "onboarding-profile-more-acc-1");
+    assert!(rt.find("onboarding-profile-menu").is_some());
+    assert!(rt.find("onboarding-profile-delete").is_some());
+    click(&mut rt, "onboarding-profile-menu-scrim");
+    assert!(rt.find("onboarding-profile-menu").is_none());
+
+    click(&mut rt, "onboarding-profile-more-acc-1");
+    click(&mut rt, "onboarding-profile-delete");
+    assert_eq!(
+        rt.state.dialog,
+        crate::state::Dialog::DeleteProfile("acc-1".into())
+    );
+    assert!(rt.find("dialog-delete-profile").is_some());
+    assert!(rt.find("delete-profile-body").is_some());
+    click(&mut rt, "dialog-cancel");
+    assert!(rt.find("dialog-delete-profile").is_none());
+    assert_eq!(rt.state.accounts.len(), 2);
+    assert!(root.join("instances/better-mc-4/save.dat").exists());
+    assert!(root.join("instances/acc-1/profile.dat").exists());
+
+    click(&mut rt, "onboarding-profile-more-acc-1");
+    click(&mut rt, "onboarding-profile-delete");
+    click(&mut rt, "dialog-delete-profile-confirm");
+    assert!(rt.find("dialog-delete-profile").is_none());
+    assert_eq!(rt.state.accounts.len(), 1);
+    assert_eq!(rt.state.accounts[0].id, "acc-2");
+    assert_eq!(rt.state.active_account().id, "acc-2");
+    assert!(!rt.state.onboarded);
+    assert!(rt.find("onboarding").is_some());
+    assert!(rt.find("onboarding-profile-acc-1").is_none());
+    assert!(rt.find("onboarding-profile-acc-2").is_some());
+    assert!(!root.join("instances/better-mc-4").exists());
+    assert!(!root.join("instances/atm10").exists());
+    assert!(!root.join("instances/acc-1").exists());
+    assert!(root.join("instances/vanilla-1214/shared.dat").exists());
+    assert!(root.join("instances/fabric-cobblemon/shared.dat").exists());
+    assert!(root.join("instances/acc-2/profile.dat").exists());
+    for shared in [
+        "assets/shared.txt",
+        "libraries/lib.jar",
+        "versions/1.21/version.json",
+        "runtime/jre/bin/java",
+    ] {
+        assert!(root.join(shared).exists(), "must keep shared {shared}");
+    }
+    let saved = store.load().unwrap();
+    assert_eq!(saved.profiles.len(), 1);
+    assert_eq!(saved.profiles[0].id, "acc-2");
+    assert_eq!(saved.active.as_deref(), Some("acc-2"));
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Deleted profile Steve_VN (acc-1)"))
+    );
+    assert!(
+        rt.state
+            .toasts
+            .iter()
+            .any(|toast| toast.kind == crate::state::ToastKind::Success
+                && toast.message.contains("Deleted profile Steve_VN"))
+    );
+
+    // Deleting the last profile leaves the picker in its empty state.
+    click(&mut rt, "onboarding-profile-more-acc-2");
+    click(&mut rt, "onboarding-profile-delete");
+    click(&mut rt, "dialog-delete-profile-confirm");
+    assert!(rt.state.accounts.is_empty());
+    assert!(!rt.state.onboarded);
+    assert!(rt.find("onboarding").is_some());
+    assert!(rt.find("onboarding-profiles-empty").is_some());
+    assert!(rt.find("onboarding-username").is_some());
+    assert!(!root.join("instances/acc-2").exists());
+    assert!(!root.join("instances/vanilla-1214").exists());
+    assert!(!root.join("instances/fabric-cobblemon").exists());
+    assert!(root.join("assets/shared.txt").exists());
+    let saved = store.load().unwrap();
+    assert!(saved.profiles.is_empty());
+    assert_eq!(saved.active, None);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn delete_profile_removes_valid_custom_instances_dir() {
+    let root = temp_dir("less-launcher-delete-custom");
+    let dir = temp_dir("less-launcher-delete-custom-store");
+    let custom = root.join("instances").join("custom-profile");
+    std::fs::create_dir_all(&custom).unwrap();
+    std::fs::write(custom.join("save.dat"), b"save").unwrap();
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut data = less_profile::ProfileData::default();
+    let mut profile = less_profile::Profile::offline(1, "Custom");
+    profile.instances_dir = Some(custom.clone());
+    data.upsert(profile).unwrap();
+    store.save(&data).unwrap();
+
+    let mut rt = persisted_runtime(&data, &store, &root);
+    rt.update(|s, _| s.open_dialog(crate::state::Dialog::DeleteProfile("acc-offline-1".into())));
+    rt.frame(0.0);
+    click(&mut rt, "dialog-delete-profile-confirm");
+    assert!(rt.state.accounts.is_empty());
+    assert!(!custom.exists());
+    assert!(store.load().unwrap().profiles.is_empty());
+    assert!(
+        !rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.level == LogLevel::Error)
+    );
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn delete_profile_rejects_traversal_and_reports_cleanup_errors() {
+    let root = temp_dir("less-launcher-delete-traversal");
+    let dir = temp_dir("less-launcher-delete-traversal-store");
+    for name in ["outside", "outside2", "escape"] {
+        std::fs::create_dir_all(root.join(name)).unwrap();
+        std::fs::write(root.join(name).join("marker.txt"), b"keep").unwrap();
+    }
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut data = less_profile::ProfileData::default();
+    let mut custom = less_profile::Profile::offline(1, "CustomEvil");
+    custom.id = "custom-evil".into();
+    custom.instances_dir = Some(root.join("instances").join("..").join("outside"));
+    custom.instances.push(less_core::Instance {
+        id: "../outside2".into(),
+        name: "Bad".into(),
+        version: "1.21.4".into(),
+        ..Default::default()
+    });
+    data.upsert(custom).unwrap();
+    let mut escape = less_profile::Profile::offline(2, "EscapeEvil");
+    escape.id = "../escape".into();
+    data.upsert(escape).unwrap();
+    store.save(&data).unwrap();
+
+    let mut rt = persisted_runtime(&data, &store, &root);
+    rt.update(|s, _| s.open_dialog(crate::state::Dialog::DeleteProfile("custom-evil".into())));
+    rt.frame(0.0);
+    click(&mut rt, "dialog-delete-profile-confirm");
+    let markers_kept = ["outside", "outside2"]
+        .iter()
+        .all(|name| root.join(name).join("marker.txt").exists());
+    let error_reported = rt
+        .state
+        .logs
+        .iter()
+        .any(|entry| entry.level == LogLevel::Error);
+    let warning_shown = rt
+        .state
+        .toasts
+        .iter()
+        .any(|toast| toast.kind == crate::state::ToastKind::Warning);
+    assert!(markers_kept, "path traversal must not delete outside folders");
+    assert!(error_reported && warning_shown, "cleanup errors must surface");
+
+    rt.update(|s, _| s.open_dialog(crate::state::Dialog::DeleteProfile("../escape".into())));
+    rt.frame(0.0);
+    click(&mut rt, "dialog-delete-profile-confirm");
+    assert!(root.join("escape/marker.txt").exists());
+    assert!(rt.state.accounts.is_empty());
+    assert!(store.load().unwrap().profiles.is_empty());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn delete_profile_handles_missing_profile_and_folders_gracefully() {
+    let root = temp_dir("less-launcher-delete-missing-folders");
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.onboarded = false;
+    });
+    rt.frame(0.0);
+    rt.update(|s, _| s.open_dialog(crate::state::Dialog::DeleteProfile("ghost".into())));
+    rt.frame(0.0);
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    assert!(rt.find("dialog-delete-profile").is_none());
+    assert!(
+        rt.state
+            .toasts
+            .iter()
+            .any(|toast| toast.kind == crate::state::ToastKind::Warning)
+    );
+
+    click(&mut rt, "onboarding-profile-more-acc-1");
+    click(&mut rt, "onboarding-profile-delete");
+    click(&mut rt, "dialog-delete-profile-confirm");
+    assert_eq!(rt.state.accounts.len(), 1);
+    assert!(
+        !rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.level == LogLevel::Error),
+        "missing folders must not report cleanup errors"
+    );
+    assert!(
+        rt.state
+            .toasts
+            .iter()
+            .any(|toast| toast.kind == crate::state::ToastKind::Success)
+    );
 }
