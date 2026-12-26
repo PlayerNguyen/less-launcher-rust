@@ -2,9 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use less_core::{
-    AppSettings, DEFAULT_RAM_GB, MAX_RAM_GB, MIN_RAM_GB,
-};
+use less_core::{AppSettings, DEFAULT_RAM_GB, MAX_RAM_GB, MIN_RAM_GB};
 use less_i18n::Lang;
 
 use crate::types::LauncherConfig;
@@ -29,6 +27,7 @@ impl Default for LauncherConfig {
             verify_every_launch: core.verify_every_launch,
             default_ram_gb: DEFAULT_RAM_GB,
             root_dir: PathBuf::from(DEFAULT_ROOT_DIR),
+            updates: crate::types::UpdatePrefs::default(),
         }
     }
 }
@@ -97,6 +96,7 @@ impl LauncherConfig {
         if self.height == 0 {
             self.height = Self::default().height;
         }
+        self.updates.check_interval_hours = self.updates.check_interval_hours.clamp(1, 168);
     }
 
     /// Minecraft root directory (`.minecraft`).
@@ -173,7 +173,10 @@ mod tests {
         assert_eq!(config.versions_dir(), Path::new("/games/mc/versions"));
         assert_eq!(config.libraries_dir(), Path::new("/games/mc/libraries"));
         assert_eq!(config.assets_dir(), Path::new("/games/mc/assets"));
-        assert_eq!(config.instance_dir("atm10"), Path::new("/games/mc/instances/atm10"));
+        assert_eq!(
+            config.instance_dir("atm10"),
+            Path::new("/games/mc/instances/atm10")
+        );
         assert_eq!(config.config_file(), Path::new("/games/mc/launcher.json"));
     }
 

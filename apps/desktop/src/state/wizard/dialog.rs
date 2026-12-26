@@ -46,12 +46,14 @@ impl LessState {
             }
             Dialog::About => {}
             Dialog::LogoutConfirm => {}
+            Dialog::ReleaseNotes => {}
             Dialog::None => {}
         }
         self.dialog = dialog;
     }
 
     pub fn close_dialog(&mut self) {
+        let was_release_notes = self.dialog == Dialog::ReleaseNotes;
         self.dialog = Dialog::None;
         self.dialog_error = None;
         self.wizard_error_field = None;
@@ -61,6 +63,9 @@ impl LessState {
         self.delete_instance_remove_files = false;
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();
+        if was_release_notes {
+            self.finish_release_notes();
+        }
     }
 
     pub fn cycle_draft_account_kind(&mut self) {

@@ -25,6 +25,11 @@ const SCENES: &[&str] = &[
     "settings-language-select",
     "settings-light",
     "settings-oled",
+    "settings-updates",
+    "instance-settings",
+    "titlebar-update-available",
+    "titlebar-update-downloading",
+    "release-notes-dialog",
     "create-dialog",
     "create-dialog-select",
     "create-dialog-loading",
@@ -144,7 +149,9 @@ fn renders_all_scenes_headlessly_and_bootstraps_app_data() {
     assert!(profile_path.is_file(), "missing {}", profile_path.display());
 
     let config = ConfigStore::new(&config_path).load().unwrap();
-    assert_eq!(config, LauncherConfig::default());
+    let mut expected = LauncherConfig::default();
+    expected.updates.last_seen_version = less_version::version().to_string();
+    assert_eq!(config, expected);
     let profiles = ProfileStore::new(&profile_path).load().unwrap();
     assert_eq!(profiles, ProfileData::default());
 

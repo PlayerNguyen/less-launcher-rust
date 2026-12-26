@@ -2,20 +2,13 @@
 
 use less_i18n::{self as i18n, Key, Lang};
 use less_ui::{
-    Icon, IconButtonKind, Palette, divider, icon_button, menu_item, popover_panel, scrim,
-    spacing,
+    Icon, IconButtonKind, Palette, divider, icon_button, menu_item, popover_panel, scrim, spacing,
 };
 use rune::{Align, El, Side, Tx};
 
 use crate::state::{Dialog, LessState};
 
-pub(super) fn more_button(
-    p: &Palette,
-    lang: Lang,
-    key: String,
-    id: String,
-    anchor: String,
-) -> El {
+pub(super) fn more_button(p: &Palette, lang: Lang, key: String, id: String, anchor: String) -> El {
     icon_button(
         p,
         key,
@@ -57,12 +50,18 @@ pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
     )
     .role("menu")
     .label(i18n::tr(lang, Key::InstanceActions))
-    .anchored(s.instance_actions_anchor.clone(), side, Align::End, spacing::S2)
+    .anchored(
+        s.instance_actions_anchor.clone(),
+        side,
+        Align::End,
+        spacing::S2,
+    )
     .on_escape(|s: &mut LessState, tx: &mut Tx| {
         s.close_instance_actions_menu();
         s.arm_timers(tx);
     });
     let edit_id = id.clone();
+    let settings_id = id.clone();
     let open_id = id.clone();
     let delete_id = id;
     let menu = menu
@@ -75,6 +74,19 @@ pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
             move |s: &mut LessState, tx: &mut Tx| {
                 s.close_instance_actions_menu();
                 s.open_dialog(Dialog::EditInstance(edit_id.clone()));
+                s.arm_timers(tx);
+            },
+        ))
+        .child(menu_item(
+            p,
+            "instance-actions-settings",
+            i18n::tr(lang, Key::InstanceSettingsMenu),
+            Icon::Settings,
+            false,
+            move |s: &mut LessState, tx: &mut Tx| {
+                s.close_instance_actions_menu();
+                s.selected_instance = settings_id.clone();
+                s.open_instance_settings();
                 s.arm_timers(tx);
             },
         ))

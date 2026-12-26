@@ -46,6 +46,21 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     }),
     ("settings-light", |s| apply_scene(s, Scene::SettingsLight)),
     ("settings-oled", |s| apply_scene(s, Scene::SettingsOled)),
+    ("settings-updates", |s| {
+        apply_scene(s, Scene::SettingsUpdates)
+    }),
+    ("instance-settings", |s| {
+        apply_scene(s, Scene::InstanceSettings)
+    }),
+    ("titlebar-update-available", |s| {
+        apply_scene(s, Scene::TitlebarUpdateAvailable)
+    }),
+    ("titlebar-update-downloading", |s| {
+        apply_scene(s, Scene::TitlebarUpdateDownloading)
+    }),
+    ("release-notes-dialog", |s| {
+        apply_scene(s, Scene::ReleaseNotesDialog)
+    }),
     ("create-dialog", |s| apply_scene(s, Scene::CreateDialog)),
     ("create-dialog-select", |s| {
         apply_scene(s, Scene::CreateDialogSelect)

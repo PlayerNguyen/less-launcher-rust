@@ -6,6 +6,7 @@ pub enum Nav {
     Accounts,
     Console,
     Settings,
+    InstanceSettings,
 }
 
 impl Nav {
@@ -17,6 +18,7 @@ impl Nav {
             Nav::Accounts => "accounts",
             Nav::Console => "console",
             Nav::Settings => "settings",
+            Nav::InstanceSettings => "instance-settings",
         }
     }
 }

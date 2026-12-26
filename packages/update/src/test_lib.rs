@@ -1,4 +1,5 @@
 //! Shared update-test helpers: a tiny local HTTP server and temporary directories.
+#![allow(missing_docs)]
 
 use std::collections::HashMap;
 use std::fs;

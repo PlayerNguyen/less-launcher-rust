@@ -8,21 +8,17 @@ use less_ui::{
 };
 use rune::{El, Tx, row, text};
 
+use super::DialogViewport;
 use super::about_dialog::about_dialog;
 use super::add_account_dialog::add_account_dialog;
 use super::create_instance_dialog::create_instance_dialog;
-use super::DialogViewport;
 use super::delete_instance_dialog::delete_instance_dialog;
 use super::edit_instance_dialog::edit_instance_dialog;
 use super::logout_dialog::logout_dialog;
+use super::release_notes_dialog::release_notes_dialog;
 use crate::state::{Dialog, LessState};
 
-pub(crate) fn dialog(
-    s: &LessState,
-    p: &Palette,
-    overlays: &mut Vec<El>,
-    viewport: DialogViewport,
-) {
+pub(crate) fn dialog(s: &LessState, p: &Palette, overlays: &mut Vec<El>, viewport: DialogViewport) {
     match &s.dialog {
         Dialog::CreateInstance => {
             let mut select_overlays = Vec::new();
@@ -40,6 +36,7 @@ pub(crate) fn dialog(
         Dialog::AddAccount => overlays.push(add_account_dialog(s, p)),
         Dialog::About => overlays.push(about_dialog(s, p)),
         Dialog::LogoutConfirm => overlays.push(logout_dialog(s, p)),
+        Dialog::ReleaseNotes => overlays.push(release_notes_dialog(s, p)),
         Dialog::None => {}
     }
 }
