@@ -10,6 +10,9 @@ mod console;
 mod create_instance_dialog;
 mod delete_instance_dialog;
 mod dialog;
+mod dialog_layout;
+mod dialog_shell;
+mod form_error;
 mod discover;
 mod edit_instance_dialog;
 mod grid_rows;
@@ -22,7 +25,11 @@ mod instances;
 mod java_profile_dialog;
 mod jre_download_table;
 mod launch_bar;
+mod loader_visual;
 mod logo_mark;
+mod meta_chip;
+mod read_only_row;
+mod selectable_title;
 mod nav_item;
 mod onboarding;
 mod settings;
@@ -32,11 +39,21 @@ mod titlebar;
 mod titlebar_icon_button;
 mod toasts;
 
+#[cfg(test)]
+mod test_dialog_layout;
+
 use less_core::Nav;
 use less_ui::Palette;
 use rune::{Cx, El, ScrollSpec, col, el, row};
 
 use crate::state::{Dialog, LessState};
+
+/// Window size passed to modal dialogs that adapt to the viewport.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct DialogViewport {
+    pub width: f32,
+    pub height: f32,
+}
 
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let p = Palette::dark();
@@ -99,7 +116,15 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
         overlays.extend(instance_actions::instance_actions_menu(s, &p));
     }
     if s.dialog != Dialog::None {
-        dialog::dialog(s, &p, &mut overlays);
+        dialog::dialog(
+            s,
+            &p,
+            &mut overlays,
+            DialogViewport {
+                width: cx.window_width(),
+                height: cx.window_height(),
+            },
+        );
     }
     if s.instance_menu_open {
         overlays.extend(instance_menu::instance_menu(s, &p));

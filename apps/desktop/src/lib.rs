@@ -48,6 +48,15 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("create-dialog-select", |s| {
         apply_scene(s, Scene::CreateDialogSelect)
     }),
+    ("create-dialog-loading", |s| {
+        apply_scene(s, Scene::CreateDialogLoading)
+    }),
+    ("create-dialog-offline", |s| {
+        apply_scene(s, Scene::CreateDialogOffline)
+    }),
+    ("create-dialog-error", |s| {
+        apply_scene(s, Scene::CreateDialogError)
+    }),
     ("add-account-dialog", |s| {
         apply_scene(s, Scene::AddAccountDialog)
     }),
@@ -57,6 +66,12 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("empty-console", |s| apply_scene(s, Scene::EmptyConsole)),
     ("compact-sidebar", |s| apply_scene(s, Scene::CompactSidebar)),
     ("edit-dialog", |s| apply_scene(s, Scene::EditDialog)),
+    ("edit-dialog-advanced", |s| {
+        apply_scene(s, Scene::EditDialogAdvanced)
+    }),
+    ("edit-dialog-error", |s| {
+        apply_scene(s, Scene::EditDialogError)
+    }),
     ("delete-dialog", |s| apply_scene(s, Scene::DeleteDialog)),
     ("instance-actions-menu", |s| {
         apply_scene(s, Scene::InstanceActionsMenu)

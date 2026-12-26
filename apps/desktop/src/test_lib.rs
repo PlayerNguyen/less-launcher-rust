@@ -14,6 +14,23 @@ fn runtime() -> rune::Runtime<LessState> {
     rt
 }
 
+fn open_edit_runtime() -> rune::Runtime<LessState> {
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        let id = s.selected_instance.clone();
+        s.open_dialog(crate::state::Dialog::EditInstance(id));
+    });
+    rt.frame(0.0);
+    rt
+}
+
+fn open_create_runtime() -> rune::Runtime<LessState> {
+    let mut rt = runtime();
+    rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+    rt.frame(0.0);
+    rt
+}
+
 fn onboarding_runtime() -> rune::Runtime<LessState> {
     let mut rt = rune::App::new(app_spec()).headless_runtime((1360.0, 860.0), Env::new(true, 1.0));
     rt.frame(0.0);
@@ -434,6 +451,110 @@ fn wizard_randomizes_instance_name_with_simple_words() {
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || character == ' ')
     );
+}
+
+#[test]
+fn create_instance_wizard_groups_providers_and_disables_coming_soon() {
+    let mut rt = open_create_runtime();
+    assert!(rt.find("wizard-provider-rail").is_some());
+    assert!(rt.find("wizard-provider-vanilla").is_some());
+    for id in ["fabric", "neoforge", "optifine"] {
+        assert!(rt.find(&format!("wizard-provider-{id}")).is_some());
+    }
+    rt.update(|s, _| s.set_wizard_value("name", "Keep Me"));
+    rt.frame(0.0);
+    click(&mut rt, "wizard-provider-fabric");
+    assert_eq!(rt.state.wizard_provider, "vanilla");
+    assert_eq!(rt.state.wizard_value("name"), Some("Keep Me"));
+    click(&mut rt, "wizard-provider-vanilla");
+    assert_eq!(rt.state.wizard_value("name"), Some("Keep Me"));
+}
+
+#[test]
+fn create_instance_wizard_preview_tracks_draft() {
+    let mut rt = open_create_runtime();
+    assert!(rt.find("wizard-preview-card").is_some());
+    rt.update(|s, _| {
+        s.set_wizard_value("name", "Preview World");
+        s.set_wizard_value("minecraft_version", "1.20.1");
+    });
+    rt.frame(0.0);
+    let preview = rt.state.wizard_preview();
+    assert_eq!(preview.provider_id, "vanilla");
+    assert_eq!(preview.loader, Loader::Vanilla);
+    assert_eq!(preview.name, "Preview World");
+    assert_eq!(preview.version, "1.20.1");
+    assert_eq!(preview.ram_gb, less_core::DEFAULT_RAM_GB);
+}
+
+#[test]
+fn create_instance_wizard_manifest_status_tracks_loading_and_offline() {
+    let mut rt = open_create_runtime();
+    rt.update(|s, _| {
+        s.wizard_manifest_job = Some(crate::state::ManifestJob {
+            result: std::sync::Arc::new(std::sync::Mutex::new(None)),
+        });
+    });
+    rt.frame(0.0);
+    assert_eq!(
+        rt.state.manifest_status(),
+        crate::state::WizardManifestStatus::Loading
+    );
+    assert!(rt.find("wizard-manifest-status").is_some());
+    rt.update(|s, _| {
+        s.wizard_manifest_job = None;
+        s.wizard_versions = None;
+        s.wizard_manifest_error = Some("offline".to_string());
+    });
+    rt.frame(0.0);
+    assert_eq!(
+        rt.state.manifest_status(),
+        crate::state::WizardManifestStatus::Offline {
+            count: less_instance::MINECRAFT_VERSIONS.len()
+        }
+    );
+    assert!(rt.find("wizard-manifest-status").is_some());
+    assert!(rt.find("wizard-arg-minecraft_version-trigger").is_some());
+}
+
+#[test]
+fn create_instance_wizard_responsive_layout_switches_modes() {
+    let mut rt = open_create_runtime();
+    assert!(rt.find("wizard-provider-rail").is_some());
+    assert!(rt.find("wizard-provider-strip").is_none());
+
+    rt.set_viewport((1040.0, 700.0), 1.0);
+    rt.frame(0.0);
+    assert!(rt.find("wizard-provider-rail").is_some());
+    assert!(rt.find("wizard-rail-scroll").is_some());
+    assert!(rt.find("wizard-main-scroll").is_some());
+    assert!(rt.find("wizard-provider-strip").is_none());
+    assert!(rt.find("dialog-create").is_some());
+
+    rt.set_viewport((860.0, 700.0), 1.0);
+    rt.frame(0.0);
+    assert!(rt.find("wizard-provider-strip").is_some());
+    assert!(rt.find("wizard-provider-rail").is_none());
+    assert!(rt.find("wizard-arg-minecraft_version-trigger").is_some());
+    assert!(rt.find("dialog-create").is_some());
+}
+
+#[test]
+fn create_instance_wizard_shows_inline_error_and_clears_on_edit() {
+    let mut rt = open_create_runtime();
+    rt.update(|s, _| s.set_wizard_value("name", ""));
+    rt.frame(0.0);
+    let before = rt.state.instances.len();
+    click(&mut rt, "dialog-create");
+    assert!(rt.find("wizard-error-name").is_some());
+    assert_eq!(rt.state.dialog, crate::state::Dialog::CreateInstance);
+    assert_eq!(rt.state.instances.len(), before);
+    rt.update(|s, _| s.set_wizard_value("name", "Fixed Name"));
+    rt.frame(0.0);
+    assert!(rt.find("wizard-error-name").is_none());
+    click(&mut rt, "dialog-create");
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    assert_eq!(rt.state.selected_instance().unwrap().name, "Fixed Name");
 }
 
 #[test]
@@ -1439,13 +1560,19 @@ fn edit_instance_dialog_validates_and_updates_metadata() {
     assert!(rt.find("instance-actions-delete").is_some());
     click(&mut rt, "instance-actions-edit");
     assert!(rt.find("dialog-edit-instance").is_some());
+    assert!(rt.find("edit-instance-aside").is_some());
+    assert!(rt.find("edit-instance-preview").is_some());
     assert!(rt.find("edit-instance-name").is_some());
     assert!(rt.find("edit-instance-description").is_some());
     assert!(rt.find("edit-instance-version-trigger").is_some());
     assert!(rt.find("edit-instance-ram").is_some());
+    assert!(rt.find("edit-instance-advanced-toggle").is_some());
+    assert!(rt.find("edit-instance-jvm-args").is_none());
+    assert!(rt.find("edit-instance-game-args").is_none());
+    assert!(rt.find("edit-instance-warning").is_none());
+    click(&mut rt, "edit-instance-advanced-toggle");
     assert!(rt.find("edit-instance-jvm-args").is_some());
     assert!(rt.find("edit-instance-game-args").is_some());
-    assert!(rt.find("edit-instance-warning").is_none());
 
     rt.update(|s, _| {
         s.instance_edit
@@ -1503,6 +1630,53 @@ fn edit_instance_dialog_validates_and_updates_metadata() {
             .iter()
             .any(|entry| entry.message.contains("Updated instance Renamed"))
     );
+}
+
+#[test]
+fn edit_instance_dialog_advanced_collapses_and_responsive_layout_switches() {
+    let mut rt = open_edit_runtime();
+    assert!(rt.find("edit-instance-advanced-toggle").is_some());
+    assert!(rt.find("edit-instance-jvm-args").is_none());
+    click(&mut rt, "edit-instance-advanced-toggle");
+    assert!(rt.find("edit-instance-jvm-args").is_some());
+    click(&mut rt, "edit-instance-advanced-toggle");
+    assert!(rt.find("edit-instance-jvm-args").is_none());
+
+    rt.set_viewport((1040.0, 700.0), 1.0);
+    rt.frame(0.0);
+    assert!(rt.find("edit-instance-aside").is_some());
+    assert!(rt.find("edit-instance-main-scroll").is_some());
+    rt.set_viewport((860.0, 700.0), 1.0);
+    rt.frame(0.0);
+    assert!(rt.find("edit-instance-aside").is_none());
+    assert!(rt.find("edit-instance-body").is_some());
+    assert!(rt.find("edit-instance-preview").is_some());
+    assert!(rt.find("dialog-edit-submit").is_some());
+}
+
+#[test]
+fn edit_instance_dialog_shows_inline_name_error_and_clears_on_edit() {
+    let mut rt = open_edit_runtime();
+    rt.update(|s, _| {
+        if let Some(draft) = &mut s.instance_edit {
+            draft.name.replace_text("   ");
+        }
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-edit-submit");
+    assert!(rt.find("edit-error-name").is_some());
+    assert!(rt.find("dialog-edit-instance").is_some());
+    rt.update(|s, _| {
+        if let Some(draft) = &mut s.instance_edit {
+            draft.name.replace_text("Fixed Name");
+        }
+        s.dialog_error = None;
+        s.edit_error_field = None;
+    });
+    rt.frame(0.0);
+    assert!(rt.find("edit-error-name").is_none());
+    click(&mut rt, "dialog-edit-submit");
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
 }
 
 #[test]

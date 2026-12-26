@@ -1,67 +1,71 @@
-//! Version selector, loader choices and change warning for editing an instance.
+//! Version selector, loader cards and change warning for the edit-instance dialog.
 
 mod loader_fields;
 mod version_field;
 
 use less_i18n::{self as i18n, Key, Lang};
-use less_instance::is_loader_supported;
 use less_ui::text_style;
-use less_ui::{Icon, Palette, icon, spacing};
+use less_ui::{Icon, Palette, icon, radius, spacing};
 use rune::{El, col, row, text};
 
-use crate::state::LessState;
+use super::super::dialog_layout::DialogLayout;
+use super::super::form_error::error_text;
+use crate::state::{EditErrorField, LessState};
 
 pub(super) fn version_loader_fields(
     s: &LessState,
     p: &Palette,
     lang: Lang,
     overlays: &mut Vec<El>,
+    layout: &DialogLayout,
 ) -> El {
     let Some(draft) = &s.instance_edit else {
         return col();
     };
-    let mut section = col().w_full().gap(spacing::S2).child(
+    let two_columns = layout.main_inner_width >= 480.0;
+    let column_width = if two_columns {
+        (layout.main_inner_width - spacing::S3) / 2.0
+    } else {
+        layout.main_inner_width
+    };
+    let version = version_field::version_field(s, p, lang, overlays, column_width);
+    let loader = loader_fields::loader_fields(s, p, lang);
+    let controls = if two_columns {
         row()
             .w_full()
             .items_start()
             .gap(spacing::S3)
-            .child(
-                col()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .child(version_field::version_field(s, p, lang, overlays)),
-            )
-            .child(
-                col()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .child(loader_fields::loader_fields(s, p, lang)),
-            ),
-    );
-    if !is_loader_supported(draft.loader) {
-        section = section.child(
-            text(i18n::tf(
-                lang,
-                Key::FieldLoaderCurrentUnsupported,
-                &[("loader", i18n::loader_label(lang, draft.loader))],
-            ))
+            .child(col().grow(1.0).min_w(0.0).child(version))
+            .child(col().grow(1.0).min_w(0.0).child(loader))
+    } else {
+        col()
             .w_full()
-            .wrap()
-            .font(text_style::CAPTION)
-            .color(p.amber),
-        );
+            .gap(spacing::S4)
+            .child(version)
+            .child(loader)
+    };
+    let mut section = col().w_full().gap(spacing::S3).child(controls);
+    if s.edit_error_field == Some(EditErrorField::Version)
+        && let Some(error) = s.dialog_error.as_deref()
+    {
+        section = section.child(error_text(p, "edit-error-version", error));
     }
     if draft.version_or_loader_changed() {
         section = section.child(
             row()
                 .key("edit-instance-warning")
                 .w_full()
-                .items_start()
+                .center_y()
                 .gap(spacing::S2)
-                .child(icon(Icon::Alert, 15.0, p.amber))
+                .px(spacing::S3)
+                .py(spacing::S2)
+                .radius(radius::LG)
+                .fill(p.amber.alpha(0.10))
+                .border(less_ui::control::BORDER, p.amber.alpha(0.25))
+                .child(icon(Icon::Alert, 14.0, p.amber))
                 .child(
                     text(i18n::tr(lang, Key::EditInstanceVersionLoaderWarning))
-                        .font(text_style::CAPTION)
+                        .font(text_style::SM)
                         .color(p.amber)
                         .grow(1.0)
                         .min_w(0.0)

@@ -2,21 +2,20 @@
 
 use less_i18n::{self as i18n, Key, Lang};
 use less_instance::{ARG_MINECRAFT_VERSION, VANILLA_PROVIDER_ID, WizardArgumentKind};
+use less_ui::text_style;
 use less_ui::{
-    Palette, SelectOption, SelectSpec, control, form_field, select_overlays, select_trigger,
-    spacing,
+    Palette, SelectOption, SelectSpec, select_overlays, select_trigger, spacing,
 };
-use rune::{El, Tx, col};
+use rune::{El, Tx, col, text};
 
 use crate::state::LessState;
-
-const DIALOG_INNER_WIDTH: f32 = control::DIALOG_SM - spacing::S6 * 2.0;
 
 pub(super) fn version_field(
     s: &LessState,
     p: &Palette,
     lang: Lang,
     overlays: &mut Vec<El>,
+    menu_width: f32,
 ) -> El {
     let Some(draft) = &s.instance_edit else {
         return col();
@@ -44,16 +43,17 @@ pub(super) fn version_field(
         .into_iter()
         .map(|version| SelectOption::new(version.clone(), version))
         .collect();
+    let label = i18n::tr(lang, Key::FieldMcVersion);
     let spec = SelectSpec::new(
         "edit-instance-version",
         "edit-instance-version-trigger",
-        i18n::tr(lang, Key::FieldMcVersion),
-        i18n::tr(lang, Key::FieldMcVersion),
+        label,
+        label,
         options,
         (!current_version.is_empty()).then_some(current_version),
         draft.version_open,
     )
-    .with_menu_width(DIALOG_INNER_WIDTH);
+    .with_menu_width(menu_width);
     let trigger = select_trigger(
         p,
         &spec,
@@ -78,11 +78,9 @@ pub(super) fn version_field(
             },
         ));
     }
-    form_field(
-        p,
-        i18n::tr(lang, Key::FieldMcVersion),
-        None,
-        None,
-        trigger,
-    )
+    col()
+        .w_full()
+        .gap(spacing::S1_5)
+        .child(text(label).font(text_style::SM_MED).color(p.text))
+        .child(trigger)
 }

@@ -10,6 +10,8 @@ impl LessState {
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();
         self.dialog_error = None;
+        self.wizard_error_field = None;
+        self.edit_error_field = None;
         self.instance_edit = None;
         self.delete_instance_remove_files = false;
         match &dialog {
@@ -52,8 +54,10 @@ impl LessState {
     pub fn close_dialog(&mut self) {
         self.dialog = Dialog::None;
         self.dialog_error = None;
+        self.wizard_error_field = None;
         self.wizard_select_open = None;
         self.instance_edit = None;
+        self.edit_error_field = None;
         self.delete_instance_remove_files = false;
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();

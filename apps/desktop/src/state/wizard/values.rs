@@ -11,6 +11,7 @@ impl LessState {
         self.wizard_values.clear();
         self.wizard_select_open = None;
         self.dialog_error = None;
+        self.wizard_error_field = None;
         if let Some(wizard) = self.wizard_definition_for(provider_id) {
             for argument in wizard.arguments {
                 let mut edit = rune::TextEdit::default();
@@ -40,6 +41,8 @@ impl LessState {
             .entry(arg_id.to_string())
             .or_default()
             .replace_text(value);
+        self.dialog_error = None;
+        self.wizard_error_field = None;
     }
 
     /// Reads one wizard argument value as trimmed text.
