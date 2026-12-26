@@ -11,14 +11,16 @@ builds use LTO and strip to keep the binary small and the memory footprint low.
 
 ## Features
 
+Legend: ✅ available · ⚠️ limited/partial · 🚧 mockup or not wired up yet · ❌ not available
+
 | Feature | Less Launcher | Minecraft Launcher | Prism Launcher |
 | --- | --- | --- | --- |
 | Footprint & performance | ✅ Native Rust binary, GPU-rendered UI, no browser runtime | ⚠️ Bundled Java runtime | ✅ Native Qt/C++ |
 | Onboarding | ✅ Pick a username and start playing | ⚠️ Microsoft sign-in required | ✅ First-run setup wizard |
 | Play dashboard | ✅ Selected instance overview and quick switcher | ⚠️ Latest version / quick play | ❌ Launch from instance list |
-| Instances | ✅ Create, search and manage instances | ⚠️ Installations list | ✅ Create, search and manage instances |
-| Discover | ✅ Browse and install modpacks from Modrinth & CurseForge | ❌ | ✅ Modrinth, CurseForge, FTB, Technic |
-| Accounts | ✅ Offline and Microsoft accounts, switch in-app | ⚠️ Microsoft only | ✅ Microsoft and offline |
+| Instances | ⚠️ Create, search and manage Vanilla instances (loaders pending) | ⚠️ Installations list | ✅ Create, search and manage instances |
+| Discover | 🚧 Mockup only: seeded catalog, no real Modrinth/CurseForge installs yet | ❌ | ✅ Modrinth, CurseForge, FTB, Technic |
+| Accounts | ⚠️ Offline accounts and switching work; Microsoft sign-in not usable yet | ⚠️ Microsoft only | ✅ Microsoft and offline |
 | Console | ✅ Live logs with level filters and virtualized rows | ❌ Log files only | ✅ Log view |
 | Global settings | ✅ Sidebar: language, theme, updates, about | ⚠️ Basic settings | ✅ Global settings |
 | Per-instance settings | ✅ RAM, Java, resolution and launch behaviour | ⚠️ Limited | ✅ RAM, Java, resolution and more |
