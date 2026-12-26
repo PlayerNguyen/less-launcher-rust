@@ -1,0 +1,38 @@
+name: Job summary
+description: Append a Markdown summary of the job result to GITHUB_STEP_SUMMARY.
+inputs:
+  title:
+    description: Job display name.
+    required: true
+  status:
+    description: Job status such as success, failure or cancelled.
+    required: true
+  steps:
+    description: Newline-separated "Step name=outcome" entries.
+    required: false
+    default: ""
+  metrics:
+    description: Newline-separated "Key=Value" entries; empty values are skipped.
+    required: false
+    default: ""
+  details:
+    description: Optional inline Markdown block.
+    required: false
+    default: ""
+  files:
+    description: Newline-separated "Label=path" log files rendered as collapsible output.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Write job summary
+      shell: bash
+      env:
+        SUMMARY_TITLE: ${{ inputs.title }}
+        SUMMARY_STATUS: ${{ inputs.status }}
+        SUMMARY_STEPS: ${{ inputs.steps }}
+        SUMMARY_METRICS: ${{ inputs.metrics }}
+        SUMMARY_DETAILS: ${{ inputs.details }}
+        SUMMARY_FILES: ${{ inputs.files }}
+      run: node scripts/job-summary.mjs

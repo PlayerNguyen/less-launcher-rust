@@ -1,0 +1,8 @@
+name: Build desktop app
+description: Build the desktop app and capture the log for the job summary.
+runs:
+  using: composite
+  steps:
+    - name: Build desktop app
+      shell: bash
+      run: cargo build -p less-launcher 2>&1 | tee "$RUNNER_TEMP/desktop-build.log"
