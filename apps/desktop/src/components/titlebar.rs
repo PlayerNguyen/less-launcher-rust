@@ -1,17 +1,22 @@
-//! Title bar: brand, version, ready status and window caption buttons.
+//! Title bar: brand, contextual nav/update slot and window caption buttons.
 
-use less_i18n::{self as i18n, Key, Lang};
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{Icon, Palette, control, spacing};
 use rune::{El, Tx, el, row, text};
 
 use super::logo_mark::logo_mark;
 use super::sidebar::sidebar_width;
-use super::status_ready::status_ready;
 use super::titlebar_icon_button::titlebar_icon_button;
+use super::titlebar_nav::instance_nav;
+use super::titlebar_update::update_indicator;
+use less_core::Nav;
+
 use crate::state::LessState;
 
-pub(crate) fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) -> El {
+pub(crate) fn titlebar(s: &LessState, p: &Palette, maximized: bool) -> El {
+    let lang = s.lang;
+    let compact = s.sidebar_compact;
     // On macOS the window keeps AppKit's traffic lights at the leading edge, so the brand
     // leaves room for them and the app doesn't draw its own caption buttons.
     let macos = cfg!(target_os = "macos");
@@ -52,6 +57,20 @@ pub(crate) fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) 
             )
     };
 
+    let mut content = row()
+        .grow(1.0)
+        .min_w(0.0)
+        .h_full()
+        .pl(spacing::S3)
+        .center_y()
+        .gap(spacing::S3);
+    if s.nav == Nav::InstanceSettings {
+        content = content.child(instance_nav(s, p));
+    }
+    if let Some(indicator) = update_indicator(s, p) {
+        content = content.child(indicator);
+    }
+
     let titlebar = row()
         .key("titlebar")
         .w_full()
@@ -66,16 +85,7 @@ pub(crate) fn titlebar(p: &Palette, lang: Lang, maximized: bool, compact: bool) 
                 .fill(p.line)
                 .a11y_hidden(),
         )
-        .child(
-            row()
-                .grow(1.0)
-                .min_w(0.0)
-                .h_full()
-                .pl(spacing::S3)
-                .center_y()
-                .gap(spacing::S2)
-                .child(status_ready(p, lang)),
-        );
+        .child(content);
 
     if macos {
         titlebar

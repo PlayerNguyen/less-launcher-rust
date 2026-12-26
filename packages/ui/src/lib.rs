@@ -61,6 +61,11 @@ pub enum Icon {
     PanelLeftClose,
     PanelLeftOpen,
     CloudOff,
+    ArrowLeft,
+    LoaderCircle,
+    RefreshCw,
+    Coffee,
+    Monitor,
     Minecraft,
 }
 
@@ -106,6 +111,11 @@ impl Icon {
             Icon::PanelLeftClose => &lucide::PANEL_LEFT_CLOSE,
             Icon::PanelLeftOpen => &lucide::PANEL_LEFT_OPEN,
             Icon::CloudOff => &lucide::CLOUD_OFF,
+            Icon::ArrowLeft => &lucide::ARROW_LEFT,
+            Icon::LoaderCircle => &lucide::LOADER_CIRCLE,
+            Icon::RefreshCw => &lucide::REFRESH_CW,
+            Icon::Coffee => &lucide::COFFEE,
+            Icon::Monitor => &lucide::MONITOR,
             Icon::Minecraft => &brand::MINECRAFT,
         }
     }

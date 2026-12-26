@@ -19,7 +19,6 @@ pub fn get(key: Key) -> &'static str {
         Key::SidebarAccountLabel => "Tài khoản: {name}",
         Key::SidebarAccountAbout => "Giới thiệu",
         Key::SidebarAccountLogout => "Đăng xuất",
-        Key::StatusReady => "Sẵn sàng",
 
         Key::LaunchSelectInstance => "Chọn phiên bản",
         Key::LaunchInstanceCaption => "Phiên bản",
@@ -48,7 +47,9 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingSetupBadge => "Thiết lập hồ sơ",
         Key::OnboardingHeadline1 => "Một cái tên.",
         Key::OnboardingHeadline2 => "Một thế giới mới.",
-        Key::OnboardingIntro => "Chọn username để tạo hồ sơ người chơi. Bạn có thể thêm tài khoản Microsoft hoặc đổi phiên bản bất cứ lúc nào.",
+        Key::OnboardingIntro => {
+            "Chọn username để tạo hồ sơ người chơi. Bạn có thể thêm tài khoản Microsoft hoặc đổi phiên bản bất cứ lúc nào."
+        }
         Key::OnboardingFooter => "Viết bằng Rust · Rune UI",
         Key::OnboardingProfileMeta => "Hồ sơ Offline  ·  Lưu trên máy này",
         Key::OnboardingUsernameLabel => "Username",
@@ -58,7 +59,9 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingSubmitText => "Tạo hồ sơ & bắt đầu",
         Key::OnboardingTitle => "Tạo hồ sơ",
         Key::OnboardingSubtitle => "Nhập username của bạn để bắt đầu.",
-        Key::OnboardingFootnote => "Bạn có thể thêm tài khoản Microsoft trong mục Tài khoản sau khi vào ứng dụng.",
+        Key::OnboardingFootnote => {
+            "Bạn có thể thêm tài khoản Microsoft trong mục Tài khoản sau khi vào ứng dụng."
+        }
 
         Key::HomeNoInstancesTitle => "Hồ sơ này chưa có phiên bản nào",
         Key::HomeNoInstancesBody => "Tạo phiên bản bằng wizard để bắt đầu chơi.",
@@ -154,7 +157,9 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsWidth => "Chiều rộng",
         Key::SettingsHeight => "Chiều cao",
         Key::SettingsAutoConsoleHint => "Chuyển sang tab Nhật ký để theo dõi tiến trình tải mod.",
-        Key::SettingsVerifyEveryLaunchHint => "Băm lại assets, thư viện và runtime đã cache trước khi chạy. Khởi động chậm hơn; tắt để khởi động nhanh.",
+        Key::SettingsVerifyEveryLaunchHint => {
+            "Băm lại assets, thư viện và runtime đã cache trước khi chạy. Khởi động chậm hơn; tắt để khởi động nhanh."
+        }
         Key::SettingsTitle => "Cài đặt",
         Key::SettingsSubtitle => "Cấu hình mặc định cho Java, bộ nhớ và trải nghiệm khởi chạy.",
         Key::SettingsGroupAppearance => "Giao diện",
@@ -170,6 +175,46 @@ pub fn get(key: Key) -> &'static str {
         Key::ThemeDark => "Tối",
         Key::ThemeOled => "OLED",
         Key::ThemeLight => "Sáng",
+        Key::InstanceSettingsTitle => "Cài đặt phiên bản",
+        Key::InstanceSettingsSubtitle => "Bộ nhớ, Java, hiển thị và khởi chạy cho phiên bản này.",
+        Key::InstanceSettingsBack => "Quay lại",
+        Key::InstanceSettingsCrumbInstances => "Phiên bản",
+        Key::InstanceSettingsCrumbSettings => "Cài đặt",
+        Key::InstanceSettingsMenu => "Cài đặt phiên bản",
+        Key::GeneralSettingsTitle => "Cài đặt",
+        Key::GeneralSettingsSubtitle => "Cài đặt chung cho toàn bộ launcher.",
+        Key::GeneralSectionGeneral => "Chung",
+        Key::GeneralSectionUpdates => "Cập nhật",
+        Key::GeneralSectionAbout => "Giới thiệu",
+        Key::GeneralAboutRepository => "Kho GitHub",
+        Key::UpdatesTitle => "Cập nhật launcher",
+        Key::UpdatesSubtitle => "Kiểm tra GitHub Releases để tìm bản launcher mới hơn.",
+        Key::UpdatesAutoCheck => "Tự động kiểm tra cập nhật",
+        Key::UpdatesAutoCheckHint => {
+            "Kiểm tra khi khởi động và mỗi 24 giờ. Bản cập nhật không bao giờ được tự động tải."
+        }
+        Key::UpdatesCheckNow => "Kiểm tra cập nhật",
+        Key::UpdatesChecking => "Đang kiểm tra cập nhật...",
+        Key::UpdatesUpToDate => "Bạn đang dùng phiên bản mới nhất.",
+        Key::UpdatesAvailable => {
+            "Đã có bản cập nhật {version}. Bấm biểu tượng cập nhật trên thanh tiêu đề để tải về và cài đặt."
+        }
+        Key::UpdatesDownloading => "Đang tải bản cập nhật... {percent}%",
+        Key::UpdatesVerifying => "Đang xác minh bản cập nhật...",
+        Key::UpdatesInstalling => "Đang cài đặt bản cập nhật...",
+        Key::UpdatesRestarting => "Đang khởi động lại để hoàn tất cập nhật...",
+        Key::UpdatesFailed => "Kiểm tra cập nhật thất bại: {error}",
+        Key::UpdatesIdle => "Chưa kiểm tra.",
+        Key::UpdatesLastChecked => "Kiểm tra lần cuối: {time}",
+        Key::UpdatesUnavailableDev => "Cập nhật chỉ khả dụng trên bản build production.",
+        Key::UpdatesUnsupported => "Tự động cập nhật không được hỗ trợ trên bản build này.",
+        Key::UpdatesFailedToast => "Cập nhật thất bại: {error}",
+        Key::UpdateAvailable => "Có cập nhật mới",
+        Key::UpdateDownloadingPercent => "Đang tải cập nhật... {percent}%",
+        Key::ReleaseNotesTitle => "Có gì mới trong {version}",
+        Key::ReleaseNotesSubtitle => "Ghi chú phát hành của bản cập nhật bạn vừa cài.",
+        Key::ReleaseNotesGotIt => "Đã hiểu",
+        Key::ReleaseNotesEmpty => "Không có ghi chú phát hành cho phiên bản này.",
 
         Key::DialogClose => "Đóng",
         Key::AboutTitle => "Giới thiệu Less Launcher",
@@ -178,7 +223,9 @@ pub fn get(key: Key) -> &'static str {
         Key::AboutBuildEnvironment => "Môi trường build",
         Key::LogoutConfirmTitle => "Đăng xuất?",
         Key::LogoutConfirmSubtitle => "Đăng xuất khỏi {name}?",
-        Key::LogoutConfirmBody => "Toàn bộ dữ liệu instances và cài đặt thuộc hồ sơ này sẽ bị mất. Không thể hoàn tác.",
+        Key::LogoutConfirmBody => {
+            "Toàn bộ dữ liệu instances và cài đặt thuộc hồ sơ này sẽ bị mất. Không thể hoàn tác."
+        }
         Key::LogoutConfirmAction => "Đăng xuất",
         Key::CreateInstanceTitle => "Tạo phiên bản mới",
         Key::WizardNameLabel => "Tên",
@@ -193,7 +240,9 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardLatest => "Mới nhất",
         Key::WizardManifestLoadingShort => "Đang tải...",
         Key::WizardManifestOfflineShort => "{count} bản offline",
-        Key::WizardManifestOfflineHelp => "Không có kết nối mạng. Đang dùng danh sách phiên bản Minecraft có sẵn.",
+        Key::WizardManifestOfflineHelp => {
+            "Không có kết nối mạng. Đang dùng danh sách phiên bản Minecraft có sẵn."
+        }
         Key::WizardPreviewLabel => "Xem trước phiên bản",
         Key::FieldInstanceName => "Tên phiên bản",
         Key::PlaceholderInstanceName => "Ví dụ: Survival 1.21",
@@ -224,11 +273,15 @@ pub fn get(key: Key) -> &'static str {
         Key::DeleteInstanceSubtitle => "Thao tác này xóa phiên bản khỏi hồ sơ đang dùng.",
         Key::DeleteInstanceBody => "Xóa \"{name}\" khỏi hồ sơ này?",
         Key::DeleteInstanceFolderToggle => "Xóa cả thư mục game",
-        Key::DeleteInstanceFolderHint => "Xóa saves, mods, cấu hình và các file khác trong thư mục phiên bản này. Assets, thư viện, phiên bản và runtime dùng chung vẫn được giữ lại.",
+        Key::DeleteInstanceFolderHint => {
+            "Xóa saves, mods, cấu hình và các file khác trong thư mục phiên bản này. Assets, thư viện, phiên bản và runtime dùng chung vẫn được giữ lại."
+        }
         Key::DeleteInstanceConfirm => "Xóa phiên bản",
         Key::ToastInstanceUpdated => "Đã cập nhật phiên bản {name}",
         Key::ToastInstanceDeleted => "Đã xóa phiên bản {name}",
-        Key::ToastInstanceFolderCleanupFailed => "Đã xóa {name}, nhưng không thể xóa thư mục: {error}",
+        Key::ToastInstanceFolderCleanupFailed => {
+            "Đã xóa {name}, nhưng không thể xóa thư mục: {error}"
+        }
         Key::ErrInstanceDeleteNotFound => "Không tìm thấy phiên bản trong hồ sơ đang dùng.",
         Key::ToastLoggedOut => "Đã đăng xuất {name}",
         Key::AddAccountTitle => "Thêm tài khoản",
@@ -236,7 +289,9 @@ pub fn get(key: Key) -> &'static str {
         Key::FieldUsername => "Tên tài khoản",
         Key::PlaceholderUsername => "Ví dụ: Steve_VN",
         Key::AddAccountNoteOffline => "Hồ sơ Offline chỉ lưu trên thiết bị này.",
-        Key::AddAccountNoteMicrosoft => "Đăng nhập Microsoft dùng luồng device-code; khi khởi chạy, mã và liên kết xác minh sẽ hiện trong Nhật ký.",
+        Key::AddAccountNoteMicrosoft => {
+            "Đăng nhập Microsoft dùng luồng device-code; khi khởi chạy, mã và liên kết xác minh sẽ hiện trong Nhật ký."
+        }
         Key::AccountKindSwitchHint => "{kind} · nhấn để chuyển",
         Key::FieldAccountKind => "Loại tài khoản",
 
@@ -245,7 +300,9 @@ pub fn get(key: Key) -> &'static str {
         Key::ErrUsernameCharacters => "Username chỉ được gồm chữ cái, chữ số và dấu gạch dưới.",
         Key::ErrInstanceNameEmpty => "Nhập tên phiên bản.",
         Key::ErrInstanceVersionRequired => "Vui lòng chọn phiên bản Minecraft.",
-        Key::ErrInstanceVersionUnsupported => "Phiên bản Minecraft này không được nhà cung cấp hỗ trợ.",
+        Key::ErrInstanceVersionUnsupported => {
+            "Phiên bản Minecraft này không được nhà cung cấp hỗ trợ."
+        }
         Key::ErrInstanceProviderUnsupported => "Nhà cung cấp phiên bản này không khả dụng.",
         Key::ErrInstanceWizardArgument => "Vui lòng nhập {field}.",
         Key::ErrAccountNameEmpty => "Tên tài khoản không được để trống.",
@@ -261,7 +318,9 @@ pub fn get(key: Key) -> &'static str {
         Key::ToastAccountAdded => "Đã thêm tài khoản {name}",
         Key::ToastLanguageChanged => "Đã chuyển ngôn ngữ giao diện",
         Key::InstanceNeverPlayed => "Chưa chơi",
-        Key::InstanceNewDescription => "Phiên bản mới được tạo trong Less Launcher. Có thể tinh chỉnh RAM và tham số JVM trong Cài đặt.",
+        Key::InstanceNewDescription => {
+            "Phiên bản mới được tạo trong Less Launcher. Có thể tinh chỉnh RAM và tham số JVM trong Cài đặt."
+        }
         Key::NewsTagNew => "MỚI",
     }
 }

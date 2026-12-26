@@ -5,6 +5,31 @@ use std::path::PathBuf;
 use less_core::ThemeId;
 use serde::{Deserialize, Serialize};
 
+/// Persisted update-check preferences.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdatePrefs {
+    /// Whether the launcher checks GitHub Releases automatically.
+    pub auto_check: bool,
+    /// Hours between automatic update checks.
+    pub check_interval_hours: u32,
+    /// Unix timestamp of the last completed update check, if any.
+    pub last_checked_at: Option<u64>,
+    /// Launcher core version whose release notes were last shown.
+    pub last_seen_version: String,
+}
+
+impl Default for UpdatePrefs {
+    fn default() -> Self {
+        UpdatePrefs {
+            auto_check: true,
+            check_interval_hours: 24,
+            last_checked_at: None,
+            last_seen_version: String::new(),
+        }
+    }
+}
+
 /// Persisted launcher configuration.
 ///
 /// Missing fields in a JSON config file fall back to [`LauncherConfig::default`].
@@ -33,6 +58,8 @@ pub struct LauncherConfig {
     pub default_ram_gb: u8,
     /// Root `.minecraft` directory containing versions, libraries, assets and instances.
     pub root_dir: PathBuf,
+    /// Launcher update preferences.
+    pub updates: UpdatePrefs,
 }
 
 /// Handle to a JSON config file on disk.
@@ -42,3 +69,7 @@ pub struct ConfigStore {
 }
 
 pub use less_core::AppPlatform;
+
+#[cfg(test)]
+#[path = "test_types.rs"]
+mod tests;

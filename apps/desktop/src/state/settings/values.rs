@@ -1,7 +1,6 @@
 //! Capture and application of settings view values.
 
 use less_core::{AppSettings, JavaProfile};
-use less_i18n::Lang;
 
 use crate::state::LessState;
 
@@ -46,13 +45,6 @@ impl LessState {
 
     /// Copies settings into the settings view controls.
     pub(super) fn apply_settings(&mut self, settings: &AppSettings) {
-        if let Some(lang) = Lang::from_code(&settings.language)
-            && self.lang != lang
-        {
-            self.lang = lang;
-            self.lang_select_open = false;
-            self.refresh_localized_content();
-        }
         self.theme = settings.theme;
         self.theme_select_open = false;
         self.java_profiles = if settings.java_profiles.is_empty() {

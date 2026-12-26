@@ -116,7 +116,7 @@ fn hero(s: &LessState, p: &Palette) -> El {
             Some(Icon::Sliders),
             ButtonKind::Ghost,
             ButtonSize::Small,
-            |s: &mut LessState, _tx: &mut Tx| s.switch_view(Nav::Settings),
+            |s: &mut LessState, _tx: &mut Tx| s.open_instance_settings(),
         ));
 
     let stats = row()

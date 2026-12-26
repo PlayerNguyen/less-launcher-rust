@@ -469,15 +469,19 @@ dependencies = [
  "less-config",
  "less-core",
  "less-error",
+ "less-hasher",
+ "less-http-client",
  "less-i18n",
  "less-instance",
  "less-jre",
  "less-launch",
  "less-profile",
  "less-ui",
+ "less-update",
  "less-version",
  "rune",
  "rune-kit",
+ "serde_json",
 ]
 
 [[package]]
@@ -536,6 +540,7 @@ dependencies = [
  "less-http-client",
  "serde",
  "serde_json",
+ "zip",
 ]
 
 [[package]]

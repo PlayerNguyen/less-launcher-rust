@@ -2,16 +2,14 @@
 
 use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
-use less_ui::{
-    ButtonKind, ButtonSize, Palette, action_button, divider, modal_backdrop, spacing,
-};
+use less_ui::{ButtonKind, ButtonSize, Palette, action_button, divider, modal_backdrop, spacing};
 use rune::{El, Tx, col, row, text};
 
 use super::dialog::dialog_shell;
 use super::logo_mark::logo_mark;
 use crate::state::LessState;
 
-fn info_row(p: &Palette, label: &str, value: &str, key: &'static str) -> El {
+pub(crate) fn info_row(p: &Palette, label: &str, value: &str, key: &'static str) -> El {
     row()
         .w_full()
         .center_y()

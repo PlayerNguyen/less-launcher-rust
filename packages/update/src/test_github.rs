@@ -138,7 +138,10 @@ fn reports_api_errors() {
 #[test]
 #[ignore = "hits the live GitHub Releases API; run after publishing a v* tag"]
 fn live_github_release_smoke() {
-    let client = GitHubReleases::new(DEFAULT_REPO);
+    let mut client = GitHubReleases::new(DEFAULT_REPO);
+    if let Ok(token) = std::env::var("GITHUB_TOKEN").or_else(|_| std::env::var("GH_TOKEN")) {
+        client = client.with_token(token);
+    }
     let releases = client.fetch_releases().unwrap();
     let release = releases
         .iter()

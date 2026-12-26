@@ -1,6 +1,6 @@
 //! Settings sync, localization refresh and theme switching.
 
-use less_core::{AppSettings, ThemeId};
+use less_core::ThemeId;
 use less_i18n::{self as i18n, Key, Lang};
 use rune::Tx;
 
@@ -34,7 +34,7 @@ impl LessState {
     }
 
     /// Returns the stored settings for a profile id, or defaults when none were saved.
-    pub fn settings_for(&self, account_id: &str) -> AppSettings {
+    pub fn settings_for(&self, account_id: &str) -> less_core::AppSettings {
         self.profile_settings
             .get(account_id)
             .cloned()
@@ -42,7 +42,7 @@ impl LessState {
     }
 
     /// Refreshes localized seed content for `lang` without touching persistence.
-    pub(super) fn refresh_localized_content(&mut self) {
+    pub(crate) fn refresh_localized_content(&mut self) {
         let lang = self.lang;
         let localized = i18n::seed_instances(lang);
         for instances in self.profile_instances.values_mut() {
@@ -60,6 +60,8 @@ impl LessState {
         self.lang = lang;
         self.lang_select_open = false;
         self.refresh_localized_content();
+        self.app_config.language = lang.code().to_string();
+        self.save_app_config();
         self.sync_active_settings();
         self.persist_profiles();
         self.toast(

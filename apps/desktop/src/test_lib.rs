@@ -1,4 +1,3 @@
-
 use super::*;
 use less_core::{Loader, LogLevel, Nav, ThemeId};
 use less_launch::{LaunchPhase, LaunchSession};
@@ -55,10 +54,7 @@ fn temp_dir(prefix: &str) -> std::path::PathBuf {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    std::env::temp_dir().join(format!(
-        "{prefix}-{}-{unique}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("{prefix}-{}-{unique}", std::process::id()))
 }
 
 fn temp_fake_java(tag: &str) -> (std::path::PathBuf, String) {
@@ -613,7 +609,11 @@ fn titlebar_uses_native_traffic_lights_on_macos() {
 #[test]
 fn sidebar_toggle_compacts_and_expands_the_navigation() {
     let mut rt = runtime();
-    let compact_width = if cfg!(target_os = "macos") { 76.0 } else { 64.0 };
+    let compact_width = if cfg!(target_os = "macos") {
+        76.0
+    } else {
+        64.0
+    };
     assert_eq!(rt.presented("sidebar").unwrap().0[2], 226.0);
     assert!(rt.find("nav-instances").is_some());
     assert!(rt.find("sidebar-account").is_some());
@@ -831,7 +831,7 @@ fn new_profile_without_instances_renders_empty_states_safely() {
     click(&mut rt, "play-btn");
     assert_eq!(rt.state.launch.phase(), LaunchPhase::Idle);
 
-    rt.update(|s, _| s.switch_view(Nav::Settings));
+    rt.update(|s, _| s.open_instance_settings());
     rt.frame(0.0);
     assert!(rt.find("settings-ram").is_some());
     assert!(rt.find("ram-slider").is_none());
@@ -880,7 +880,7 @@ fn discover_filters_and_install_marks_modpack() {
 #[test]
 fn settings_ram_slider_edits_selected_instance() {
     let mut rt = runtime();
-    rt.update(|s, _| s.nav = Nav::Settings);
+    rt.update(|s, _| s.open_instance_settings());
     rt.frame(0.0);
     let (x, y) = rt.find("ram-slider").unwrap();
     rt.pointer_down(x + 180.0, y);
@@ -953,20 +953,17 @@ fn language_selectbox_picks_vietnamese_from_settings() {
 }
 
 #[test]
-fn each_profile_keeps_its_own_language() {
+fn language_is_global_across_profiles() {
     let mut rt = runtime();
-    let steve_id = rt.state.accounts[0].id.clone();
-    let alex_id = rt.state.accounts[1].id.clone();
     assert_eq!(rt.state.lang, less_i18n::Lang::En);
 
     rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
     rt.frame(0.0);
-    assert_eq!(rt.state.settings_for(&steve_id).language, "vi");
+    assert_eq!(rt.state.app_config.language, "vi");
 
     rt.update(|s, tx| s.switch_account(1, tx));
     rt.frame(0.0);
-    assert_eq!(rt.state.lang, less_i18n::Lang::En);
-    assert_eq!(rt.state.settings_for(&alex_id).language, "en");
+    assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
 
     rt.update(|s, tx| s.switch_account(0, tx));
     rt.frame(0.0);
@@ -1018,7 +1015,10 @@ fn existing_profile_skips_onboarding_and_opens_main_screen() {
     profile.settings = settings;
     data.upsert(profile).unwrap();
     let mut rt = onboarding_runtime();
-    rt.update(|s, _| *s = crate::state::state_from_profile_data(&data));
+    rt.update(|s, tx| {
+        *s = crate::state::state_from_profile_data(&data);
+        s.set_lang(less_i18n::Lang::Vi, tx);
+    });
     rt.frame(0.0);
 
     assert!(rt.state.onboarded);
@@ -1070,7 +1070,8 @@ fn java_profile_popup_downloads_when_missing_and_edits_jvm_args_when_installed()
 
     let mut rt = runtime();
     rt.update(|s, _| {
-        s.nav = Nav::Settings;
+        s.open_instance_settings();
+        s.instance_settings_section = crate::state::InstanceSettingsSection::Java;
         s.java_profiles[0].path = Some(fake_java.clone());
         s.open_java_profile_dialog(0);
     });
@@ -1114,7 +1115,11 @@ fn java_profile_popup_downloads_when_missing_and_edits_jvm_args_when_installed()
 #[test]
 fn java_profile_list_opens_popup_and_add_button_creates_profile() {
     let mut rt = runtime();
-    click(&mut rt, "nav-settings");
+    rt.update(|s, _| {
+        s.open_instance_settings();
+        s.instance_settings_section = crate::state::InstanceSettingsSection::Java;
+    });
+    rt.frame(0.0);
     assert!(rt.find("settings-java").is_some());
     assert!(rt.find("java-profile-java-21").is_some());
 
@@ -1155,7 +1160,8 @@ fn java_profiles_can_be_deleted_and_installed_majors_are_not_offered_for_downloa
 
     let mut rt = runtime();
     rt.update(|s, _| {
-        s.nav = Nav::Settings;
+        s.open_instance_settings();
+        s.instance_settings_section = crate::state::InstanceSettingsSection::Java;
         s.java_profiles[0].path = Some(fake_java.clone());
     });
     rt.frame(0.0);
@@ -1201,7 +1207,10 @@ fn background_java_download_result_is_applied_on_poll() {
     let (fake_java, _) = temp_fake_java("download");
 
     let mut rt = runtime();
-    rt.update(|s, _| s.nav = Nav::Settings);
+    rt.update(|s, _| {
+        s.open_instance_settings();
+        s.instance_settings_section = crate::state::InstanceSettingsSection::Java;
+    });
     rt.frame(0.0);
     rt.update(|s, tx| s.add_java_profile(tx));
     rt.frame(0.0);
@@ -1247,7 +1256,10 @@ fn deleting_profile_while_downloading_cancels_and_removes_downloaded_files() {
     std::fs::write(bin.join("java.exe"), b"partial").unwrap();
 
     let mut rt = runtime();
-    rt.update(|s, _| s.nav = Nav::Settings);
+    rt.update(|s, _| {
+        s.open_instance_settings();
+        s.instance_settings_section = crate::state::InstanceSettingsSection::Java;
+    });
     rt.frame(0.0);
     rt.update(|s, tx| s.add_java_profile(tx));
     rt.frame(0.0);
@@ -1353,10 +1365,7 @@ fn real_launch_starts_and_cancels_without_blocking_the_ui_thread() {
     std::fs::create_dir_all(&root).unwrap();
     // Hold the manifest connection open so the worker blocks while the UI thread stays free.
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let manifest_url = format!(
-        "http://{}/manifest.json",
-        listener.local_addr().unwrap()
-    );
+    let manifest_url = format!("http://{}/manifest.json", listener.local_addr().unwrap());
     let mut rt = runtime();
     rt.update(|s, _| {
         s.real_launch = true;
@@ -1365,8 +1374,13 @@ fn real_launch_starts_and_cancels_without_blocking_the_ui_thread() {
     });
     rt.frame(0.0);
 
-    let request = rt.state.build_launch_request(&rt.state.selected_instance().unwrap().clone());
-    assert_eq!(request.instance.id, rt.state.selected_instance, "request carries selected instance");
+    let request = rt
+        .state
+        .build_launch_request(&rt.state.selected_instance().unwrap().clone());
+    assert_eq!(
+        request.instance.id, rt.state.selected_instance,
+        "request carries selected instance"
+    );
     assert_eq!(request.data_root.as_deref(), Some(root.as_path()));
     assert!(matches!(
         request.auth,
@@ -1433,7 +1447,8 @@ fn console_log_text_is_selectable_and_copyable() {
         rt.state
             .logs
             .iter()
-            .any(|entry| entry.message.contains(selected.trim()) || selected.contains(&entry.message)),
+            .any(|entry| entry.message.contains(selected.trim())
+                || selected.contains(&entry.message)),
         "selected text should come from the logs: {selected:?}"
     );
 
@@ -1445,13 +1460,19 @@ fn console_log_text_is_selectable_and_copyable() {
         },
     });
     rt.frame(0.0);
-    assert!(rt.take_copy_request().is_some(), "Cmd+C should copy selected log text");
+    assert!(
+        rt.take_copy_request().is_some(),
+        "Cmd+C should copy selected log text"
+    );
 }
 
 #[test]
 fn verify_every_launch_setting_toggles_and_persists_per_profile() {
     let mut rt = runtime();
-    rt.update(|s, _| s.switch_view(Nav::Settings));
+    rt.update(|s, _| {
+        s.open_instance_settings();
+        s.instance_settings_section = crate::state::InstanceSettingsSection::Launch;
+    });
     rt.frame(0.0);
     assert!(!rt.state.verify_every_launch, "default must be off");
     assert!(rt.find("settings-verify-every-launch").is_some());
@@ -1466,12 +1487,11 @@ fn verify_every_launch_setting_toggles_and_persists_per_profile() {
         .state
         .build_launch_request(&rt.state.selected_instance().unwrap().clone());
     assert!(request.verify_every_launch);
-    assert!(
-        rt.state
-            .logs
-            .iter()
-            .any(|entry| entry.message.contains("Re-verify game files every launch enabled"))
-    );
+    assert!(rt.state.logs.iter().any(|entry| {
+        entry
+            .message
+            .contains("Re-verify game files every launch enabled")
+    }));
 
     // Other profiles keep their own default (off).
     rt.update(|s, tx| s.switch_account(1, tx));
@@ -1506,15 +1526,23 @@ fn hero_folder_button_opens_the_selected_instance_folder() {
     let instance_id = rt.state.selected_instance().unwrap().id.clone();
     click(&mut rt, "hero-folder");
     let requests = rt.take_path_requests();
-    assert_eq!(requests.len(), 1, "folder button should request one path open");
+    assert_eq!(
+        requests.len(),
+        1,
+        "folder button should request one path open"
+    );
     let expected = root.join("instances").join(&instance_id);
     assert_eq!(requests[0].path, expected);
-    assert!(expected.is_dir(), "instance folder should exist before opening");
-    assert!(rt
-        .state
-        .logs
-        .iter()
-        .any(|entry| entry.message.contains("Opening instance folder")));
+    assert!(
+        expected.is_dir(),
+        "instance folder should exist before opening"
+    );
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Opening instance folder"))
+    );
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -1579,7 +1607,12 @@ fn player_stdout_lines_do_not_spam_launch_toasts() {
         ));
     }
     assert_eq!(state.toasts.len(), 1, "game output must not toast again");
-    assert!(state.logs.iter().any(|log| log.message.contains("player log line 9")));
+    assert!(
+        state
+            .logs
+            .iter()
+            .any(|log| log.message.contains("player log line 9"))
+    );
 }
 
 #[test]
@@ -1609,11 +1642,7 @@ fn edit_instance_dialog_validates_and_updates_metadata() {
     assert!(rt.find("edit-instance-game-args").is_some());
 
     rt.update(|s, _| {
-        s.instance_edit
-            .as_mut()
-            .unwrap()
-            .name
-            .replace_text("   ");
+        s.instance_edit.as_mut().unwrap().name.replace_text("   ");
     });
     rt.frame(0.0);
     click(&mut rt, "dialog-edit-submit");
@@ -1758,9 +1787,7 @@ fn edited_instance_persists_per_profile_and_reloads() {
     rt.update(|s, _| s.profile_store = Some(store.clone()));
 
     rt.update(|s, _| {
-        s.open_dialog(crate::state::Dialog::EditInstance(
-            "vanilla-1214".into(),
-        ));
+        s.open_dialog(crate::state::Dialog::EditInstance("vanilla-1214".into()));
         let draft = s.instance_edit.as_mut().unwrap();
         draft.name.replace_text("Steve Edited");
         draft.jvm_args.replace_text("-XX:+UseG1GC");
@@ -1771,28 +1798,46 @@ fn edited_instance_persists_per_profile_and_reloads() {
     rt.frame(0.0);
     let saved = store.load().unwrap();
     assert_eq!(
-        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().name,
+        saved
+            .find("acc-1")
+            .unwrap()
+            .instance("vanilla-1214")
+            .unwrap()
+            .name,
         "Steve Edited"
     );
     assert_eq!(
-        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().jvm_args,
+        saved
+            .find("acc-1")
+            .unwrap()
+            .instance("vanilla-1214")
+            .unwrap()
+            .jvm_args,
         "-XX:+UseG1GC"
     );
     assert_eq!(
-        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().game_args,
+        saved
+            .find("acc-1")
+            .unwrap()
+            .instance("vanilla-1214")
+            .unwrap()
+            .game_args,
         "--demo"
     );
     assert_eq!(
-        saved.find("acc-2").unwrap().instance("vanilla-1214").unwrap().name,
+        saved
+            .find("acc-2")
+            .unwrap()
+            .instance("vanilla-1214")
+            .unwrap()
+            .name,
         "Vanilla SMP 1.21.4"
     );
 
     rt.update(|s, tx| s.switch_account(1, tx));
     rt.frame(0.0);
     rt.update(|s, _| {
-        s.open_dialog(crate::state::Dialog::EditInstance(
-            "vanilla-1214".into(),
-        ));
+        s.open_dialog(crate::state::Dialog::EditInstance("vanilla-1214".into()));
         let draft = s.instance_edit.as_mut().unwrap();
         draft.name.replace_text("Alex Edited");
         s.set_edit_version("1.18.2");
@@ -1801,11 +1846,21 @@ fn edited_instance_persists_per_profile_and_reloads() {
     rt.frame(0.0);
     let saved = store.load().unwrap();
     assert_eq!(
-        saved.find("acc-1").unwrap().instance("vanilla-1214").unwrap().name,
+        saved
+            .find("acc-1")
+            .unwrap()
+            .instance("vanilla-1214")
+            .unwrap()
+            .name,
         "Steve Edited"
     );
     assert_eq!(
-        saved.find("acc-2").unwrap().instance("vanilla-1214").unwrap().name,
+        saved
+            .find("acc-2")
+            .unwrap()
+            .instance("vanilla-1214")
+            .unwrap()
+            .name,
         "Alex Edited"
     );
     let reopened = crate::state::state_from_profile_data(&saved);
@@ -1853,7 +1908,10 @@ fn delete_instance_confirmation_cancel_cleanup_and_fallback() {
     assert!(rt.find("dialog-delete-instance").is_none());
     assert!(!rt.state.instances.iter().any(|i| i.id == "vanilla-1214"));
     assert_eq!(rt.state.selected_instance, "fabric-cobblemon");
-    assert!(!folder.exists(), "confirmed delete should remove instance folder");
+    assert!(
+        !folder.exists(),
+        "confirmed delete should remove instance folder"
+    );
     assert!(sibling.join("keep.dat").exists());
     assert!(shared.exists(), "shared assets must be kept");
     assert!(
@@ -1866,10 +1924,7 @@ fn delete_instance_confirmation_cancel_cleanup_and_fallback() {
     rt.update(|s, tx| s.switch_account(1, tx));
     rt.frame(0.0);
     assert!(
-        rt.state
-            .instances
-            .iter()
-            .any(|i| i.id == "vanilla-1214"),
+        rt.state.instances.iter().any(|i| i.id == "vanilla-1214"),
         "other profiles keep their own instances"
     );
     let _ = std::fs::remove_dir_all(&root);
@@ -1932,14 +1987,15 @@ fn delete_instance_rejects_traversal_and_reports_errors() {
             version: "1.21.4".into(),
             ..Default::default()
         });
-        s.open_dialog(crate::state::Dialog::DeleteInstance(
-            "../outside".into(),
-        ));
+        s.open_dialog(crate::state::Dialog::DeleteInstance("../outside".into()));
         s.delete_instance_remove_files = true;
     });
     rt.update(|s, tx| s.confirm_delete_instance(tx));
     rt.frame(0.0);
-    assert!(marker.exists(), "path traversal must never delete outside folders");
+    assert!(
+        marker.exists(),
+        "path traversal must never delete outside folders"
+    );
     assert!(!rt.state.instances.iter().any(|i| i.id == "../outside"));
     assert!(
         rt.state
@@ -1979,4 +2035,221 @@ fn launch_request_includes_instance_jvm_and_game_overrides() {
         request.extra_game_args,
         vec!["--fullscreen".to_string(), "--demo".to_string()]
     );
+}
+
+fn wait_for<F: Fn(&LessState) -> bool>(rt: &mut rune::Runtime<LessState>, condition: F) {
+    for _ in 0..400 {
+        rt.frame(0.0);
+        if condition(&rt.state) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("timed out waiting for update state");
+}
+
+#[test]
+fn general_settings_sections_and_instance_settings_navigation() {
+    let mut rt = runtime();
+    click(&mut rt, "nav-settings");
+    assert_eq!(rt.state.nav, Nav::Settings);
+    assert!(rt.find("settings-section-general").is_some());
+    assert!(rt.find("settings-section-updates").is_some());
+    assert!(rt.find("settings-section-about").is_some());
+    assert!(rt.find("settings-language").is_some());
+
+    click(&mut rt, "settings-section-updates");
+    assert!(rt.find("settings-updates-status").is_some());
+    assert!(rt.find("updates-check-now").is_some());
+    assert!(rt.find("settings-updates-auto-check").is_some());
+
+    click(&mut rt, "settings-section-about");
+    assert!(rt.find("settings-about").is_some());
+    assert!(rt.find("settings-about-repo").is_some());
+
+    click(&mut rt, "nav-home");
+    click(&mut rt, "hero-customize");
+    assert_eq!(rt.state.nav, Nav::InstanceSettings);
+    assert!(rt.find("titlebar-instance-nav").is_some());
+    assert!(rt.find("titlebar-instance-back").is_some());
+    assert!(rt.find("settings-ram").is_some());
+    assert!(rt.find("settings-section-performance").is_some());
+
+    click(&mut rt, "settings-section-java");
+    assert!(rt.find("settings-java").is_some());
+    click(&mut rt, "settings-section-display");
+    assert!(rt.find("settings-resolution").is_some());
+    click(&mut rt, "settings-section-launch");
+    assert!(rt.find("settings-verify-every-launch").is_some());
+
+    click(&mut rt, "titlebar-instance-back");
+    assert_eq!(rt.state.nav, Nav::Home);
+    assert!(rt.find("titlebar-instance-nav").is_none());
+}
+
+#[test]
+fn update_check_shows_pill_and_click_downloads_to_restart() {
+    let root = temp_dir("less-update-flow");
+    let payload = b"fake-update-archive".to_vec();
+    let digest = less_hasher::sha256_bytes(&payload);
+    let archive_name = "less-launcher-v0.2.0-windows-x64.zip";
+    let base_payload = payload.clone();
+    let server = less_update::test_support::MockServer::start(|base| {
+        let mut routes = std::collections::HashMap::new();
+        let releases = serde_json::json!([{
+            "tag_name": "v0.2.0",
+            "name": "v0.2.0",
+            "draft": false,
+            "prerelease": false,
+            "assets": [
+                { "name": archive_name, "browser_download_url": format!("{base}/download/win.zip"), "size": base_payload.len() },
+                { "name": "release-notes.json", "browser_download_url": format!("{base}/download/notes.json"), "size": 100 },
+                { "name": "SHA256SUMS.txt", "browser_download_url": format!("{base}/download/sums.txt"), "size": 100 }
+            ]
+        }])
+        .to_string();
+        let notes = serde_json::json!({
+            "version": "0.2.0",
+            "areas": [{ "title": "Launcher Updates", "items": ["Check for updates"] }]
+        })
+        .to_string();
+        routes.insert(
+            "/repos/PlayerNguyen/less-launcher-rust/releases?per_page=100".to_string(),
+            less_update::test_support::MockRoute::ok(releases.into_bytes()),
+        );
+        routes.insert(
+            "/download/win.zip".to_string(),
+            less_update::test_support::MockRoute::ok(payload.clone()),
+        );
+        routes.insert(
+            "/download/notes.json".to_string(),
+            less_update::test_support::MockRoute::ok(notes.into_bytes()),
+        );
+        routes.insert(
+            "/download/sums.txt".to_string(),
+            less_update::test_support::MockRoute::ok(
+                format!("{digest}  {archive_name}\n").into_bytes(),
+            ),
+        );
+        routes
+    });
+
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.update_api_base = Some(server.base_url().to_string());
+        s.update_target = Some(less_update::UpdateTarget::WindowsX64);
+        s.update_production = true;
+        s.real_update = false;
+        s.app_version = "0.0.1".into();
+    });
+    rt.frame(0.0);
+    rt.update(|s, tx| s.check_for_updates(tx));
+    wait_for(&mut rt, |s| {
+        matches!(s.update_status, crate::state::UpdateStatus::Available(_))
+    });
+    rt.frame(0.0);
+    assert!(rt.find("titlebar-update-available").is_some());
+
+    click(&mut rt, "titlebar-update-available");
+    wait_for(&mut rt, |s| {
+        matches!(s.update_status, crate::state::UpdateStatus::Restarting)
+    });
+    rt.frame(0.0);
+    assert!(rt.find("titlebar-update-progress").is_some());
+    assert!(rt.find("titlebar-update-available").is_none());
+    assert!(
+        root.join("cache/updates/0.2.0")
+            .join(archive_name)
+            .is_file()
+    );
+    let pending = root.join("updates/pending-notes.json");
+    assert!(pending.is_file());
+    let notes =
+        less_update::ReleaseNotes::parse(&std::fs::read_to_string(&pending).unwrap()).unwrap();
+    assert_eq!(notes.areas[0].title, "Launcher Updates");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn titlebar_progress_ring_replaces_pill_without_text() {
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.update_status = crate::state::UpdateStatus::Downloading { progress: 0.42 };
+    });
+    rt.frame(0.0);
+    rt.presented("titlebar-update-progress")
+        .expect("progress ring should render");
+    assert!(rt.find("titlebar-update-available").is_none());
+
+    rt.update(|s, _| {
+        s.update_status = crate::state::UpdateStatus::Installing;
+    });
+    rt.frame(0.0);
+    assert!(rt.find("titlebar-update-progress").is_some());
+}
+
+#[test]
+fn release_notes_popup_appears_after_update_and_marks_seen() {
+    let root = temp_dir("less-update-popup");
+    std::fs::create_dir_all(root.join("updates")).unwrap();
+    let store = less_config::ConfigStore::new(root.join("launcher.json"));
+    let mut config = less_config::LauncherConfig::default();
+    config.updates.last_seen_version = "0.0.1".into();
+    store.save(&config).unwrap();
+    let notes = crate::state::sample_release_notes();
+    std::fs::write(
+        root.join("updates/pending-notes.json"),
+        serde_json::to_string_pretty(&notes).unwrap(),
+    )
+    .unwrap();
+
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.launch_data_root = Some(root.clone());
+        s.app_version = "0.2.0".into();
+        s.apply_app_config(store.clone(), config.clone());
+    });
+    rt.frame(0.0);
+    assert_eq!(rt.state.dialog, crate::state::Dialog::ReleaseNotes);
+    assert!(rt.find("dialog-release-notes").is_some());
+    assert!(rt.find("release-notes-got-it").is_some());
+
+    click(&mut rt, "release-notes-got-it");
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    assert!(rt.state.release_notes_popup.is_none());
+    assert!(!root.join("updates/pending-notes.json").exists());
+    assert_eq!(store.load().unwrap().updates.last_seen_version, "0.2.0");
+
+    // Fresh configs never show a popup on first launch.
+    let fresh_store = less_config::ConfigStore::new(root.join("fresh.json"));
+    let mut fresh = less_config::LauncherConfig::default();
+    fresh.updates.last_seen_version = String::new();
+    let mut fresh_state = crate::state::demo_state();
+    fresh_state.launch_data_root = Some(root.clone());
+    fresh_state.app_version = "0.2.0".into();
+    fresh_state.apply_app_config(fresh_store.clone(), fresh);
+    assert_eq!(fresh_state.dialog, crate::state::Dialog::None);
+    assert!(fresh_state.release_notes_popup.is_none());
+    assert_eq!(
+        fresh_store.load().unwrap().updates.last_seen_version,
+        "0.2.0"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn global_language_persists_in_launcher_config() {
+    let root = temp_dir("less-config-language");
+    let store = less_config::ConfigStore::new(root.join("launcher.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| s.config_store = Some(store.clone()));
+    rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
+    rt.frame(0.0);
+    assert_eq!(store.load().unwrap().language, "vi");
+
+    let mut reopened = crate::state::demo_state();
+    reopened.apply_app_config(store.clone(), store.load().unwrap());
+    assert_eq!(reopened.lang, less_i18n::Lang::Vi);
+    let _ = std::fs::remove_dir_all(&root);
 }
