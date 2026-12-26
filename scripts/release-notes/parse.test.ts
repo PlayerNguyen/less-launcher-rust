@@ -97,7 +97,7 @@ describe("rendering", () => {
 
   test("renders markdown with business areas and indented bullets", () => {
     expect(renderMarkdown(notes)).toBe(
-      "Instances\n - First\n - Second\n\nLauncher\n - Update check\n",
+      "## Instances\n - First\n - Second\n\n## Launcher\n - Update check\n",
     );
   });
 
