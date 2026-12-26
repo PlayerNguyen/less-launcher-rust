@@ -10,6 +10,7 @@ mod nav;
 mod news;
 mod seed;
 mod settings;
+mod theme;
 
 pub use account::*;
 pub use app_data::*;
@@ -21,3 +22,4 @@ pub use nav::*;
 pub use news::*;
 pub use seed::*;
 pub use settings::*;
+pub use theme::*;

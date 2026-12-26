@@ -1,6 +1,6 @@
 //! Named UI scenes used for layout snapshots and tests.
 
-use less_core::Nav;
+use less_core::{Nav, ThemeId};
 
 use super::{Dialog, LessState, Scene};
 
@@ -54,6 +54,16 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.ensure_demo_profile();
             s.nav = Nav::Settings;
             s.lang_select_open = true;
+        }
+        Scene::SettingsLight => {
+            s.ensure_demo_profile();
+            s.theme = ThemeId::Light;
+            s.nav = Nav::Settings;
+        }
+        Scene::SettingsOled => {
+            s.ensure_demo_profile();
+            s.theme = ThemeId::Oled;
+            s.nav = Nav::Settings;
         }
         Scene::CreateDialog
         | Scene::CreateDialogSelect

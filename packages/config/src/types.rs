@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use less_core::ThemeId;
 use serde::{Deserialize, Serialize};
 
 /// Persisted launcher configuration.
@@ -12,6 +13,8 @@ use serde::{Deserialize, Serialize};
 pub struct LauncherConfig {
     /// Interface language code (`vi`, `en`).
     pub language: String,
+    /// Visual theme selected for the launcher.
+    pub theme: ThemeId,
     /// Java executable path used when no per-instance override is set.
     ///
     /// `null` when no Java installation was found automatically.

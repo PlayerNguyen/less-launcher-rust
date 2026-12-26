@@ -7,6 +7,7 @@ mod language_card;
 mod launch_cards;
 mod layout;
 mod ram_card;
+mod theme_card;
 
 use less_i18n::{self as i18n, Key};
 use less_ui::section_header;
@@ -24,6 +25,7 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let display_card = display_card::display_card(s, p, lang);
     let launch_cards = launch_cards::launch_cards(s, p, lang);
     let language_card = language_card::language_card(s, p, lang, overlays);
+    let theme_card = theme_card::theme_card(s, p, lang, overlays);
 
     col()
         .key("view-settings")
@@ -34,6 +36,11 @@ pub fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
             p,
             i18n::tr(lang, Key::SettingsTitle),
             i18n::tr(lang, Key::SettingsSubtitle),
+        ))
+        .child(layout::group(
+            p,
+            i18n::tr(lang, Key::SettingsGroupAppearance),
+            theme_card,
         ))
         .child(layout::group(
             p,

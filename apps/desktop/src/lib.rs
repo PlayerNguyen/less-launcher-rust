@@ -44,6 +44,8 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("settings-language-select", |s| {
         apply_scene(s, Scene::SettingsLanguageOpen)
     }),
+    ("settings-light", |s| apply_scene(s, Scene::SettingsLight)),
+    ("settings-oled", |s| apply_scene(s, Scene::SettingsOled)),
     ("create-dialog", |s| apply_scene(s, Scene::CreateDialog)),
     ("create-dialog-select", |s| {
         apply_scene(s, Scene::CreateDialogSelect)

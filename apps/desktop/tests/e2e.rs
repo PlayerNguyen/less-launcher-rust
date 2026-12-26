@@ -23,6 +23,8 @@ const SCENES: &[&str] = &[
     "console",
     "settings",
     "settings-language-select",
+    "settings-light",
+    "settings-oled",
     "create-dialog",
     "create-dialog-select",
     "create-dialog-loading",

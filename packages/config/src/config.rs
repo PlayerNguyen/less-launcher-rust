@@ -20,6 +20,7 @@ impl Default for LauncherConfig {
         let core = AppSettings::default();
         LauncherConfig {
             language: core.language.clone(),
+            theme: core.theme,
             java_path: core.java_path,
             width: core.width,
             height: core.height,
@@ -37,6 +38,7 @@ impl LauncherConfig {
     pub fn from_settings(settings: &AppSettings) -> Self {
         LauncherConfig {
             language: settings.language.clone(),
+            theme: settings.theme,
             java_path: settings.java_path.clone(),
             width: settings.width,
             height: settings.height,
@@ -50,6 +52,7 @@ impl LauncherConfig {
     pub fn to_settings(&self) -> AppSettings {
         let mut settings = AppSettings {
             language: self.language.clone(),
+            theme: self.theme,
             java_path: self.java_path.clone(),
             width: self.width,
             height: self.height,
@@ -148,6 +151,7 @@ mod tests {
         assert_eq!(config.verify_every_launch, core.verify_every_launch);
         assert_eq!(config.default_ram_gb, DEFAULT_RAM_GB);
         assert_eq!(config.language, core.language);
+        assert_eq!(config.theme, core.theme);
         assert_eq!(config.lang(), Lang::En);
 
         let roundtrip = config.to_settings();

@@ -91,5 +91,5 @@ pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
                 .child(cancel_button()),
         );
     }
-    modal_backdrop(shell)
+    modal_backdrop(p, shell)
 }

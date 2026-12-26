@@ -49,7 +49,7 @@ pub(super) fn kit_palette(p: &Palette) -> KitPalette {
         pressed: p.raised,
         contrast_hover: rune::Color::WHITE.alpha(0.10),
         contrast_pressed: rune::Color::WHITE.alpha(0.20),
-        scrim: rune::Color::BLACK.alpha(0.55),
+        scrim: p.scrim,
         depth_top: rune::Color::WHITE,
         depth_bottom: rune::Color::WHITE.alpha(0.0),
         white: rune::Color::WHITE,

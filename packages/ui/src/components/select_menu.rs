@@ -41,7 +41,7 @@ pub fn select_overlays<S: 'static>(
         .shadow(
             elevation::SHADOW_LG_Y,
             elevation::SHADOW_LG_BLUR,
-            Color::BLACK.alpha(elevation::TOAST_ALPHA),
+            p.shadow,
         )
         .anchored(
             spec.trigger_key.clone(),
