@@ -17,6 +17,7 @@ members = [
     "packages/paths",
     "packages/profile",
     "packages/ui",
+    "packages/update",
     "packages/version",
     "packages/worker",
 ]
@@ -44,6 +45,7 @@ less-minecraft = { path = "packages/minecraft" }
 less-paths = { path = "packages/paths" }
 less-profile = { path = "packages/profile" }
 less-ui = { path = "packages/ui" }
+less-update = { path = "packages/update" }
 less-version = { path = "packages/version" }
 
 [profile.dev]

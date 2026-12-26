@@ -528,6 +528,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-update"
+version = "0.0.1"
+dependencies = [
+ "less-error",
+ "less-hasher",
+ "less-http-client",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "less-version"
 version = "0.0.1"
 
