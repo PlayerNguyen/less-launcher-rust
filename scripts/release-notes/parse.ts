@@ -137,7 +137,7 @@ export function mergeReleaseNotes(versionTag: string, contributions: ReleaseArea
 /** Renders the human-readable release note format:
  *
  * ```
- * Area
+ * ## Area
  *  - item
  * ```
  */
@@ -146,7 +146,7 @@ export function renderMarkdown(notes: ReleaseNotes): string {
     return "";
   }
   const blocks = notes.areas.map((area) =>
-    [area.title, ...area.items.map((item) => ` - ${item}`)].join("\n"),
+    [`## ${area.title}`, ...area.items.map((item) => ` - ${item}`)].join("\n"),
   );
   return `${blocks.join("\n\n")}\n`;
 }
