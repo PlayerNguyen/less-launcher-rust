@@ -1,16 +1,8 @@
-use less_minecraft::{AuthInfo, LaunchOptions, LaunchPaths};
+use less_minecraft::{AuthInfo, LaunchCommand, LaunchOptions, LaunchPaths};
 
 use super::*;
 
-#[cfg(unix)]
-#[test]
-fn spawns_directly_and_streams_both_output_streams() {
-    use std::fs;
-    use std::os::unix::fs::PermissionsExt;
-    use std::sync::atomic::AtomicBool;
-    use std::sync::{Arc, Mutex};
-
-    use less_minecraft::LaunchCommand;
+fn temp_game_dir() -> std::path::PathBuf {
     let root = std::env::temp_dir().join(format!(
         "less-launch-process-{}-{}",
         std::process::id(),
@@ -19,7 +11,35 @@ fn spawns_directly_and_streams_both_output_streams() {
             .unwrap()
             .as_nanos()
     ));
-    fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&root).unwrap();
+    root
+}
+
+fn spawn_and_wait(command: LaunchCommand, root: &std::path::Path) -> (ProcessExit, Vec<String>) {
+    use std::sync::atomic::AtomicBool;
+    use std::sync::{Arc, Mutex};
+
+    let slot: ChildSlot = Arc::new(Mutex::new(None));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let running = spawn_game(&command, root, slot, tx, None).unwrap();
+    let exit = running
+        .wait(Arc::new(AtomicBool::new(false)))
+        .unwrap()
+        .unwrap();
+    let mut messages = Vec::new();
+    while let Ok(update) = rx.try_recv() {
+        messages.push(update.message);
+    }
+    (exit, messages)
+}
+
+#[cfg(unix)]
+#[test]
+fn spawns_directly_and_streams_both_output_streams() {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = temp_game_dir();
     let script = root.join("fake-java");
     fs::write(
         &script,
@@ -27,8 +47,6 @@ fn spawns_directly_and_streams_both_output_streams() {
     )
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
-    let slot: ChildSlot = Arc::new(Mutex::new(None));
-    let (tx, rx) = std::sync::mpsc::channel();
     let command = LaunchCommand {
         java: script,
         jvm_args: vec![],
@@ -36,19 +54,39 @@ fn spawns_directly_and_streams_both_output_streams() {
         game_args: vec!["arg1".into()],
         classpath: Vec::new(),
     };
-    let running = spawn_game(&command, &root, slot.clone(), tx, None).unwrap();
-    let exit = running
-        .wait(Arc::new(AtomicBool::new(false)))
-        .unwrap()
-        .unwrap();
+    let (exit, messages) = spawn_and_wait(command, &root);
     assert_eq!(exit.code, Some(3));
     assert!(!exit.success);
-    let mut messages = Vec::new();
-    while let Ok(update) = rx.try_recv() {
-        messages.push(update.message);
-    }
-    assert!(messages.iter().any(|m| m.contains("out:") && m.contains("arg1")));
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("out:") && m.contains("arg1"))
+    );
     assert!(messages.iter().any(|m| m.contains("err-line")));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[cfg(windows)]
+#[test]
+fn spawns_without_console_window_and_streams_output() {
+    use std::fs;
+    use std::path::PathBuf;
+
+    let root = temp_game_dir();
+    let command = LaunchCommand {
+        java: PathBuf::from("cmd.exe"),
+        jvm_args: vec!["/C".into(), "echo".into(), "out".into()],
+        main_class: "Main".into(),
+        game_args: vec!["arg1".into()],
+        classpath: Vec::new(),
+    };
+    let (exit, messages) = spawn_and_wait(command, &root);
+    assert!(exit.success);
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("out") && m.contains("arg1"))
+    );
     let _ = fs::remove_dir_all(&root);
 }
 

@@ -25,14 +25,7 @@ pub fn spawn_game(
 ) -> Result<RunningProcess> {
     fs::create_dir_all(game_dir)
         .map_err(|err| io_context("cannot create game directory", game_dir, &err))?;
-    let mut child = Command::new(&command.java)
-        .args(&command.jvm_args)
-        .arg(&command.main_class)
-        .args(&command.game_args)
-        .current_dir(game_dir)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+    let mut child = build_command(command, game_dir)
         .spawn()
         .map_err(|err| {
             let mut message = format!("cannot start Java executable {}", command.java.display());
@@ -70,6 +63,28 @@ pub fn spawn_game(
         child_slot,
         readers,
     })
+}
+
+/// Builds the Java command with piped output and, on Windows, no console window.
+fn build_command(command: &LaunchCommand, game_dir: &Path) -> Command {
+    let mut cmd = Command::new(&command.java);
+    cmd.args(&command.jvm_args)
+        .arg(&command.main_class)
+        .args(&command.game_args)
+        .current_dir(game_dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+
+        // Java is a console-subsystem executable; without this flag a GUI launcher
+        // allocates a visible console window for the lifetime of the game process.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
 }
 
 fn stream_lines<R: std::io::Read>(
