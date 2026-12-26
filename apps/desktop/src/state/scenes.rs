@@ -12,6 +12,9 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
     if super::scene_edit::apply_scene(s, scene) {
         return;
     }
+    if super::scene_update::apply_scene(s, scene) {
+        return;
+    }
     match scene {
         Scene::Default | Scene::Onboarding => {}
         Scene::OnboardingError => {
@@ -49,10 +52,12 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
         Scene::Settings => {
             s.ensure_demo_profile();
             s.nav = Nav::Settings;
+            s.general_settings_section = crate::state::GeneralSettingsSection::General;
         }
         Scene::SettingsLanguageOpen => {
             s.ensure_demo_profile();
             s.nav = Nav::Settings;
+            s.general_settings_section = crate::state::GeneralSettingsSection::General;
             s.lang_select_open = true;
         }
         Scene::SettingsLight => {
@@ -65,6 +70,10 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.theme = ThemeId::Oled;
             s.nav = Nav::Settings;
         }
+        Scene::SettingsUpdates
+        | Scene::InstanceSettings
+        | Scene::TitlebarUpdateAvailable
+        | Scene::ReleaseNotesDialog => {}
         Scene::CreateDialog
         | Scene::CreateDialogSelect
         | Scene::CreateDialogLoading

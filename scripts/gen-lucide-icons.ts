@@ -58,6 +58,11 @@ const ICONS: Entry[] = [
   { variant: "PanelLeftClose", lucide: "panel-left-close" },
   { variant: "PanelLeftOpen", lucide: "panel-left-open" },
   { variant: "CloudOff", lucide: "cloud-off" },
+  { variant: "ArrowLeft", lucide: "arrow-left" },
+  { variant: "LoaderCircle", lucide: "loader-circle" },
+  { variant: "RefreshCw", lucide: "refresh-cw" },
+  { variant: "Coffee", lucide: "coffee" },
+  { variant: "Monitor", lucide: "monitor" },
 ];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

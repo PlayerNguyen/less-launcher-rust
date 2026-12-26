@@ -23,6 +23,7 @@ pub struct GitHubReleases {
     client: HttpClient,
     repo: String,
     api_base: String,
+    token: Option<String>,
 }
 
 impl GitHubReleases {
@@ -46,7 +47,14 @@ impl GitHubReleases {
             client,
             repo: repo.into(),
             api_base: api_base.into().trim_end_matches('/').to_string(),
+            token: None,
         }
+    }
+
+    /// Adds an optional GitHub token to raise the API rate limit.
+    pub fn with_token(mut self, token: impl Into<String>) -> Self {
+        self.token = Some(token.into());
+        self
     }
 
     /// Fetches releases (newest first as returned by GitHub), skipping non-semver tags.
@@ -55,14 +63,16 @@ impl GitHubReleases {
             "{}/repos/{}/releases?per_page=100",
             self.api_base, self.repo
         );
-        let body = self.client.get_text_with_headers(
-            &url,
-            &[
-                ("Accept", "application/vnd.github+json"),
-                ("X-GitHub-Api-Version", "2022-11-28"),
-                ("User-Agent", USER_AGENT),
-            ],
-        )?;
+        let auth = self.token.as_deref().map(|token| format!("Bearer {token}"));
+        let mut headers = vec![
+            ("Accept", "application/vnd.github+json"),
+            ("X-GitHub-Api-Version", "2022-11-28"),
+            ("User-Agent", USER_AGENT),
+        ];
+        if let Some(auth) = auth.as_deref() {
+            headers.push(("Authorization", auth));
+        }
+        let body = self.client.get_text_with_headers(&url, &headers)?;
         let raw: Vec<RawRelease> = serde_json::from_str(&body)?;
         Ok(raw.into_iter().filter_map(parse_release).collect())
     }

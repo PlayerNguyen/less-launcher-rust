@@ -19,7 +19,6 @@ pub fn get(key: Key) -> &'static str {
         Key::SidebarAccountLabel => "Account: {name}",
         Key::SidebarAccountAbout => "About",
         Key::SidebarAccountLogout => "Log out",
-        Key::StatusReady => "Ready",
 
         Key::LaunchSelectInstance => "Select instance",
         Key::LaunchInstanceCaption => "Instance",
@@ -48,7 +47,9 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingSetupBadge => "Profile setup",
         Key::OnboardingHeadline1 => "One name.",
         Key::OnboardingHeadline2 => "A whole new world.",
-        Key::OnboardingIntro => "Pick a username to create your player profile. You can add a Microsoft account or switch instances at any time.",
+        Key::OnboardingIntro => {
+            "Pick a username to create your player profile. You can add a Microsoft account or switch instances at any time."
+        }
         Key::OnboardingFooter => "Written in Rust · Rune UI",
         Key::OnboardingProfileMeta => "Offline profile  ·  Stored on this device",
         Key::OnboardingUsernameLabel => "Username",
@@ -58,7 +59,9 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingSubmitText => "Create profile & start",
         Key::OnboardingTitle => "Create profile",
         Key::OnboardingSubtitle => "Enter your username to get started.",
-        Key::OnboardingFootnote => "You can add a Microsoft account from the Accounts tab after entering the app.",
+        Key::OnboardingFootnote => {
+            "You can add a Microsoft account from the Accounts tab after entering the app."
+        }
 
         Key::HomeNoInstancesTitle => "No instances in this profile",
         Key::HomeNoInstancesBody => "Create an instance with the instance wizard to start playing.",
@@ -80,7 +83,9 @@ pub fn get(key: Key) -> &'static str {
         Key::SelectInstanceLabel => "Select {name}",
 
         Key::InstancesEmpty => "No instances match your search.",
-        Key::InstancesEmptyNone => "This profile doesn't have any instances yet. Create one with New.",
+        Key::InstancesEmptyNone => {
+            "This profile doesn't have any instances yet. Create one with New."
+        }
         Key::InstancesTitle => "Instances",
         Key::InstancesSubtitle => "Instances owned by {name}.",
         Key::InstancesSearchLabel => "Search instances",
@@ -124,7 +129,9 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsAutoDetectToast => "Auto-detected Java",
         Key::SettingsJavaDetectNotFound => "No Java {major} installation found",
         Key::SettingsJreTitle => "Download JRE",
-        Key::SettingsJreHint => "No Java installation was found. Pick a major version to download from Adoptium:",
+        Key::SettingsJreHint => {
+            "No Java installation was found. Pick a major version to download from Adoptium:"
+        }
         Key::SettingsJreVersion => "Version",
         Key::SettingsJreUrl => "Download URL",
         Key::SettingsJreDownload => "Download",
@@ -132,7 +139,9 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsJreDownloaded => "Installed JRE {major}",
         Key::SettingsJreDownloadFailed => "Failed to download JRE {major}: {error}",
         Key::SettingsJavaProfilesTitle => "Java profiles",
-        Key::SettingsJavaProfilesHint => "Select a Java profile to download a runtime or edit JVM arguments.",
+        Key::SettingsJavaProfilesHint => {
+            "Select a Java profile to download a runtime or edit JVM arguments."
+        }
         Key::SettingsJavaProfileAdd => "Add Java profile",
         Key::SettingsJavaProfileInstalled => "Installed",
         Key::SettingsJavaProfileMissing => "Not installed",
@@ -146,7 +155,9 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsJavaProfileBrowseFailed => "Could not open file picker: {error}",
         Key::SettingsJavaProfileMajor => "Java version",
         Key::SettingsJavaProfilePath => "Java executable path",
-        Key::SettingsJavaProfilesEmpty => "No Java profiles yet. Add one to download or select a runtime.",
+        Key::SettingsJavaProfilesEmpty => {
+            "No Java profiles yet. Add one to download or select a runtime."
+        }
         Key::SettingsJvmArgs => "JVM arguments",
         Key::SettingsJvmAuto => "-Xmx is added automatically",
         Key::SettingsWindowSize => "Game window size",
@@ -154,7 +165,9 @@ pub fn get(key: Key) -> &'static str {
         Key::SettingsWidth => "Width",
         Key::SettingsHeight => "Height",
         Key::SettingsAutoConsoleHint => "Switch to the Logs tab to follow mod download progress.",
-        Key::SettingsVerifyEveryLaunchHint => "Hash cached assets, libraries and runtime files again before launching. Slower startup; leave off for faster launches.",
+        Key::SettingsVerifyEveryLaunchHint => {
+            "Hash cached assets, libraries and runtime files again before launching. Slower startup; leave off for faster launches."
+        }
         Key::SettingsTitle => "Settings",
         Key::SettingsSubtitle => "Default configuration for Java, memory and launch behaviour.",
         Key::SettingsGroupAppearance => "Appearance",
@@ -170,6 +183,48 @@ pub fn get(key: Key) -> &'static str {
         Key::ThemeDark => "Dark",
         Key::ThemeOled => "OLED",
         Key::ThemeLight => "Light",
+        Key::InstanceSettingsTitle => "Instance settings",
+        Key::InstanceSettingsSubtitle => {
+            "Memory, Java, display and launch options for this instance."
+        }
+        Key::InstanceSettingsBack => "Back",
+        Key::InstanceSettingsCrumbInstances => "Instances",
+        Key::InstanceSettingsCrumbSettings => "Settings",
+        Key::InstanceSettingsMenu => "Instance settings",
+        Key::GeneralSettingsTitle => "Settings",
+        Key::GeneralSettingsSubtitle => "Launcher-wide preferences.",
+        Key::GeneralSectionGeneral => "General",
+        Key::GeneralSectionUpdates => "Updates",
+        Key::GeneralSectionAbout => "About",
+        Key::GeneralAboutRepository => "GitHub repository",
+        Key::UpdatesTitle => "Launcher updates",
+        Key::UpdatesSubtitle => "Check GitHub Releases for a newer launcher build.",
+        Key::UpdatesAutoCheck => "Check for updates automatically",
+        Key::UpdatesAutoCheckHint => {
+            "Checks on startup and every 24 hours. Updates are never downloaded automatically."
+        }
+        Key::UpdatesCheckNow => "Check for updates",
+        Key::UpdatesChecking => "Checking for updates...",
+        Key::UpdatesUpToDate => "You're on the latest version.",
+        Key::UpdatesAvailable => {
+            "Update {version} is available. Click the update indicator in the title bar to download and install it."
+        }
+        Key::UpdatesDownloading => "Downloading update... {percent}%",
+        Key::UpdatesVerifying => "Verifying update...",
+        Key::UpdatesInstalling => "Installing update...",
+        Key::UpdatesRestarting => "Restarting to finish the update...",
+        Key::UpdatesFailed => "Update check failed: {error}",
+        Key::UpdatesIdle => "Not checked yet.",
+        Key::UpdatesLastChecked => "Last checked: {time}",
+        Key::UpdatesUnavailableDev => "Updates are only available in production builds.",
+        Key::UpdatesUnsupported => "Auto-update is not supported on this build.",
+        Key::UpdatesFailedToast => "Update failed: {error}",
+        Key::UpdateAvailable => "Update available",
+        Key::UpdateDownloadingPercent => "Downloading update... {percent}%",
+        Key::ReleaseNotesTitle => "What's new in {version}",
+        Key::ReleaseNotesSubtitle => "Release notes from the update you just installed.",
+        Key::ReleaseNotesGotIt => "Got it",
+        Key::ReleaseNotesEmpty => "No release notes were provided for this version.",
 
         Key::DialogClose => "Close",
         Key::AboutTitle => "About Less Launcher",
@@ -178,7 +233,9 @@ pub fn get(key: Key) -> &'static str {
         Key::AboutBuildEnvironment => "Build environment",
         Key::LogoutConfirmTitle => "Log out?",
         Key::LogoutConfirmSubtitle => "Log out of {name}?",
-        Key::LogoutConfirmBody => "All instances and settings owned by this profile will be lost. This cannot be undone.",
+        Key::LogoutConfirmBody => {
+            "All instances and settings owned by this profile will be lost. This cannot be undone."
+        }
         Key::LogoutConfirmAction => "Log out",
         Key::CreateInstanceTitle => "New instance",
         Key::WizardNameLabel => "Name",
@@ -193,7 +250,9 @@ pub fn get(key: Key) -> &'static str {
         Key::WizardLatest => "Latest",
         Key::WizardManifestLoadingShort => "Loading...",
         Key::WizardManifestOfflineShort => "{count} offline",
-        Key::WizardManifestOfflineHelp => "No internet connection. Using built-in Minecraft versions.",
+        Key::WizardManifestOfflineHelp => {
+            "No internet connection. Using built-in Minecraft versions."
+        }
         Key::WizardPreviewLabel => "Instance preview",
         Key::FieldInstanceName => "Instance name",
         Key::PlaceholderInstanceName => "e.g. Survival 1.21",
@@ -224,11 +283,15 @@ pub fn get(key: Key) -> &'static str {
         Key::DeleteInstanceSubtitle => "This removes the instance record from the active profile.",
         Key::DeleteInstanceBody => "Delete \"{name}\" from this profile?",
         Key::DeleteInstanceFolderToggle => "Also delete game folder",
-        Key::DeleteInstanceFolderHint => "Deletes saves, mods, configs and other files in this instance's folder. Shared assets, libraries, versions and runtimes are kept.",
+        Key::DeleteInstanceFolderHint => {
+            "Deletes saves, mods, configs and other files in this instance's folder. Shared assets, libraries, versions and runtimes are kept."
+        }
         Key::DeleteInstanceConfirm => "Delete instance",
         Key::ToastInstanceUpdated => "Updated instance {name}",
         Key::ToastInstanceDeleted => "Deleted instance {name}",
-        Key::ToastInstanceFolderCleanupFailed => "Deleted {name}, but could not remove its folder: {error}",
+        Key::ToastInstanceFolderCleanupFailed => {
+            "Deleted {name}, but could not remove its folder: {error}"
+        }
         Key::ErrInstanceDeleteNotFound => "Instance not found in the active profile.",
         Key::ToastLoggedOut => "Logged out {name}",
         Key::AddAccountTitle => "Add account",
@@ -236,7 +299,9 @@ pub fn get(key: Key) -> &'static str {
         Key::FieldUsername => "Account name",
         Key::PlaceholderUsername => "e.g. Steve_VN",
         Key::AddAccountNoteOffline => "Offline profiles are stored on this device only.",
-        Key::AddAccountNoteMicrosoft => "Microsoft sign-in uses the device-code flow; launching shows a code and verification link in Logs.",
+        Key::AddAccountNoteMicrosoft => {
+            "Microsoft sign-in uses the device-code flow; launching shows a code and verification link in Logs."
+        }
         Key::AccountKindSwitchHint => "{kind} · click to switch",
         Key::FieldAccountKind => "Account type",
 
@@ -245,7 +310,9 @@ pub fn get(key: Key) -> &'static str {
         Key::ErrUsernameCharacters => "Username may only contain letters, digits and underscores.",
         Key::ErrInstanceNameEmpty => "Enter an instance name.",
         Key::ErrInstanceVersionRequired => "Choose a Minecraft version.",
-        Key::ErrInstanceVersionUnsupported => "This Minecraft version isn't supported by the selected provider.",
+        Key::ErrInstanceVersionUnsupported => {
+            "This Minecraft version isn't supported by the selected provider."
+        }
         Key::ErrInstanceProviderUnsupported => "This instance provider isn't available.",
         Key::ErrInstanceWizardArgument => "Please fill in {field}.",
         Key::ErrAccountNameEmpty => "Account name cannot be empty.",
@@ -261,7 +328,9 @@ pub fn get(key: Key) -> &'static str {
         Key::ToastAccountAdded => "Added account {name}",
         Key::ToastLanguageChanged => "Interface language changed",
         Key::InstanceNeverPlayed => "Never played",
-        Key::InstanceNewDescription => "New instance created in Less Launcher. You can tune RAM and JVM arguments in Settings.",
+        Key::InstanceNewDescription => {
+            "New instance created in Less Launcher. You can tune RAM and JVM arguments in Settings."
+        }
         Key::NewsTagNew => "NEW",
     }
 }

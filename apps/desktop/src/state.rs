@@ -8,12 +8,18 @@ mod java;
 mod launch;
 mod profile;
 mod scene_edit;
+mod scene_update;
 mod scenes;
 mod settings;
+mod update;
 mod wizard;
 
 pub use instance_edit::{EditErrorField, InstanceEditDraft};
+#[cfg(test)]
+pub(crate) use scene_update::sample_release_notes;
 pub use scenes::apply_scene;
+pub use settings::{GeneralSettingsSection, InstanceSettingsSection};
+pub use update::{UpdateAvailableInfo, UpdateJob, UpdateJobKind, UpdateJobOutcome, UpdateStatus};
 pub use wizard::{WizardErrorField, WizardManifestStatus, WizardPreview};
 
 use std::collections::HashMap;
@@ -54,6 +60,7 @@ pub enum Dialog {
     AddAccount,
     About,
     LogoutConfirm,
+    ReleaseNotes,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +78,10 @@ pub enum Scene {
     SettingsLanguageOpen,
     SettingsLight,
     SettingsOled,
+    SettingsUpdates,
+    InstanceSettings,
+    TitlebarUpdateAvailable,
+    ReleaseNotesDialog,
     CreateDialog,
     CreateDialogSelect,
     CreateDialogLoading,
@@ -139,6 +150,32 @@ pub struct LessState {
     pub profile_settings: HashMap<String, AppSettings>,
     /// Persistent profile store; `None` for in-memory/demo/test states.
     pub profile_store: Option<less_profile::ProfileStore>,
+    /// Persistent global launcher config store; `None` for in-memory/demo/test states.
+    pub config_store: Option<less_config::ConfigStore>,
+    /// Launcher-wide config (language, update preferences).
+    pub app_config: less_config::LauncherConfig,
+    /// Auto-update state shown in the titlebar and settings.
+    pub update_status: UpdateStatus,
+    /// Active background update job, if any.
+    pub update_job: Option<UpdateJob>,
+    /// Optional GitHub API base override for tests and mirrors.
+    pub update_api_base: Option<String>,
+    /// Whether update jobs use the real network/apply flow.
+    pub real_update: bool,
+    /// Whether this build may install updates (production builds only).
+    pub update_production: bool,
+    /// Optional explicit target override for tests.
+    pub update_target: Option<less_update::UpdateTarget>,
+    /// Version compared against GitHub releases.
+    pub app_version: String,
+    /// Release notes shown in the post-update popup.
+    pub release_notes_popup: Option<less_update::ReleaseNotes>,
+    /// Selected section in General settings.
+    pub general_settings_section: GeneralSettingsSection,
+    /// Selected section in Instance settings.
+    pub instance_settings_section: InstanceSettingsSection,
+    /// View to return to from Instance settings.
+    pub instance_settings_return: Nav,
     /// Active background JRE download, if any.
     pub java_download: Option<JavaDownloadJob>,
     /// Release versions loaded from the Minecraft version manifest, newest first.
@@ -256,6 +293,19 @@ impl Default for LessState {
             active_account: 0,
             profile_settings: HashMap::new(),
             profile_store: None,
+            config_store: None,
+            app_config: less_config::LauncherConfig::default(),
+            update_status: UpdateStatus::Idle,
+            update_job: None,
+            update_api_base: None,
+            real_update: false,
+            update_production: false,
+            update_target: None,
+            app_version: less_version::version().to_string(),
+            release_notes_popup: None,
+            general_settings_section: GeneralSettingsSection::default(),
+            instance_settings_section: InstanceSettingsSection::default(),
+            instance_settings_return: Nav::Home,
             java_download: None,
             wizard_versions: None,
             wizard_manifest_job: None,
@@ -329,6 +379,18 @@ pub fn load_persisted_state() -> LessState {
             state.profile_store = Some(store);
             state.auto_fetch_manifest = true;
             state.real_launch = true;
+            state.real_update = true;
+            state.update_production = less_version::build_env() == "production";
+            state.app_version = less_version::version().to_string();
+            match less_config::ensure_app_config() {
+                Ok((config_store, config)) => {
+                    state.apply_app_config(config_store, config);
+                }
+                Err(err) => {
+                    eprintln!("[LessLauncher] Could not load config: {err}");
+                }
+            }
+            state.cleanup_update_backups();
             state
         }
         Err(err) => {
@@ -413,6 +475,7 @@ impl LessState {
             || !self.toasts.is_empty()
             || self.java_download.is_some()
             || self.wizard_manifest_job.is_some()
+            || self.update_job.is_some()
         {
             let delay = if self.launch.is_active() && !self.launch.phase().is_running() {
                 Duration::from_millis(80)
@@ -420,6 +483,9 @@ impl LessState {
                 Duration::from_millis(100)
             };
             tx.wake_after(delay);
+        }
+        if let Some(remaining) = self.update_check_delay_secs() {
+            tx.wake_after(Duration::from_secs(remaining.clamp(1, 3600)));
         }
     }
 
@@ -517,6 +583,9 @@ pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
         dirty = true;
     }
     if s.poll_manifest_fetch() {
+        dirty = true;
+    }
+    if s.poll_update(tx) {
         dirty = true;
     }
     let updates = s.launch.poll(t);

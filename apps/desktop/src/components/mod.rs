@@ -12,12 +12,11 @@ mod delete_instance_dialog;
 mod dialog;
 mod dialog_layout;
 mod dialog_shell;
-mod form_error;
 mod discover;
 mod edit_instance_dialog;
+mod form_error;
 mod grid_rows;
 mod home;
-mod logout_dialog;
 mod instance_actions;
 mod instance_menu;
 mod instance_summary;
@@ -27,16 +26,19 @@ mod jre_download_table;
 mod launch_bar;
 mod loader_visual;
 mod logo_mark;
+mod logout_dialog;
 mod meta_chip;
-mod read_only_row;
-mod selectable_title;
 mod nav_item;
 mod onboarding;
+mod read_only_row;
+mod release_notes_dialog;
+mod selectable_title;
 mod settings;
 mod sidebar;
-mod status_ready;
 mod titlebar;
 mod titlebar_icon_button;
+mod titlebar_nav;
+mod titlebar_update;
 mod toasts;
 
 #[cfg(test)]
@@ -67,19 +69,15 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
         Nav::Discover => discover::view(s, &p),
         Nav::Accounts => accounts::view(s, &p),
         Nav::Console => console::view(s, &p),
-        Nav::Settings => settings::view(s, &p, &mut overlays),
+        Nav::Settings => settings::general_view(s, &p, &mut overlays),
+        Nav::InstanceSettings => settings::instance_view(s, &p, &mut overlays),
     };
     let screen = col()
         .key("app-window")
         .w_full()
         .h_full()
         .fill(p.bg)
-        .child(titlebar::titlebar(
-            &p,
-            s.lang,
-            cx.is_maximized(),
-            s.sidebar_compact,
-        ))
+        .child(titlebar::titlebar(s, &p, cx.is_maximized()))
         .child(el().w_full().h(less_ui::control::BORDER).fill(p.line_soft))
         .child(
             row()
