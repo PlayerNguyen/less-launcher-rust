@@ -38,6 +38,18 @@ impl HttpClient {
         Ok(serde_json::from_str(&body)?)
     }
 
+    /// Fetches a small text document with extra request headers (for example GitHub API calls).
+    pub fn get_text_with_headers(&self, url: &str, headers: &[(&str, &str)]) -> Result<String> {
+        let mut request = self.metadata_agent.get(url);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let mut response = request
+            .call()
+            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
+        read_success_body(&mut response, url)
+    }
+
     /// Starts a streaming GET for large downloads using the long download timeout.
     pub fn get_download(&self, url: &str) -> Result<ureq::http::Response<ureq::Body>> {
         self.download_agent
