@@ -3,7 +3,6 @@
 mod content;
 mod frame;
 mod pixels;
-mod progress;
 mod style;
 
 #[cfg(test)]
@@ -26,7 +25,5 @@ pub(super) fn play_button(
     let tone = style::PlayTone::for_state(p, has_instance, phase);
     let label = i18n::launch_button_label(s.lang, phase);
     let content = content::play_content(&tone, label);
-    let progress = (tone.kind == style::ToneKind::Busy)
-        .then(|| progress::launch_progress(p, s.launch.progress()));
-    frame::play_frame(p, &tone, label, content, progress)
+    frame::play_frame(p, &tone, label, content)
 }

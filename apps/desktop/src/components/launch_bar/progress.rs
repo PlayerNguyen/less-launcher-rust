@@ -1,30 +1,22 @@
-//! Segmented XP-style progress bar inside the launch button while busy.
+//! Scoreboard-styled segmented progress bar along the top of the launch bar.
 
-use less_ui::{Palette, control, radius, spacing};
+use less_ui::{Palette, spacing};
 use rune::{Color, El, Shape, el, row};
 
 pub(super) fn launch_progress(p: &Palette, percent: u8) -> El {
     let frac = f32::from(percent.min(100)) / 100.0;
     let fill_color = p.accent_bright;
     let fill = el()
-        .key("play-progress-fill")
+        .key("launch-progress-fill")
         .h_full()
         .grow(frac.max(0.0001))
         .shape_with(move |[w, h], _| segmented_shape(w, h, fill_color));
     let spacer = el().h_full().grow((1.0 - frac).max(0.0001));
     row()
-        .key("play-progress")
-        .pin(
-            Some(spacing::S2_5),
-            None,
-            Some(spacing::S2_5),
-            Some(spacing::S1_5),
-        )
+        .key("launch-progress")
+        .w_full()
         .h(spacing::S1)
-        .radius(radius::SM)
-        .clip_rounded(radius::SM)
         .fill(p.bg_deep.alpha(0.72))
-        .border(control::BORDER, p.accent_line.alpha(0.6))
         .a11y_hidden()
         .child(fill)
         .child(spacer)

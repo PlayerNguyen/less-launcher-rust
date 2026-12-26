@@ -15,7 +15,6 @@ pub(super) fn play_frame(
     tone: &PlayTone,
     label: &str,
     content: El,
-    progress: Option<El>,
 ) -> El {
     let inner_radius = radius::LG - RING_WIDTH;
     let mut root = row()
@@ -89,9 +88,6 @@ pub(super) fn play_frame(
                 .a11y_hidden(),
         )
         .child(content);
-    if let Some(progress) = progress {
-        surface = surface.child(progress);
-    }
     root = root.child(surface);
     root
 }
