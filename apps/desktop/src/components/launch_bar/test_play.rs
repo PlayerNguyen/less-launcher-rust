@@ -37,7 +37,7 @@ fn segmented_progress_sits_at_the_top_of_the_launch_bar() {
     assert_eq!(progress[0], bar[0]);
     assert_eq!(progress[1], bar[1]);
     assert_eq!(progress[2], bar[2]);
-    assert_eq!(progress[3], less_ui::spacing::S1);
+    assert_eq!(progress[3], less_ui::control::LAUNCH_PROGRESS);
     assert!(progress[1] + progress[3] <= play[1]);
     let idle_fill = rt
         .presented("launch-progress-fill")
