@@ -9,7 +9,7 @@ pub(crate) fn loader_visual(loader: Loader, p: &Palette) -> (Icon, Color) {
     match loader {
         Loader::Vanilla => (Icon::Minecraft, p.loader_color(Loader::Vanilla)),
         Loader::Fabric => (Icon::Fabric, p.loader_color(Loader::Fabric)),
-        Loader::Forge => (Icon::Package, p.loader_color(Loader::Forge)),
-        Loader::NeoForge => (Icon::Cpu, p.loader_color(Loader::NeoForge)),
+        Loader::Forge => (Icon::Forge, p.loader_color(Loader::Forge)),
+        Loader::NeoForge => (Icon::NeoForge, p.loader_color(Loader::NeoForge)),
     }
 }
