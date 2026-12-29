@@ -24,6 +24,8 @@ pub mod command {
 pub mod download;
 /// Error and cancellation helpers.
 pub mod error;
+/// Fabric loader profile resolution.
+pub mod fabric;
 /// Loader/profile validation.
 pub mod loader;
 /// Maven coordinate helpers (re-exported from `less-minecraft`).

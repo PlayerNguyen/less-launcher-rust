@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
 
-use less_core::LogLevel;
+use less_core::{Loader, LogLevel};
 use less_error::Result;
 use less_http_client::HttpClient;
 use less_logging::LogFactory;
@@ -59,12 +59,27 @@ fn execute_launch(
         LogLevel::Info,
         format!("[Launcher] Fetching version manifest and Minecraft {version_id}..."),
     );
-    let resolved = resolve_selected_version(
-        &client,
-        &request.endpoints.manifest_url,
-        version_id,
-        &platform,
-    )?;
+    let resolved = match request.instance.loader {
+        Loader::Vanilla => resolve_selected_version(
+            &client,
+            &request.endpoints.manifest_url,
+            version_id,
+            &platform,
+        )?,
+        Loader::Fabric => crate::fabric::resolve_fabric_version(
+            &client,
+            &request.endpoints.manifest_url,
+            &request.endpoints.fabric_meta_base_url,
+            version_id,
+            request.instance.loader_version.as_deref(),
+            &platform,
+        )?,
+        other => {
+            return Err(less_error::Error::Unsupported(format!(
+                "{other} loader profiles are not implemented yet"
+            )));
+        }
+    };
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
     reporter.log(
         LogLevel::Info,

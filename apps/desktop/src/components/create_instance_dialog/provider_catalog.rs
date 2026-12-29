@@ -42,10 +42,6 @@ pub(super) struct PlannedProvider {
 
 pub(super) const PLANNED_PROVIDERS: &[PlannedProvider] = &[
     PlannedProvider {
-        id: "fabric",
-        label: Key::WizardFabricName,
-    },
-    PlannedProvider {
         id: "neoforge",
         label: Key::WizardNeoForgeName,
     },

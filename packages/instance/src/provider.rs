@@ -13,6 +13,7 @@ use std::sync::LazyLock;
 
 use less_error::{Error, Result};
 
+use crate::fabric_provider::FabricInstanceProvider;
 use crate::types::InstanceSpec;
 use crate::vanilla_provider::VanillaMinecraftInstanceProvider;
 
@@ -155,13 +156,14 @@ pub trait InstanceProvider: Send + Sync {
 static PROVIDERS: LazyLock<Vec<&'static dyn InstanceProvider>> = LazyLock::new(|| {
     let vanilla: &'static dyn InstanceProvider =
         Box::leak(Box::new(VanillaMinecraftInstanceProvider::new()));
-    vec![vanilla]
+    let fabric: &'static dyn InstanceProvider =
+        Box::leak(Box::new(FabricInstanceProvider::new()));
+    vec![vanilla, fabric]
 });
 
 /// Returns every instance provider the launcher can offer right now.
 ///
-/// Only vanilla Minecraft is available at the moment; Fabric and NeoForge are intentionally not
-/// registered yet.
+/// Vanilla and Fabric Minecraft are available; NeoForge is not registered yet.
 pub fn available_providers() -> &'static [&'static dyn InstanceProvider] {
     PROVIDERS.as_slice()
 }
@@ -194,12 +196,13 @@ mod tests {
     use less_core::Loader;
 
     #[test]
-    fn registry_offers_only_the_vanilla_provider_for_now() {
+    fn registry_offers_vanilla_and_fabric_providers() {
         let providers = available_providers();
-        assert_eq!(providers.len(), 1);
+        assert_eq!(providers.len(), 2);
         assert_eq!(providers[0].id(), "vanilla");
+        assert_eq!(providers[1].id(), "fabric");
         assert!(find_provider("vanilla").is_some());
-        assert!(find_provider("fabric").is_none());
+        assert!(find_provider("fabric").is_some());
         assert!(find_provider("neoforge").is_none());
     }
 
@@ -225,10 +228,9 @@ mod tests {
         assert_eq!(spec.provider, "vanilla");
         assert_eq!(spec.minecraft_version, "1.20.1");
 
-        assert!(matches!(
-            create_instance_spec("fabric", "fabric-1", &values),
-            Err(Error::Unsupported(_))
-        ));
+        let fabric = create_instance_spec("fabric", "fabric-1", &values).unwrap();
+        assert_eq!(fabric.loader, Loader::Fabric);
+        assert_eq!(fabric.provider, "fabric");
         assert!(matches!(
             create_instance_spec("neoforge", "neoforge-1", &values),
             Err(Error::Unsupported(_))

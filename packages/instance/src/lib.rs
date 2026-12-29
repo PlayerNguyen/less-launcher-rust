@@ -12,6 +12,8 @@
 //! - [`InstanceSpec`] and [`LoaderInstance`] back concrete loader implementations such as
 //!   [`VanillaInstance`], created from a spec through [`create_instance`].
 
+pub mod fabric;
+pub mod fabric_provider;
 pub mod factory;
 pub mod instance;
 pub mod provider;
@@ -19,6 +21,10 @@ pub mod types;
 pub mod vanilla;
 pub mod vanilla_provider;
 
+pub use fabric::FabricInstance;
+pub use fabric_provider::{
+    ARG_FABRIC_LOADER_VERSION, FABRIC_PROVIDER_ID, FabricInstanceProvider,
+};
 pub use factory::{available_loaders, create_instance, is_loader_supported};
 pub use instance::LoaderInstance;
 pub use provider::{

@@ -294,6 +294,8 @@ pub fn get(key: Key) -> &'static str {
         Key::FieldInstanceName => "Instance name",
         Key::PlaceholderInstanceName => "e.g. Survival 1.21",
         Key::FieldMcVersion => "Minecraft version",
+        Key::FieldFabricLoader => "Fabric Loader",
+        Key::PlaceholderFabricLoader => "Latest stable (leave empty for auto)",
         Key::FieldModLoader => "Mod loader",
         Key::Cancel => "Cancel",
         Key::CreateInstanceSubmit => "Create instance",

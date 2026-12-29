@@ -3,8 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use less_instance::{
-    ARG_INSTANCE_NAME, InstanceProvider, InstanceWizard, VANILLA_PROVIDER_ID,
-    VanillaMinecraftInstanceProvider,
+    ARG_INSTANCE_NAME, FABRIC_PROVIDER_ID, FabricInstanceProvider, InstanceProvider,
+    InstanceWizard, VANILLA_PROVIDER_ID, VanillaMinecraftInstanceProvider,
 };
 
 use crate::state::{Dialog, LessState, ManifestJob};
@@ -20,9 +20,20 @@ impl LessState {
         }
     }
 
+    pub(crate) fn fabric_provider(&self) -> FabricInstanceProvider {
+        match &self.wizard_versions {
+            Some(versions) if !versions.is_empty() => {
+                FabricInstanceProvider::with_versions(versions.clone())
+            }
+            _ => FabricInstanceProvider::new(),
+        }
+    }
+
     pub(crate) fn wizard_definition_for(&self, provider_id: &str) -> Option<InstanceWizard> {
         if provider_id == VANILLA_PROVIDER_ID {
             Some(self.vanilla_provider().wizard())
+        } else if provider_id == FABRIC_PROVIDER_ID {
+            Some(self.fabric_provider().wizard())
         } else {
             less_instance::find_provider(provider_id).map(|provider| provider.wizard())
         }

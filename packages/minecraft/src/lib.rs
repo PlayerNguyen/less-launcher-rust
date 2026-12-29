@@ -23,6 +23,8 @@ pub mod api;
 pub mod assets;
 /// Well-known Mojang endpoints.
 pub mod endpoints;
+/// Fabric Meta API helpers.
+pub mod fabric;
 /// Launch command builder and placeholder substitution.
 pub mod launch;
 /// Maven coordinate parsing.

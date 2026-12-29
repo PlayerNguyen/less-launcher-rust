@@ -593,10 +593,13 @@ fn create_instance_wizard_groups_providers_and_disables_coming_soon() {
     rt.update(|s, _| s.set_wizard_value("name", "Keep Me"));
     rt.frame(0.0);
     click(&mut rt, "wizard-provider-fabric");
-    assert_eq!(rt.state.wizard_provider, "vanilla");
-    assert_eq!(rt.state.wizard_value("name"), Some("Keep Me"));
+    assert_eq!(rt.state.wizard_provider, "fabric");
+    assert!(rt.find("wizard-arg-fabric_loader_version").is_some());
+    let fabric_name = rt.state.wizard_value("name").unwrap().to_string();
+    assert_eq!(fabric_name.split(' ').count(), 2);
     click(&mut rt, "wizard-provider-vanilla");
-    assert_eq!(rt.state.wizard_value("name"), Some("Keep Me"));
+    assert_eq!(rt.state.wizard_provider, "vanilla");
+    assert_eq!(rt.state.wizard_value("name").map(str::to_string).map(|n| n.split(' ').count()), Some(2));
 }
 
 #[test]
@@ -704,11 +707,41 @@ fn wizard_rejects_unsupported_minecraft_versions() {
     rt.frame(0.0);
     assert_eq!(rt.state.wizard_provider, "fabric");
     assert_eq!(rt.state.dialog, crate::state::Dialog::CreateInstance);
+    rt.update(|s, _| {
+        s.set_wizard_value("name", "Future Fabric");
+        s.set_wizard_value("minecraft_version", "9.9.9");
+    });
     click(&mut rt, "dialog-create");
     assert!(matches!(
         rt.state.dialog_error.as_deref(),
         Some(message) if !message.is_empty()
     ));
+    assert_eq!(rt.state.instances.len(), 4);
+}
+
+#[test]
+fn create_instance_wizard_creates_fabric_instance_with_loader_version() {
+    let mut rt = open_create_runtime();
+    click(&mut rt, "wizard-provider-fabric");
+    rt.update(|s, _| {
+        s.set_wizard_value("name", "Fabric Test");
+        s.set_wizard_value("minecraft_version", "1.20.1");
+        s.set_wizard_value("fabric_loader_version", "0.16.9");
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-create");
+    let instance = rt.state.selected_instance().unwrap();
+    assert_eq!(instance.name, "Fabric Test");
+    assert_eq!(instance.version, "1.20.1");
+    assert_eq!(instance.loader, Loader::Fabric);
+    assert_eq!(instance.provider, "fabric");
+    assert_eq!(instance.loader_version.as_deref(), Some("0.16.9"));
+    assert_eq!(rt.state.dialog, crate::state::Dialog::None);
+    assert!(rt
+        .state
+        .logs
+        .iter()
+        .any(|log| log.message.contains("Minecraft 1.20.1, Fabric, provider fabric")));
 }
 
 #[test]

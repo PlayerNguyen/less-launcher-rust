@@ -14,6 +14,8 @@ pub struct InstanceSpec {
     pub minecraft_version: String,
     /// Loader that provides this instance implementation.
     pub loader: Loader,
+    /// Optional loader version (for example a Fabric Loader version).
+    pub loader_version: Option<String>,
     /// Stable id of the provider that created this instance (e.g. `vanilla`).
     pub provider: String,
 }
@@ -31,6 +33,7 @@ impl InstanceSpec {
             name: name.into(),
             minecraft_version: minecraft_version.into(),
             loader,
+            loader_version: None,
             provider: loader.label().to_ascii_lowercase(),
         }
     }
@@ -47,6 +50,12 @@ impl InstanceSpec {
     /// Sets the stable provider id that created this spec.
     pub fn with_provider(mut self, provider: impl Into<String>) -> Self {
         self.provider = provider.into();
+        self
+    }
+
+    /// Sets the optional loader version recorded with this spec.
+    pub fn with_loader_version(mut self, version: Option<String>) -> Self {
+        self.loader_version = version.filter(|value| !value.trim().is_empty());
         self
     }
 

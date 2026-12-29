@@ -2,7 +2,9 @@
 
 use less_core::{Instance, LogLevel};
 use less_i18n::{self as i18n, Key};
-use less_instance::{InstanceProvider, VANILLA_PROVIDER_ID, WizardValues};
+use less_instance::{
+    FABRIC_PROVIDER_ID, InstanceProvider, VANILLA_PROVIDER_ID, WizardValues,
+};
 use rune::Tx;
 
 use crate::state::{LessState, ToastKind, WizardErrorField};
@@ -75,6 +77,8 @@ impl LessState {
         let id = self.next_wizard_instance_id(&provider_id);
         let spec_result = if provider_id == VANILLA_PROVIDER_ID {
             self.vanilla_provider().create_spec(&id, &values)
+        } else if provider_id == FABRIC_PROVIDER_ID {
+            self.fabric_provider().create_spec(&id, &values)
         } else if let Some(provider) = less_instance::find_provider(&provider_id) {
             provider.create_spec(&id, &values)
         } else {
@@ -96,6 +100,7 @@ impl LessState {
             name: spec.name.clone(),
             version: spec.minecraft_version.clone(),
             loader: spec.loader,
+            loader_version: spec.loader_version.clone(),
             provider: spec.provider.clone(),
             ram_gb: self.default_ram_gb(),
             playtime_hours: 0.0,

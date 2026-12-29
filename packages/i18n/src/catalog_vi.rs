@@ -284,6 +284,8 @@ pub fn get(key: Key) -> &'static str {
         Key::FieldInstanceName => "Tên phiên bản",
         Key::PlaceholderInstanceName => "Ví dụ: Survival 1.21",
         Key::FieldMcVersion => "Phiên bản Minecraft",
+        Key::FieldFabricLoader => "Fabric Loader",
+        Key::PlaceholderFabricLoader => "Bản ổn định mới nhất (để trống để tự động)",
         Key::FieldModLoader => "Mod loader",
         Key::Cancel => "Hủy",
         Key::CreateInstanceSubmit => "Tạo phiên bản",
