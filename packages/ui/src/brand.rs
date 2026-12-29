@@ -11,3 +11,12 @@ pub(super) static MINECRAFT: Glyph = Glyph::svg(
     "minecraft",
     include_str!("../assets/minecraft_cube.svg"),
 );
+
+/// Official Fabric logo, created by unascribed and released under CC0.
+///
+/// Vectorized on a 32x32 pixel grid from
+/// `FabricMC/community/media/unascribed/png/fabric.png`.
+pub(super) static FABRIC: Glyph = Glyph::svg(
+    "fabric",
+    include_str!("../assets/fabric.svg"),
+);
