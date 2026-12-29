@@ -16,6 +16,9 @@ pub mod fabric;
 pub mod fabric_provider;
 pub mod factory;
 pub mod instance;
+pub mod modded_instance;
+pub mod modded_providers;
+pub mod modded_provider;
 pub mod provider;
 pub mod types;
 pub mod vanilla;
@@ -24,6 +27,11 @@ pub mod vanilla_provider;
 pub use fabric::FabricInstance;
 pub use fabric_provider::{
     ARG_FABRIC_LOADER_VERSION, FABRIC_PROVIDER_ID, FabricInstanceProvider,
+};
+pub use modded_instance::ModdedInstance;
+pub use modded_providers::{
+    ARG_FORGE_LOADER_VERSION, ARG_NEOFORGE_LOADER_VERSION, FORGE_PROVIDER_ID,
+    ForgeInstanceProvider, NEOFORGE_PROVIDER_ID, NeoForgeInstanceProvider,
 };
 pub use factory::{available_loaders, create_instance, is_loader_supported};
 pub use instance::LoaderInstance;

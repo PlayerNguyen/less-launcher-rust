@@ -1,12 +1,12 @@
 //! Fabric instance provider and creation wizard metadata.
 
-use less_error::{Error, Result};
+use less_core::Loader;
+use less_error::Result;
 use less_minecraft::MinecraftApi;
-use less_minecraft::fabric::{FabricLoaderEntry, loader_list_url, validate_version_token};
+use less_minecraft::fabric::{FabricLoaderEntry, loader_list_url};
 
-use crate::provider::{
-    InstanceProvider, InstanceWizard, WizardArgument, WizardOption, WizardValues,
-};
+use crate::modded_provider::{modded_spec, modded_wizard, VersionList};
+use crate::provider::{InstanceProvider, InstanceWizard, WizardValues};
 use crate::types::InstanceSpec;
 use crate::vanilla_provider::MINECRAFT_VERSIONS;
 
@@ -42,21 +42,9 @@ impl FabricInstanceProvider {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        let mut list: Vec<String> = Vec::new();
-        for raw in versions {
-            let raw = raw.into();
-            let version = raw.trim();
-            if !version.is_empty() && !list.iter().any(|existing| existing == version) {
-                list.push(version.to_string());
-            }
+        FabricInstanceProvider {
+            versions: VersionList::collect(versions),
         }
-        if list.is_empty() {
-            list = MINECRAFT_VERSIONS
-                .iter()
-                .map(|version| (*version).to_string())
-                .collect();
-        }
-        FabricInstanceProvider { versions: list }
     }
 
     /// Fetches Fabric Loader versions compatible with `minecraft_version`.
@@ -79,50 +67,18 @@ impl InstanceProvider for FabricInstanceProvider {
     }
 
     fn wizard(&self) -> InstanceWizard {
-        let options = self
-            .versions
-            .iter()
-            .map(|version| WizardOption::new(version.clone(), version.clone()))
-            .collect();
-        let version = WizardArgument::select("minecraft_version", options)
-            .default_value(self.versions[0].clone());
-        InstanceWizard::new(vec![
-            WizardArgument::text("name"),
-            version,
-            WizardArgument::text(ARG_FABRIC_LOADER_VERSION)
-                .required(false)
-                .default_value(""),
-        ])
+        modded_wizard(&self.versions, ARG_FABRIC_LOADER_VERSION)
     }
 
     fn create_spec(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec> {
-        let name = values
-            .get("name")
-            .map(|value| value.trim())
-            .filter(|value| !value.is_empty())
-            .ok_or_else(|| Error::MissingField("instance name".to_string()))?;
-        let version = values
-            .get("minecraft_version")
-            .map(|value| value.trim())
-            .filter(|value| !value.is_empty())
-            .ok_or_else(|| Error::MissingField("minecraft version".to_string()))?;
-        if !self.versions.iter().any(|known| known == version) {
-            return Err(Error::InvalidInput(format!(
-                "unsupported Minecraft version: {version}"
-            )));
-        }
-        let loader_version = values
-            .get(ARG_FABRIC_LOADER_VERSION)
-            .map(|value| value.trim().to_string())
-            .filter(|value| !value.is_empty());
-        if let Some(loader) = &loader_version {
-            validate_version_token(loader, "Fabric Loader version")?;
-        }
-        let spec = InstanceSpec::new(instance_id, name, version, less_core::Loader::Fabric)
-            .with_provider(Self::ID)
-            .with_loader_version(loader_version);
-        spec.validate()?;
-        Ok(spec)
+        modded_spec(
+            instance_id,
+            values,
+            &self.versions,
+            Loader::Fabric,
+            Self::ID,
+            ARG_FABRIC_LOADER_VERSION,
+        )
     }
 }
 

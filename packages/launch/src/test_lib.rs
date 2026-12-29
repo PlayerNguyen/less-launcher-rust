@@ -265,6 +265,8 @@ fn test_endpoints(server: &MockServer) -> LaunchEndpoints {
         java_runtime_manifest_url: format!("{}/runtime-catalog.json", server.base_url),
         adoptium_api_base_url: format!("{}/adoptium", server.base_url),
         fabric_meta_base_url: format!("{}/fabric", server.base_url),
+        forge_maven_base_url: format!("{}/forge", server.base_url),
+        neoforge_maven_base_url: format!("{}/neoforge", server.base_url),
     }
 }
 

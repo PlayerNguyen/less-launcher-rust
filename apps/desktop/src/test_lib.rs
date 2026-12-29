@@ -745,6 +745,42 @@ fn create_instance_wizard_creates_fabric_instance_with_loader_version() {
 }
 
 #[test]
+fn create_instance_wizard_creates_forge_and_neoforge_instances() {
+    let mut rt = open_create_runtime();
+    click(&mut rt, "wizard-provider-forge");
+    rt.update(|s, _| {
+        s.set_wizard_value("name", "Forge Test");
+        s.set_wizard_value("minecraft_version", "1.20.1");
+        s.set_wizard_value("forge_loader_version", "47.4.32");
+    });
+    rt.frame(0.0);
+    assert!(rt.find("wizard-arg-forge_loader_version").is_some());
+    click(&mut rt, "dialog-create");
+    let forge = rt.state.selected_instance().unwrap();
+    assert_eq!(forge.name, "Forge Test");
+    assert_eq!(forge.loader, Loader::Forge);
+    assert_eq!(forge.provider, "forge");
+    assert_eq!(forge.loader_version.as_deref(), Some("47.4.32"));
+
+    rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
+    rt.frame(0.0);
+    click(&mut rt, "wizard-provider-neoforge");
+    rt.update(|s, _| {
+        s.set_wizard_value("name", "Neo Test");
+        s.set_wizard_value("minecraft_version", "1.21.1");
+        s.set_wizard_value("neoforge_loader_version", "21.1.269");
+    });
+    rt.frame(0.0);
+    assert!(rt.find("wizard-arg-neoforge_loader_version").is_some());
+    click(&mut rt, "dialog-create");
+    let neoforge = rt.state.selected_instance().unwrap();
+    assert_eq!(neoforge.name, "Neo Test");
+    assert_eq!(neoforge.loader, Loader::NeoForge);
+    assert_eq!(neoforge.provider, "neoforge");
+    assert_eq!(neoforge.loader_version.as_deref(), Some("21.1.269"));
+}
+
+#[test]
 fn titlebar_window_buttons_minimize_and_close_the_app() {
     let mut rt = runtime();
     if cfg!(target_os = "macos") {

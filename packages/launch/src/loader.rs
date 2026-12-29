@@ -5,15 +5,12 @@
 //! are intentionally staged after vanilla support.
 
 use less_core::Loader;
-use less_error::{Error, Result};
+use less_error::Result;
 
 /// Validates that the launch worker can resolve `loader` right now.
 pub fn ensure_loader_supported(loader: Loader) -> Result<()> {
     match loader {
-        Loader::Vanilla | Loader::Fabric => Ok(()),
-        other => Err(Error::Unsupported(format!(
-            "{other} loader profiles are not implemented yet; use Vanilla or Fabric"
-        ))),
+        Loader::Vanilla | Loader::Fabric | Loader::Forge | Loader::NeoForge => Ok(()),
     }
 }
 

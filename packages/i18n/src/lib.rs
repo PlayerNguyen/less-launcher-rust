@@ -50,6 +50,8 @@ pub fn provider_label(lang: Lang, provider_id: &str) -> String {
     match provider_id {
         "vanilla" => tr(lang, Key::WizardVanillaName).to_string(),
         "fabric" => tr(lang, Key::WizardFabricName).to_string(),
+        "forge" => tr(lang, Key::WizardForgeName).to_string(),
+        "neoforge" => tr(lang, Key::WizardNeoForgeName).to_string(),
         _ => provider_id.to_string(),
     }
 }
@@ -60,6 +62,8 @@ pub fn wizard_argument_label(lang: Lang, arg_id: &str) -> String {
         "name" => tr(lang, Key::FieldInstanceName).to_string(),
         "minecraft_version" => tr(lang, Key::FieldMcVersion).to_string(),
         "fabric_loader_version" => tr(lang, Key::FieldFabricLoader).to_string(),
+        "forge_loader_version" => tr(lang, Key::FieldForgeLoader).to_string(),
+        "neoforge_loader_version" => tr(lang, Key::FieldNeoForgeLoader).to_string(),
         _ => arg_id.to_string(),
     }
 }
@@ -69,6 +73,8 @@ pub fn wizard_argument_placeholder(lang: Lang, arg_id: &str) -> String {
     match arg_id {
         "name" => tr(lang, Key::PlaceholderInstanceName).to_string(),
         "fabric_loader_version" => tr(lang, Key::PlaceholderFabricLoader).to_string(),
+        "forge_loader_version" => tr(lang, Key::PlaceholderForgeLoader).to_string(),
+        "neoforge_loader_version" => tr(lang, Key::PlaceholderNeoForgeLoader).to_string(),
         _ => String::new(),
     }
 }
