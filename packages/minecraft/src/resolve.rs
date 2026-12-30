@@ -258,7 +258,20 @@ pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<
         {
             let path = coord.path();
             let url = format!("{repo_base}/{path}");
-            push_library(&mut libraries, &mut seen, lib, &path, url, None, LibraryKind::Artifact);
+            let info = DownloadInfo {
+                sha1: lib.sha1.clone(),
+                size: lib.size,
+                url: String::new(),
+            };
+            push_library(
+                &mut libraries,
+                &mut seen,
+                lib,
+                &path,
+                url,
+                Some(&info),
+                LibraryKind::Artifact,
+            );
         }
     }
 

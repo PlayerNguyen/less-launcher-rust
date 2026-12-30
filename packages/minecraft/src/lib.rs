@@ -23,6 +23,15 @@ pub mod api;
 pub mod assets;
 /// Well-known Mojang endpoints.
 pub mod endpoints;
+/// Fabric Meta API helpers.
+pub mod fabric;
+/// Forge Maven metadata and installer URLs.
+pub mod forge_meta;
+/// Shared Maven metadata helpers for loaders.
+pub mod loader_meta;
+/// NeoForge Maven metadata and installer URLs.
+pub mod neoforge_meta;
+mod neoforge_versions;
 /// Launch command builder and placeholder substitution.
 pub mod launch;
 /// Maven coordinate parsing.

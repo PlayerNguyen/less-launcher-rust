@@ -18,7 +18,7 @@ Legend: ✅ available · ⚠️ limited/partial · 🚧 mockup or not wired up y
 | Footprint & performance | ✅ Native Rust binary, GPU-rendered UI, no browser runtime | ⚠️ Bundled Java runtime | ✅ Native Qt/C++ |
 | Onboarding | ✅ Pick a saved profile or create a username; logout keeps profiles | ⚠️ Microsoft sign-in required | ✅ First-run setup wizard |
 | Play dashboard | ✅ Selected instance overview and quick switcher | ⚠️ Latest version / quick play | ❌ Launch from instance list |
-| Instances | ⚠️ Create, search and manage Vanilla instances (loaders pending) | ⚠️ Installations list | ✅ Create, search and manage instances |
+| Instances | ⚠️ Create, search and manage Vanilla, Fabric, Forge and NeoForge instances | ⚠️ Installations list | ✅ Create, search and manage instances |
 | Discover | 🚧 Mockup only: seeded catalog, no real Modrinth/CurseForge installs yet | ❌ | ✅ Modrinth, CurseForge, FTB, Technic |
 | Accounts | ⚠️ Offline accounts and switching work; Microsoft sign-in not usable yet | ⚠️ Microsoft only | ✅ Microsoft and offline |
 | Console | ✅ Live logs with level filters and virtualized rows | ❌ Log files only | ✅ Log view |

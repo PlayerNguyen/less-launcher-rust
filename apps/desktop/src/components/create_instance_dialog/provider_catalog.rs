@@ -20,6 +20,10 @@ pub(super) fn provider_visual(provider_id: &str, p: &Palette) -> ProviderVisual 
             let (icon, hue) = loader_visual(Loader::Fabric, p);
             ProviderVisual { icon, hue }
         }
+        "forge" => {
+            let (icon, hue) = loader_visual(Loader::Forge, p);
+            ProviderVisual { icon, hue }
+        }
         "neoforge" => {
             let (icon, hue) = loader_visual(Loader::NeoForge, p);
             ProviderVisual { icon, hue }
@@ -41,14 +45,6 @@ pub(super) struct PlannedProvider {
 }
 
 pub(super) const PLANNED_PROVIDERS: &[PlannedProvider] = &[
-    PlannedProvider {
-        id: "fabric",
-        label: Key::WizardFabricName,
-    },
-    PlannedProvider {
-        id: "neoforge",
-        label: Key::WizardNeoForgeName,
-    },
     PlannedProvider {
         id: "optifine",
         label: Key::WizardOptiFineName,

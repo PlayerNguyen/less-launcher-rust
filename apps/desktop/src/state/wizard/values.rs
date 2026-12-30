@@ -1,6 +1,6 @@
 //! Wizard value editing and provider switching.
 
-use less_instance::{ARG_INSTANCE_NAME, VANILLA_PROVIDER_ID};
+use less_instance::ARG_INSTANCE_NAME;
 
 use crate::state::LessState;
 
@@ -15,7 +15,7 @@ impl LessState {
         if let Some(wizard) = self.wizard_definition_for(provider_id) {
             for argument in wizard.arguments {
                 let mut edit = rune::TextEdit::default();
-                if provider_id == VANILLA_PROVIDER_ID && argument.id == ARG_INSTANCE_NAME {
+                if argument.id == ARG_INSTANCE_NAME {
                     edit.replace_text(&less_instance::random_instance_name());
                 } else if let Some(default) = argument.default_value {
                     edit.replace_text(&default);

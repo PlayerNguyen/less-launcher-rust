@@ -3,8 +3,9 @@
 use std::sync::{Arc, Mutex};
 
 use less_instance::{
-    ARG_INSTANCE_NAME, InstanceProvider, InstanceWizard, VANILLA_PROVIDER_ID,
-    VanillaMinecraftInstanceProvider,
+    ARG_INSTANCE_NAME, FABRIC_PROVIDER_ID, FORGE_PROVIDER_ID, FabricInstanceProvider,
+    ForgeInstanceProvider, InstanceProvider, InstanceWizard, NEOFORGE_PROVIDER_ID,
+    NeoForgeInstanceProvider, VANILLA_PROVIDER_ID, VanillaMinecraftInstanceProvider,
 };
 
 use crate::state::{Dialog, LessState, ManifestJob};
@@ -20,9 +21,42 @@ impl LessState {
         }
     }
 
+    pub(crate) fn fabric_provider(&self) -> FabricInstanceProvider {
+        match &self.wizard_versions {
+            Some(versions) if !versions.is_empty() => {
+                FabricInstanceProvider::with_versions(versions.clone())
+            }
+            _ => FabricInstanceProvider::new(),
+        }
+    }
+
+    pub(crate) fn forge_provider(&self) -> ForgeInstanceProvider {
+        match &self.wizard_versions {
+            Some(versions) if !versions.is_empty() => {
+                ForgeInstanceProvider::with_versions(versions.clone())
+            }
+            _ => ForgeInstanceProvider::new(),
+        }
+    }
+
+    pub(crate) fn neoforge_provider(&self) -> NeoForgeInstanceProvider {
+        match &self.wizard_versions {
+            Some(versions) if !versions.is_empty() => {
+                NeoForgeInstanceProvider::with_versions(versions.clone())
+            }
+            _ => NeoForgeInstanceProvider::new(),
+        }
+    }
+
     pub(crate) fn wizard_definition_for(&self, provider_id: &str) -> Option<InstanceWizard> {
         if provider_id == VANILLA_PROVIDER_ID {
             Some(self.vanilla_provider().wizard())
+        } else if provider_id == FABRIC_PROVIDER_ID {
+            Some(self.fabric_provider().wizard())
+        } else if provider_id == FORGE_PROVIDER_ID {
+            Some(self.forge_provider().wizard())
+        } else if provider_id == NEOFORGE_PROVIDER_ID {
+            Some(self.neoforge_provider().wizard())
         } else {
             less_instance::find_provider(provider_id).map(|provider| provider.wizard())
         }

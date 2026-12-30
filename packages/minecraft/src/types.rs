@@ -214,6 +214,12 @@ pub struct Library {
     /// Maven repository base URL, used when `downloads.artifact.url` is missing.
     #[serde(default)]
     pub url: Option<String>,
+    /// Optional top-level SHA1 used by loader profiles such as Fabric.
+    #[serde(default)]
+    pub sha1: Option<String>,
+    /// Optional top-level file size used by loader profiles such as Fabric.
+    #[serde(default)]
+    pub size: Option<u64>,
     /// Explicit artifact and classifier downloads.
     #[serde(default)]
     pub downloads: LibraryDownloads,

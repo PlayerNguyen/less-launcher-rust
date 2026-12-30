@@ -58,6 +58,7 @@ mod tests {
             name: format!("Instance {id}"),
             version: version.into(),
             loader: Loader::Vanilla,
+            loader_version: None,
             provider: "vanilla".into(),
             ram_gb: 6,
             playtime_hours: 0.0,

@@ -11,3 +11,24 @@ pub(super) static MINECRAFT: Glyph = Glyph::svg(
     "minecraft",
     include_str!("../assets/minecraft_cube.svg"),
 );
+
+/// Official Fabric logo, created by unascribed and released under CC0.
+///
+/// Vectorized on a 32x32 pixel grid from
+/// `FabricMC/community/media/unascribed/png/fabric.png`.
+pub(super) static FABRIC: Glyph = Glyph::svg(
+    "fabric",
+    include_str!("../assets/fabric.svg"),
+);
+
+/// Forge anvil mark from the official MinecraftForge logo (LGPL-2.1).
+pub(super) static FORGE: Glyph = Glyph::svg(
+    "forge",
+    include_str!("../assets/forge.svg"),
+);
+
+/// Official NeoForge logo mark.
+pub(super) static NEOFORGE: Glyph = Glyph::svg(
+    "neoforge",
+    include_str!("../assets/neoforge.svg"),
+);

@@ -67,6 +67,9 @@ pub enum Icon {
     Coffee,
     Monitor,
     Minecraft,
+    Fabric,
+    Forge,
+    NeoForge,
 }
 
 impl Icon {
@@ -117,6 +120,9 @@ impl Icon {
             Icon::Coffee => &lucide::COFFEE,
             Icon::Monitor => &lucide::MONITOR,
             Icon::Minecraft => &brand::MINECRAFT,
+            Icon::Fabric => &brand::FABRIC,
+            Icon::Forge => &brand::FORGE,
+            Icon::NeoForge => &brand::NEOFORGE,
         }
     }
 }

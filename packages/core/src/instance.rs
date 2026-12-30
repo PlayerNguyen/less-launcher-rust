@@ -12,6 +12,8 @@ pub struct Instance {
     pub name: String,
     pub version: String,
     pub loader: Loader,
+    /// Optional loader version (for example the Fabric Loader version).
+    pub loader_version: Option<String>,
     /// Stable id of the instance provider that created this instance (for example `vanilla`).
     pub provider: String,
     pub ram_gb: u8,
@@ -31,6 +33,7 @@ impl Default for Instance {
             name: String::new(),
             version: String::new(),
             loader: Loader::Vanilla,
+            loader_version: None,
             provider: "vanilla".into(),
             ram_gb: DEFAULT_RAM_GB,
             playtime_hours: 0.0,
