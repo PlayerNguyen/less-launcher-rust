@@ -1,5 +1,6 @@
 //! Onboarding: pick an existing profile or create a new offline profile.
 
+mod background;
 mod brand_panel;
 mod create_profile;
 mod profile_menu;
