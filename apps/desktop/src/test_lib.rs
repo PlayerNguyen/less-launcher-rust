@@ -2920,3 +2920,298 @@ fn delete_profile_handles_missing_profile_and_folders_gracefully() {
             .any(|toast| toast.kind == crate::state::ToastKind::Success)
     );
 }
+
+struct MockMicrosoftServer {
+    base: String,
+    pending: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl MockMicrosoftServer {
+    fn start() -> Self {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let pending = Arc::new(AtomicBool::new(true));
+        let stop = Arc::new(AtomicBool::new(false));
+        listener.set_nonblocking(true).unwrap();
+        let worker_base = base.clone();
+        let worker_pending = pending.clone();
+        let worker_stop = stop.clone();
+        let handle = std::thread::spawn(move || {
+            while !worker_stop.load(Ordering::SeqCst) {
+                let Ok((mut stream, _)) = listener.accept() else {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                    continue;
+                };
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+                let mut raw = Vec::new();
+                let mut buf = [0u8; 4096];
+                loop {
+                    match stream.read(&mut buf) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => {
+                            raw.extend_from_slice(&buf[..n]);
+                            if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                                let head = String::from_utf8_lossy(&raw[..pos + 4]).to_string();
+                                let len = head
+                                    .lines()
+                                    .find_map(|line| {
+                                        let (name, value) = line.split_once(':')?;
+                                        name.trim()
+                                            .eq_ignore_ascii_case("content-length")
+                                            .then(|| value.trim().parse::<usize>().ok())
+                                            .flatten()
+                                    })
+                                    .unwrap_or(0);
+                                while raw.len() < pos + 4 + len {
+                                    match stream.read(&mut buf) {
+                                        Ok(0) | Err(_) => break,
+                                        Ok(n) => raw.extend_from_slice(&buf[..n]),
+                                    }
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+                let text = String::from_utf8_lossy(&raw);
+                let path = text
+                    .lines()
+                    .next()
+                    .and_then(|line| line.split_whitespace().nth(1))
+                    .unwrap_or("/")
+                    .to_string();
+                let body = match path.as_str() {
+                    "/device" => serde_json::json!({
+                        "device_code": "device-123",
+                        "user_code": "ABCD-EFGH",
+                        "verification_uri": format!("{worker_base}/verify"),
+                        "expires_in": 60,
+                        "interval": 1,
+                        "message": "Enter ABCD-EFGH"
+                    })
+                    .to_string(),
+                    "/token" if worker_pending.load(Ordering::SeqCst) => {
+                        serde_json::json!({ "error": "authorization_pending" }).to_string()
+                    }
+                    "/token" => serde_json::json!({
+                        "access_token": "ms-access-token",
+                        "refresh_token": "ms-refresh-token",
+                        "expires_in": 3600,
+                        "token_type": "Bearer"
+                    })
+                    .to_string(),
+                    "/xbox" => serde_json::json!({
+                        "Token": "xbl-token",
+                        "DisplayClaims": { "xui": [{ "uhs": "uhs-123", "xid": "xuid-42" }] }
+                    })
+                    .to_string(),
+                    "/xsts" => serde_json::json!({
+                        "Token": "xsts-token",
+                        "DisplayClaims": { "xui": [{ "uhs": "uhs-123", "xid": "xuid-42" }] }
+                    })
+                    .to_string(),
+                    "/minecraft" => serde_json::json!({
+                        "access_token": "mc-access-token",
+                        "expires_in": 86400
+                    })
+                    .to_string(),
+                    "/profile" => serde_json::json!({
+                        "id": "uuid-alex-real",
+                        "name": "AlexReal"
+                    })
+                    .to_string(),
+                    _ => "{}".to_string(),
+                };
+                let status = if path == "/missing" { "404 Not Found" } else { "200 OK" };
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(head.as_bytes());
+                let _ = stream.write_all(body.as_bytes());
+                let _ = stream.flush();
+            }
+        });
+        MockMicrosoftServer {
+            base,
+            pending,
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    fn config(&self) -> less_launch::MicrosoftAuthConfig {
+        less_launch::MicrosoftAuthConfig {
+            client_id: "test-client".into(),
+            device_code_url: format!("{}/device", self.base),
+            token_url: format!("{}/token", self.base),
+            xbox_live_url: format!("{}/xbox", self.base),
+            xsts_url: format!("{}/xsts", self.base),
+            minecraft_login_url: format!("{}/minecraft", self.base),
+            minecraft_profile_url: format!("{}/profile", self.base),
+        }
+    }
+}
+
+impl Drop for MockMicrosoftServer {
+    fn drop(&mut self) {
+        self.stop
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn wait_for_ms_code(rt: &mut rune::Runtime<LessState>) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while rt.state.microsoft_login_code.is_none() {
+        assert!(std::time::Instant::now() < deadline, "device code never arrived");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        rt.frame(0.0);
+    }
+    rt.frame(0.0);
+}
+
+#[test]
+fn microsoft_add_account_requires_client_id_with_clear_error() {
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.open_dialog(crate::state::Dialog::AddAccount);
+        s.draft_account_kind = less_core::AccountKind::Microsoft;
+        s.launch_microsoft.client_id.clear();
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-add-account-submit");
+    assert!(rt.state.microsoft_login.is_none());
+    assert_eq!(rt.state.accounts.len(), 2);
+    let error = rt.state.dialog_error.clone().unwrap();
+    assert!(error.contains("LESS_LAUNCHER_MS_CLIENT_ID"), "{error}");
+    assert!(rt.find("dialog-add-account-error").is_some());
+}
+
+#[test]
+fn microsoft_add_account_flow_shows_code_copies_opens_and_persists_tokens() {
+    let server = MockMicrosoftServer::start();
+    let dir = temp_dir("less-launcher-ms-login");
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.profile_store = Some(store.clone());
+        s.open_dialog(crate::state::Dialog::AddAccount);
+        s.draft_account_kind = less_core::AccountKind::Microsoft;
+        s.launch_microsoft = server.config();
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-add-account-submit");
+    assert!(rt.state.microsoft_login.is_some());
+    wait_for_ms_code(&mut rt);
+    assert_eq!(
+        rt.state.microsoft_login_code.as_ref().unwrap().user_code,
+        "ABCD-EFGH"
+    );
+    assert!(rt.find("microsoft-login-code").is_some());
+    assert!(rt.find("microsoft-login-status").is_some());
+    let urls = rt.take_url_requests();
+    assert!(
+        urls.iter().any(|url| url == &format!("{}/verify", server.base)),
+        "device-code browser should auto-open: {urls:?}"
+    );
+    click(&mut rt, "microsoft-login-copy");
+    assert_eq!(
+        rt.take_copy_request().unwrap().content().text(),
+        "ABCD-EFGH"
+    );
+    click(&mut rt, "microsoft-login-open");
+    let urls = rt.take_url_requests();
+    assert!(urls.iter().any(|url| url == &format!("{}/verify", server.base)));
+
+    server
+        .pending
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while rt.state.microsoft_login.is_some() || rt.state.dialog != crate::state::Dialog::None {
+        assert!(std::time::Instant::now() < deadline, "sign-in did not finish");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        rt.frame(0.0);
+    }
+    assert_eq!(rt.state.accounts.len(), 3);
+    let account = rt.state.active_account().clone();
+    assert_eq!(account.username, "AlexReal");
+    assert_eq!(account.uuid, "uuid-alex-real");
+    assert_eq!(account.kind, less_core::AccountKind::Microsoft);
+    assert_eq!(account.access_token, "mc-access-token");
+    assert_eq!(account.refresh_token, "ms-refresh-token");
+    assert_eq!(account.xuid, "xuid-42");
+    assert_eq!(account.client_id, "test-client");
+    assert!(account.token_expires_at > 0);
+    let saved = store.load().unwrap();
+    let profile = saved.find(&account.id).unwrap();
+    assert_eq!(profile.access_token, "mc-access-token");
+    assert_eq!(profile.refresh_token, "ms-refresh-token");
+    assert_eq!(profile.xuid, "xuid-42");
+    assert_eq!(profile.client_id, "test-client");
+    assert_eq!(profile.token_expires_at, account.token_expires_at);
+    assert!(rt.find("dialog-add-account").is_none());
+    let logs = rt
+        .state
+        .logs
+        .iter()
+        .map(|entry| entry.message.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(logs.contains("Signed in as AlexReal"));
+    assert!(!logs.contains("mc-access-token"));
+    assert!(!logs.contains("ms-access-token"));
+    assert!(!logs.contains("ms-refresh-token"));
+
+    let instance = less_core::seed_instances().remove(0);
+    let request = rt.state.build_launch_request(&instance);
+    match request.auth {
+        less_launch::LaunchAuth::Microsoft {
+            access_token,
+            refresh_token,
+            xuid,
+            client_id,
+            ..
+        } => {
+            assert_eq!(access_token, "mc-access-token");
+            assert_eq!(refresh_token, "ms-refresh-token");
+            assert_eq!(xuid, "xuid-42");
+            assert_eq!(client_id, "test-client");
+        }
+        other => panic!("expected persisted Microsoft auth, got {other:?}"),
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn microsoft_add_account_can_be_cancelled_while_waiting() {
+    let server = MockMicrosoftServer::start();
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.open_dialog(crate::state::Dialog::AddAccount);
+        s.draft_account_kind = less_core::AccountKind::Microsoft;
+        s.launch_microsoft = server.config();
+    });
+    rt.frame(0.0);
+    click(&mut rt, "dialog-add-account-submit");
+    wait_for_ms_code(&mut rt);
+    click(&mut rt, "microsoft-login-cancel");
+    assert!(rt.state.microsoft_login.is_none());
+    assert!(rt.state.microsoft_login_code.is_none());
+    assert_eq!(rt.state.accounts.len(), 2);
+    assert!(rt.state.dialog_error.is_none());
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Cancelled Microsoft sign-in"))
+    );
+}

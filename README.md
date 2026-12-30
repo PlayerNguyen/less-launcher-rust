@@ -20,7 +20,7 @@ Legend: ✅ available · ⚠️ limited/partial · 🚧 mockup or not wired up y
 | Play dashboard | ✅ Selected instance overview and quick switcher | ⚠️ Latest version / quick play | ❌ Launch from instance list |
 | Instances | ⚠️ Create, search and manage Vanilla instances (loaders pending) | ⚠️ Installations list | ✅ Create, search and manage instances |
 | Discover | 🚧 Mockup only: seeded catalog, no real Modrinth/CurseForge installs yet | ❌ | ✅ Modrinth, CurseForge, FTB, Technic |
-| Accounts | ⚠️ Offline accounts and switching work; Microsoft sign-in not usable yet | ⚠️ Microsoft only | ✅ Microsoft and offline |
+| Accounts | ✅ Offline and Microsoft device-code sign-in, token refresh, switching | ⚠️ Microsoft only | ✅ Microsoft and offline |
 | Console | ✅ Live logs with level filters and virtualized rows | ❌ Log files only | ✅ Log view |
 | Global settings | ✅ Sidebar: language, theme, updates, about | ⚠️ Basic settings | ✅ Global settings |
 | Per-instance settings | ✅ RAM, Java, resolution and launch behaviour | ⚠️ Limited | ✅ RAM, Java, resolution and more |
@@ -63,6 +63,21 @@ Or with Cargo:
 ```sh
 cargo run -p less-launcher
 ```
+
+### Microsoft sign-in configuration
+
+Microsoft sign-in uses the OAuth device-code flow and requires an Azure application client ID.
+Register a public client app in Microsoft Entra ID (personal Microsoft accounts), enable device-code
+flow, then start the launcher with the client ID in `LESS_LAUNCHER_MS_CLIENT_ID`:
+
+```sh
+LESS_LAUNCHER_MS_CLIENT_ID=your-azure-app-client-id bun run dev
+```
+
+No client ID is bundled with the repository. Without `LESS_LAUNCHER_MS_CLIENT_ID`, the Add Account
+dialog shows a configuration error instead of starting sign-in. After signing in, the Minecraft
+access token and OAuth refresh token are stored in `profile.json` under the launcher's app data
+directory and refreshed automatically when needed.
 
 ### Test
 

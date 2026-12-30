@@ -39,6 +39,11 @@ impl Profile {
             instances: Vec::new(),
             selected_instance: None,
             settings: AppSettings::default(),
+            access_token: String::new(),
+            refresh_token: String::new(),
+            xuid: String::new(),
+            client_id: String::new(),
+            token_expires_at: 0,
         }
     }
 
@@ -59,6 +64,11 @@ impl Profile {
             instances: Vec::new(),
             selected_instance: None,
             settings: AppSettings::default(),
+            access_token: account.access_token.clone(),
+            refresh_token: account.refresh_token.clone(),
+            xuid: account.xuid.clone(),
+            client_id: account.client_id.clone(),
+            token_expires_at: account.token_expires_at,
         }
     }
 
@@ -69,6 +79,11 @@ impl Profile {
             username: self.username.clone(),
             kind: self.kind.to_account_kind(),
             uuid: self.uuid.clone(),
+            access_token: self.access_token.clone(),
+            refresh_token: self.refresh_token.clone(),
+            xuid: self.xuid.clone(),
+            client_id: self.client_id.clone(),
+            token_expires_at: self.token_expires_at,
         }
     }
 

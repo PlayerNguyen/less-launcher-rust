@@ -55,52 +55,6 @@ impl AccountAuthenticator for OfflineAuthenticator {
     }
 }
 
-/// Authenticator for an already-issued Microsoft/Minecraft token.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MicrosoftAccountAuthenticator {
-    username: String,
-    uuid: String,
-    access_token: String,
-    xuid: String,
-    client_id: String,
-}
-
-impl MicrosoftAccountAuthenticator {
-    /// Creates an authenticator from persisted Microsoft account fields.
-    pub fn new(
-        username: impl Into<String>,
-        uuid: impl Into<String>,
-        access_token: impl Into<String>,
-        xuid: impl Into<String>,
-        client_id: impl Into<String>,
-    ) -> Self {
-        MicrosoftAccountAuthenticator {
-            username: username.into(),
-            uuid: uuid.into(),
-            access_token: access_token.into(),
-            xuid: xuid.into(),
-            client_id: client_id.into(),
-        }
-    }
-}
-
-impl AccountAuthenticator for MicrosoftAccountAuthenticator {
-    fn authenticate(
-        &self,
-        _cancel: &AtomicBool,
-        _observer: &dyn AuthObserver,
-    ) -> Result<AuthInfo> {
-        let mut info = AuthInfo::microsoft(
-            self.username.clone(),
-            self.uuid.clone(),
-            self.access_token.clone(),
-        );
-        info.xuid = self.xuid.clone();
-        info.client_id = self.client_id.clone();
-        Ok(info)
-    }
-}
-
 #[cfg(test)]
 #[path = "test_strategy.rs"]
 mod tests;

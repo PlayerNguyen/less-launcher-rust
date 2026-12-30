@@ -961,6 +961,31 @@ fn account_mapping_uses_offline_credentials_or_device_flow() {
         username: "Alex".into(),
         kind: AccountKind::Microsoft,
         uuid: "uuid-alex".into(),
+        access_token: String::new(),
+        refresh_token: String::new(),
+        xuid: String::new(),
+        client_id: String::new(),
+        token_expires_at: 0,
     };
     assert_eq!(auth_for_account(&microsoft), LaunchAuth::MicrosoftDeviceFlow);
+    let persisted = Account {
+        access_token: "mc-token".into(),
+        refresh_token: "ms-refresh".into(),
+        xuid: "xuid-1".into(),
+        client_id: "client".into(),
+        token_expires_at: 123,
+        ..microsoft.clone()
+    };
+    assert_eq!(
+        auth_for_account(&persisted),
+        LaunchAuth::Microsoft {
+            username: "Alex".into(),
+            uuid: "uuid-alex".into(),
+            access_token: "mc-token".into(),
+            refresh_token: "ms-refresh".into(),
+            xuid: "xuid-1".into(),
+            client_id: "client".into(),
+            expires_at: 123,
+        }
+    );
 }

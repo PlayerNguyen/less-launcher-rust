@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 pub struct XboxClaims {
     #[serde(default)]
     pub uhs: String,
+    #[serde(default)]
+    pub xid: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -32,6 +34,15 @@ impl XboxAuthResponse {
             .first()
             .map(|claims| claims.uhs.as_str())
             .filter(|uhs| !uhs.is_empty())
+    }
+
+    pub fn xuid(&self) -> Option<&str> {
+        self.display_claims
+            .as_ref()?
+            .xui
+            .first()
+            .map(|claims| claims.xid.as_str())
+            .filter(|xid| !xid.is_empty())
     }
 }
 
@@ -62,6 +73,8 @@ pub struct MicrosoftSession {
     pub refresh_token: String,
     pub xuid: String,
     pub user_type: String,
+    /// Lifetime of the Minecraft access token in seconds (`0` when unknown).
+    pub expires_in: u64,
 }
 
 #[cfg(test)]

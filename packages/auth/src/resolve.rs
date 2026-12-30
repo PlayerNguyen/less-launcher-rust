@@ -25,14 +25,20 @@ pub fn resolve_auth(
             username,
             uuid,
             access_token,
+            refresh_token,
             xuid,
             client_id,
-        } => Box::new(MicrosoftAccountAuthenticator::new(
+            expires_at,
+        } => Box::new(MicrosoftAccountAuthenticator::from_persisted(
+            client.clone(),
+            microsoft.clone(),
             username.clone(),
             uuid.clone(),
             access_token.clone(),
+            refresh_token.clone(),
             xuid.clone(),
             client_id.clone(),
+            *expires_at,
         )),
         LaunchAuth::MicrosoftDeviceFlow => Box::new(MicrosoftAuthenticator::new(
             client.clone(),

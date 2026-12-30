@@ -19,6 +19,16 @@ pub struct Account {
     pub username: String,
     pub kind: AccountKind,
     pub uuid: String,
+    /// Minecraft services access token for persisted Microsoft accounts.
+    pub access_token: String,
+    /// Microsoft OAuth refresh token for persisted Microsoft accounts.
+    pub refresh_token: String,
+    /// Xbox user id, when known.
+    pub xuid: String,
+    /// OAuth client id used to obtain the persisted tokens.
+    pub client_id: String,
+    /// Unix timestamp (seconds) when the Minecraft access token expires; `0` if unknown.
+    pub token_expires_at: u64,
 }
 
 impl Account {
@@ -43,6 +53,11 @@ impl Account {
             uuid: format!("offline-{id:08}-0000-0000-0000-000000000000"),
             username,
             kind: AccountKind::Offline,
+            access_token: String::new(),
+            refresh_token: String::new(),
+            xuid: String::new(),
+            client_id: String::new(),
+            token_expires_at: 0,
         }
     }
 }

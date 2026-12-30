@@ -8,6 +8,7 @@
 mod account;
 mod microsoft;
 mod resolve;
+mod stored;
 mod strategy;
 
 pub use account::{LaunchAuth, MicrosoftAuthConfig, auth_for_account};
@@ -17,6 +18,6 @@ pub use microsoft::{
 };
 pub use resolve::resolve_auth;
 pub use strategy::{
-    AccountAuthenticator, AuthObserver, MicrosoftAccountAuthenticator, NoopAuthObserver,
-    OfflineAuthenticator,
+    AccountAuthenticator, AuthObserver, NoopAuthObserver, OfflineAuthenticator,
 };
+pub use stored::MicrosoftAccountAuthenticator;

@@ -38,8 +38,11 @@ pub enum LaunchAuth {
         username: String,
         uuid: String,
         access_token: String,
+        refresh_token: String,
         xuid: String,
         client_id: String,
+        /// Unix timestamp (seconds) when `access_token` expires; `0` if unknown.
+        expires_at: u64,
     },
     /// Start the Microsoft device-code flow on the worker thread and log the user code.
     MicrosoftDeviceFlow,
@@ -53,15 +56,34 @@ impl LaunchAuth {
             uuid: uuid.into(),
         }
     }
+
+    /// Builds Microsoft credentials from a persisted account.
+    pub fn microsoft(account: &Account) -> Self {
+        LaunchAuth::Microsoft {
+            username: account.username.clone(),
+            uuid: account.uuid.clone(),
+            access_token: account.access_token.clone(),
+            refresh_token: account.refresh_token.clone(),
+            xuid: account.xuid.clone(),
+            client_id: account.client_id.clone(),
+            expires_at: account.token_expires_at,
+        }
+    }
 }
 
 /// Maps a persisted account to the launch auth mode.
 ///
-/// Offline accounts use their stored username/UUID. Microsoft accounts enter the device-code
-/// flow (no tokens are persisted by the current profile store).
+/// Offline accounts use their stored username/UUID. Microsoft accounts reuse persisted
+/// tokens when available and only fall back to the device-code flow when no token exists.
 pub fn auth_for_account(account: &Account) -> LaunchAuth {
     match account.kind {
         AccountKind::Offline => LaunchAuth::offline(account.username.clone(), account.uuid.clone()),
-        AccountKind::Microsoft => LaunchAuth::MicrosoftDeviceFlow,
+        AccountKind::Microsoft => {
+            if account.access_token.trim().is_empty() && account.refresh_token.trim().is_empty() {
+                LaunchAuth::MicrosoftDeviceFlow
+            } else {
+                LaunchAuth::microsoft(account)
+            }
+        }
     }
 }

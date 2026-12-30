@@ -8,6 +8,7 @@ use less_minecraft::AuthInfo;
 use crate::{AccountAuthenticator, AuthObserver, MicrosoftAuthConfig};
 
 mod device_code;
+mod refresh;
 mod responses;
 mod session;
 mod types;

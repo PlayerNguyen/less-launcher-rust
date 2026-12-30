@@ -33,7 +33,9 @@ use less_core::{
     Modpack, ModpackFilter, Nav, ThemeId,
 };
 use less_i18n::{self as i18n, Lang};
-use less_launch::{LaunchEndpoints, LaunchSession, MicrosoftAuthConfig};
+use less_launch::{
+    DeviceCodeResponse, LaunchEndpoints, LaunchSession, MicrosoftAuthConfig, MicrosoftSession,
+};
 use rune::{TextEdit, Tx};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,6 +117,16 @@ pub struct ManifestJob {
     pub result: Arc<Mutex<Option<std::result::Result<Vec<String>, String>>>>,
 }
 
+/// Background Microsoft device-code sign-in job tracked by the UI state.
+pub struct MicrosoftLoginJob {
+    /// Completed result (`Ok(session)` or error message), filled by the worker thread.
+    pub result: Arc<Mutex<Option<std::result::Result<MicrosoftSession, String>>>>,
+    /// Device-code response once requested, shown in the Add Account dialog.
+    pub code: Arc<Mutex<Option<DeviceCodeResponse>>>,
+    /// Set to `true` to abort the worker sign-in flow.
+    pub cancel: Arc<AtomicBool>,
+}
+
 /// Background JRE download job tracked by the UI state.
 pub struct JavaDownloadJob {
     /// Java profile index that receives the downloaded runtime.
@@ -184,6 +196,10 @@ pub struct LessState {
     pub instance_settings_return: Nav,
     /// Active background JRE download, if any.
     pub java_download: Option<JavaDownloadJob>,
+    /// Active background Microsoft device-code sign-in, if any.
+    pub microsoft_login: Option<MicrosoftLoginJob>,
+    /// Verification code currently displayed in the Add Account dialog.
+    pub microsoft_login_code: Option<DeviceCodeResponse>,
     /// Release versions loaded from the Minecraft version manifest, newest first.
     pub wizard_versions: Option<Vec<String>>,
     /// Active background version manifest fetch, if any.
@@ -334,6 +350,8 @@ impl Default for LessState {
             instance_settings_section: InstanceSettingsSection::default(),
             instance_settings_return: Nav::Home,
             java_download: None,
+            microsoft_login: None,
+            microsoft_login_code: None,
             wizard_versions: None,
             wizard_manifest_job: None,
             wizard_manifest_error: None,
@@ -507,6 +525,7 @@ impl LessState {
         if self.launch.is_active()
             || !self.toasts.is_empty()
             || self.java_download.is_some()
+            || self.microsoft_login.is_some()
             || self.wizard_manifest_job.is_some()
             || self.update_job.is_some()
         {
@@ -615,6 +634,9 @@ pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
     s.sync_general_config();
     let mut dirty = false;
     if s.poll_java_download() {
+        dirty = true;
+    }
+    if s.poll_microsoft_login(tx) {
         dirty = true;
     }
     if s.poll_manifest_fetch() {
