@@ -10,6 +10,10 @@ pub struct LaunchEndpoints {
     pub adoptium_api_base_url: String,
     /// Fabric Meta API base URL used to resolve loader profiles.
     pub fabric_meta_base_url: String,
+    /// Forge Maven repository base URL.
+    pub forge_maven_base_url: String,
+    /// NeoForge Maven repository base URL.
+    pub neoforge_maven_base_url: String,
 }
 
 impl Default for LaunchEndpoints {
@@ -23,6 +27,9 @@ impl Default for LaunchEndpoints {
                     .to_string(),
             adoptium_api_base_url: less_jre::Adoptium::API_BASE_URL.to_string(),
             fabric_meta_base_url: less_minecraft::fabric::FABRIC_META_BASE_URL.to_string(),
+            forge_maven_base_url: less_minecraft::forge_meta::FORGE_MAVEN_BASE_URL.to_string(),
+            neoforge_maven_base_url: less_minecraft::neoforge_meta::NEOFORGE_MAVEN_BASE_URL
+                .to_string(),
         }
     }
 }

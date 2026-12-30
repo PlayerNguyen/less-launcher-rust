@@ -14,6 +14,7 @@ use std::sync::LazyLock;
 use less_error::{Error, Result};
 
 use crate::fabric_provider::FabricInstanceProvider;
+use crate::modded_providers::{ForgeInstanceProvider, NeoForgeInstanceProvider};
 use crate::types::InstanceSpec;
 use crate::vanilla_provider::VanillaMinecraftInstanceProvider;
 
@@ -158,12 +159,14 @@ static PROVIDERS: LazyLock<Vec<&'static dyn InstanceProvider>> = LazyLock::new(|
         Box::leak(Box::new(VanillaMinecraftInstanceProvider::new()));
     let fabric: &'static dyn InstanceProvider =
         Box::leak(Box::new(FabricInstanceProvider::new()));
-    vec![vanilla, fabric]
+    let forge: &'static dyn InstanceProvider =
+        Box::leak(Box::new(ForgeInstanceProvider::new()));
+    let neoforge: &'static dyn InstanceProvider =
+        Box::leak(Box::new(NeoForgeInstanceProvider::new()));
+    vec![vanilla, fabric, forge, neoforge]
 });
 
 /// Returns every instance provider the launcher can offer right now.
-///
-/// Vanilla and Fabric Minecraft are available; NeoForge is not registered yet.
 pub fn available_providers() -> &'static [&'static dyn InstanceProvider] {
     PROVIDERS.as_slice()
 }
@@ -196,14 +199,16 @@ mod tests {
     use less_core::Loader;
 
     #[test]
-    fn registry_offers_vanilla_and_fabric_providers() {
+    fn registry_offers_all_four_providers() {
         let providers = available_providers();
-        assert_eq!(providers.len(), 2);
+        assert_eq!(providers.len(), 4);
         assert_eq!(providers[0].id(), "vanilla");
         assert_eq!(providers[1].id(), "fabric");
-        assert!(find_provider("vanilla").is_some());
-        assert!(find_provider("fabric").is_some());
-        assert!(find_provider("neoforge").is_none());
+        assert_eq!(providers[2].id(), "forge");
+        assert_eq!(providers[3].id(), "neoforge");
+        for id in ["vanilla", "fabric", "forge", "neoforge"] {
+            assert!(find_provider(id).is_some());
+        }
     }
 
     #[test]
@@ -231,8 +236,12 @@ mod tests {
         let fabric = create_instance_spec("fabric", "fabric-1", &values).unwrap();
         assert_eq!(fabric.loader, Loader::Fabric);
         assert_eq!(fabric.provider, "fabric");
+        let forge = create_instance_spec("forge", "forge-1", &values).unwrap();
+        assert_eq!(forge.loader, Loader::Forge);
+        let neoforge = create_instance_spec("neoforge", "neoforge-1", &values).unwrap();
+        assert_eq!(neoforge.loader, Loader::NeoForge);
         assert!(matches!(
-            create_instance_spec("neoforge", "neoforge-1", &values),
+            create_instance_spec("quilt", "quilt-1", &values),
             Err(Error::Unsupported(_))
         ));
     }

@@ -1,17 +1,17 @@
 //! Loader registry: loader options the launcher can offer and concrete instance factory.
 
 use less_core::Loader;
-use less_error::{Error, Result};
+use less_error::Result;
 
 use crate::fabric::FabricInstance;
 use crate::instance::LoaderInstance;
+use crate::modded_instance::ModdedInstance;
 use crate::types::InstanceSpec;
 use crate::vanilla::VanillaInstance;
 
 /// Loaders that currently have a concrete implementation.
-///
-/// Extend this list when adding Quilt, Forge or NeoForge support.
-pub const SUPPORTED_LOADERS: &[Loader] = &[Loader::Vanilla, Loader::Fabric];
+pub const SUPPORTED_LOADERS: &[Loader] =
+    &[Loader::Vanilla, Loader::Fabric, Loader::Forge, Loader::NeoForge];
 
 /// Returns the loader options the launcher can offer right now.
 pub fn available_loaders() -> &'static [Loader] {
@@ -31,9 +31,7 @@ pub fn create_instance(spec: InstanceSpec) -> Result<Box<dyn LoaderInstance>> {
     match spec.loader {
         Loader::Vanilla => Ok(Box::new(VanillaInstance::from_spec(spec)?)),
         Loader::Fabric => Ok(Box::new(FabricInstance::from_spec(spec)?)),
-        other => Err(Error::Unsupported(format!(
-            "{other} instances are not implemented yet"
-        ))),
+        Loader::Forge | Loader::NeoForge => Ok(Box::new(ModdedInstance::from_spec(spec)?)),
     }
 }
 
@@ -42,26 +40,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exposes_vanilla_and_fabric_loaders() {
-        assert!(available_loaders().contains(&Loader::Vanilla));
-        assert!(is_loader_supported(Loader::Vanilla));
-        assert!(is_loader_supported(Loader::Fabric));
-        assert!(!is_loader_supported(Loader::Forge));
-        assert!(!is_loader_supported(Loader::NeoForge));
+    fn exposes_all_supported_loaders() {
+        for loader in [Loader::Vanilla, Loader::Fabric, Loader::Forge, Loader::NeoForge] {
+            assert!(available_loaders().contains(&loader));
+            assert!(is_loader_supported(loader));
+        }
     }
 
     #[test]
-    fn factory_builds_vanilla_and_fabric_and_rejects_unimplemented_loaders() {
-        let spec = InstanceSpec::vanilla("v1", "Vanilla", "1.21.4");
-        let instance = create_instance(spec).unwrap();
-        assert_eq!(instance.loader(), Loader::Vanilla);
-        assert_eq!(instance.id(), "v1");
-
+    fn factory_builds_each_supported_loader() {
+        let vanilla = InstanceSpec::vanilla("v1", "Vanilla", "1.21.4");
+        assert_eq!(create_instance(vanilla).unwrap().loader(), Loader::Vanilla);
         let fabric = InstanceSpec::new("f1", "Fabric", "1.21.4", Loader::Fabric);
-        let instance = create_instance(fabric).unwrap();
-        assert_eq!(instance.loader(), Loader::Fabric);
-
+        assert_eq!(create_instance(fabric).unwrap().loader(), Loader::Fabric);
         let forge = InstanceSpec::new("g1", "Forge", "1.21.4", Loader::Forge);
-        assert!(matches!(create_instance(forge), Err(Error::Unsupported(_))));
+        assert_eq!(create_instance(forge).unwrap().loader(), Loader::Forge);
+        let neoforge = InstanceSpec::new("n1", "Neo", "1.21.1", Loader::NeoForge);
+        assert_eq!(create_instance(neoforge).unwrap().loader(), Loader::NeoForge);
     }
 }

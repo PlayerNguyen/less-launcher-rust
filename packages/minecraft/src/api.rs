@@ -39,17 +39,22 @@ impl MinecraftApi {
         self.fetch_json(&self.manifest_url)
     }
 
-    /// GETs `url`, reads the response body as text and deserializes it as JSON into `T`.
-    pub fn fetch_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {
+    /// GETs `url` and returns the response body as text.
+    pub fn fetch_text(&self, url: &str) -> Result<String> {
         let mut response = self
             .agent
             .get(url)
             .call()
             .map_err(|err| Error::Http(err.to_string()))?;
-        let body = response
+        response
             .body_mut()
             .read_to_string()
-            .map_err(|err| Error::Http(err.to_string()))?;
+            .map_err(|err| Error::Http(err.to_string()))
+    }
+
+    /// GETs `url`, reads the response body as text and deserializes it as JSON into `T`.
+    pub fn fetch_json<T: DeserializeOwned>(&self, url: &str) -> Result<T> {
+        let body = self.fetch_text(url)?;
         Ok(serde_json::from_str(&body)?)
     }
 

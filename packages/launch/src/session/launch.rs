@@ -15,6 +15,7 @@ use crate::model::{LaunchPhase, LaunchRequest, LaunchStage, LaunchUpdate};
 use crate::plan::resolve_selected_version;
 use crate::process::ChildSlot;
 use crate::reporter::Reporter;
+use crate::runtime::{ensure_java_executable, resolve_java_runtime};
 
 use super::resources::download_resources;
 use super::start::launch_game;
@@ -74,10 +75,35 @@ fn execute_launch(
             request.instance.loader_version.as_deref(),
             &platform,
         )?,
-        other => {
-            return Err(less_error::Error::Unsupported(format!(
-                "{other} loader profiles are not implemented yet"
-            )));
+        Loader::Forge | Loader::NeoForge => {
+            let base = resolve_selected_version(
+                &client,
+                &request.endpoints.manifest_url,
+                version_id,
+                &platform,
+            )?;
+            let java = resolve_java_runtime(
+                &client,
+                &paths,
+                request,
+                base.java_major,
+                base.java_component.as_deref(),
+                cancel,
+                reporter,
+            )?;
+            ensure_java_executable(&java)?;
+            crate::modded::resolve_modded_version(
+                &client,
+                &paths,
+                &request.endpoints,
+                &java,
+                version_id,
+                request.instance.loader,
+                request.instance.loader_version.as_deref(),
+                &platform,
+                cancel,
+                reporter,
+            )?
         }
     };
     check_cancelled(|| cancel.load(Ordering::SeqCst))?;
