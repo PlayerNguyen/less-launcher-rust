@@ -570,6 +570,8 @@ pub struct LaunchOptions {
     pub extra_jvm_args: Vec<String>,
     /// Extra game arguments appended at the end.
     pub extra_game_args: Vec<String>,
+    /// Extra classpath entries appended after the version's libraries and client jar.
+    pub extra_classpath: Vec<PathBuf>,
 }
 
 /// Fully assembled launch command. Use [`LaunchCommand::argv`] to spawn Java.
@@ -583,7 +585,8 @@ pub struct LaunchCommand {
     pub main_class: String,
     /// Arguments passed to the game after the main class.
     pub game_args: Vec<String>,
-    /// Absolute (root-joined) classpath entries in order: artifact libraries then client jar.
+    /// Absolute (root-joined) classpath entries in order: artifact libraries, client jar and
+    /// extra classpath entries.
     pub classpath: Vec<PathBuf>,
 }
 

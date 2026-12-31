@@ -91,6 +91,9 @@ pub(super) fn launch_game(
     }
     options.extra_jvm_args = request.jvm_args.clone();
     options.extra_game_args = request.extra_game_args.clone();
+    if crate::legacy_macos::apply(&mut options, paths, resolved)? {
+        reporter.log(LogLevel::Info, "[Runtime] Enabled macOS legacy color fix");
+    }
     let command = less_minecraft::build_launch_command(resolved, &options)?;
 
     reporter.set_phase(LaunchPhase::StartingJvm);
