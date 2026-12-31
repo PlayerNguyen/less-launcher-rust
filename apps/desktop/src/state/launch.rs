@@ -32,13 +32,19 @@ impl LessState {
             self.add_log(update.level, update.message.clone());
         }
         if update.kind == LaunchUpdateKind::Started {
+            self.begin_playtime();
             let name = self.launch.instance_name().to_string();
             self.toast(
                 i18n::tf(self.lang, Key::ToastLaunched, &[("name", &name)]),
                 ToastKind::Success,
             );
         } else if update.kind == LaunchUpdateKind::Failed {
+            self.finish_playtime();
+            self.launch_instance_id = None;
             self.toast(update.message, ToastKind::Warning);
+        } else if update.kind == LaunchUpdateKind::Finished {
+            self.finish_playtime();
+            self.launch_instance_id = None;
         }
     }
 
@@ -132,7 +138,7 @@ impl LessState {
         // Clicking while busy or running cancels/kills the activity immediately.
         if phase.is_busy() || phase.is_running() {
             if let Some(update) = self.launch.stop() {
-                self.add_log(update.level, update.message);
+                self.apply_update(update);
             }
             self.toast(i18n::tr(self.lang, Key::ToastStopped), ToastKind::Info);
             self.arm_timers(tx);
@@ -146,17 +152,22 @@ impl LessState {
             self.arm_timers(tx);
             return;
         };
+        self.launch_instance_id = Some(inst.id.clone());
         if self.real_launch {
             let request = self.build_launch_request(&inst);
             if let Some(update) = self.launch.begin_request(self.clock, request) {
                 self.apply_update(update);
                 self.arm_timers(tx);
+            } else {
+                self.launch_instance_id = None;
             }
             return;
         }
         if let Some(update) = self.launch.begin(self.clock, &inst) {
             self.apply_update(update);
             self.arm_timers(tx);
+        } else {
+            self.launch_instance_id = None;
         }
     }
 

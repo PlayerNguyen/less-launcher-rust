@@ -17,6 +17,8 @@ use crate::{Account, AccountKind, Instance, Loader, LogEntry, LogLevel, Modpack,
 /// assert!(!instances.is_empty());
 /// ```
 pub fn seed_instances() -> Vec<Instance> {
+    let now = less_date::now_unix();
+    let ago = |seconds: i64| less_date::format_unix(now - seconds);
     vec![
         Instance {
             id: "vanilla-1214".into(),
@@ -27,7 +29,7 @@ pub fn seed_instances() -> Vec<Instance> {
             provider: "vanilla".into(),
             ram_gb: 6,
             playtime_hours: 42.5,
-            last_played: "Hôm nay".into(),
+            last_played: ago(0),
             description: "Trải nghiệm sinh tồn nguyên bản tối ưu hóa hiệu năng cao. Đã cấu hình sẵn JVM flags cho độ trễ thấp và FPS ổn định.".into(),
             jvm_args: String::new(),
             game_args: String::new(),
@@ -41,7 +43,7 @@ pub fn seed_instances() -> Vec<Instance> {
             provider: "fabric".into(),
             ram_gb: 8,
             playtime_hours: 118.2,
-            last_played: "Hôm qua".into(),
+            last_played: ago(86_400),
             description: "Bộ modpack kết hợp Pokémon và Minecraft mượt mà trên nền tảng Fabric cùng gói tài nguyên 3D chất lượng cao.".into(),
             jvm_args: String::new(),
             game_args: String::new(),
@@ -55,7 +57,7 @@ pub fn seed_instances() -> Vec<Instance> {
             provider: "forge".into(),
             ram_gb: 10,
             playtime_hours: 24.0,
-            last_played: "3 ngày trước".into(),
+            last_played: ago(3 * 86_400),
             description: "Mở rộng thế giới Minecraft với hơn 250+ mod phiêu lưu, hầm ngục, boss mới và hệ thống nhiệm vụ phong phú.".into(),
             jvm_args: String::new(),
             game_args: String::new(),
@@ -69,7 +71,7 @@ pub fn seed_instances() -> Vec<Instance> {
             provider: "neoforge".into(),
             ram_gb: 12,
             playtime_hours: 9.4,
-            last_played: "Tuần trước".into(),
+            last_played: ago(7 * 86_400),
             description: "All the Mods 10 — Tổ hợp công nghệ, phép thuật và tự động hóa quy mô lớn dành cho phiên bản Minecraft mới nhất.".into(),
             jvm_args: String::new(),
             game_args: String::new(),

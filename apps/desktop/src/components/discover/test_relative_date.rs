@@ -1,7 +1,9 @@
 use less_date::{RelativeTime, RelativeUnit};
-use less_i18n::Lang;
+use less_i18n::{self as i18n, Lang};
 
-use super::relative_date::format_relative;
+fn format_relative(lang: Lang, relative: RelativeTime) -> String {
+    i18n::relative_time_label(lang, relative)
+}
 
 #[test]
 fn formats_localized_relative_phrases() {

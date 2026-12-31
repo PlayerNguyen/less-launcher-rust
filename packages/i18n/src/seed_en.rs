@@ -16,6 +16,8 @@ use less_core::{Instance, Loader, Modpack, NewsItem};
 /// let instances = seed_en::instances();
 /// ```
 pub fn instances() -> Vec<Instance> {
+    let now = less_date::now_unix();
+    let ago = |seconds: i64| less_date::format_unix(now - seconds);
     vec![
         Instance {
             id: "vanilla-1214".into(),
@@ -26,7 +28,7 @@ pub fn instances() -> Vec<Instance> {
             provider: "vanilla".into(),
             ram_gb: 6,
             playtime_hours: 42.5,
-            last_played: "Today".into(),
+            last_played: ago(0),
             description: "The original survival experience, tuned for high performance. JVM flags are preconfigured for low latency and steady FPS.".into(),
             jvm_args: String::new(),
             game_args: String::new(),
@@ -40,7 +42,7 @@ pub fn instances() -> Vec<Instance> {
             provider: "fabric".into(),
             ram_gb: 8,
             playtime_hours: 118.2,
-            last_played: "Yesterday".into(),
+            last_played: ago(86_400),
             description: "A smooth blend of Pokémon and Minecraft on Fabric with a high-quality 3D resource pack.".into(),
             jvm_args: String::new(),
             game_args: String::new(),
@@ -54,7 +56,7 @@ pub fn instances() -> Vec<Instance> {
             provider: "forge".into(),
             ram_gb: 10,
             playtime_hours: 24.0,
-            last_played: "3 days ago".into(),
+            last_played: ago(3 * 86_400),
             description: "Expand Minecraft with 250+ adventure mods, dungeons, new bosses and a rich quest system.".into(),
             jvm_args: String::new(),
             game_args: String::new(),
@@ -68,7 +70,7 @@ pub fn instances() -> Vec<Instance> {
             provider: "neoforge".into(),
             ram_gb: 12,
             playtime_hours: 9.4,
-            last_played: "Last week".into(),
+            last_played: ago(7 * 86_400),
             description: "All the Mods 10 — a large-scale mix of tech, magic and automation for the latest Minecraft version.".into(),
             jvm_args: String::new(),
             game_args: String::new(),

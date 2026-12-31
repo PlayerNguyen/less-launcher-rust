@@ -71,6 +71,15 @@ fn computes_coarse_relative_units() {
 }
 
 #[test]
+fn formats_iso_timestamps_that_parse_back() {
+    assert_eq!(format_unix(0), "1970-01-01T00:00:00Z");
+    assert_eq!(format_unix(1_796_749_243), "2026-12-08T17:00:43Z");
+    assert_eq!(format_unix(-1), "1969-12-31T23:59:59Z");
+    assert_eq!(parse_unix(&format_unix(1_796_749_243)), Some(1_796_749_243));
+    assert!(now_iso().ends_with('Z'));
+}
+
+#[test]
 fn future_and_unparseable_values_are_handled() {
     assert_eq!(relative_seconds(-10).unit, RelativeUnit::Now);
     assert_eq!(relative_seconds(0).unit, RelativeUnit::Now);
