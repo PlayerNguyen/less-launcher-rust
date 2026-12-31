@@ -66,6 +66,8 @@ pub struct LauncherConfig {
     pub height: u32,
     /// Default JVM arguments.
     pub jvm_args: String,
+    /// Whether the sidebar starts in compact mode.
+    pub sidebar_compact: bool,
     /// Whether to open the Logs view automatically on launch.
     pub auto_open_console: bool,
     /// Re-hash all cached game files on every launch (default off).

@@ -31,6 +31,7 @@ impl LessState {
         self.config_store = Some(store);
         self.app_config = config;
         self.app_config.sanitize();
+        self.sidebar_compact = self.app_config.sidebar_compact;
         self.sync_general_fields_from_config();
         if let Some(lang) = Lang::from_code(&self.app_config.language) {
             self.lang = lang;

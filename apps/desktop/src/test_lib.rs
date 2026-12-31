@@ -842,6 +842,26 @@ fn sidebar_toggle_compacts_and_expands_the_navigation() {
 }
 
 #[test]
+fn sidebar_compact_state_persists_in_launcher_config() {
+    let root = temp_dir("less-config-sidebar");
+    let store = less_config::ConfigStore::new(root.join("launcher.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| s.config_store = Some(store.clone()));
+    click(&mut rt, "sidebar-toggle");
+    assert!(rt.state.sidebar_compact);
+    assert!(store.load().unwrap().sidebar_compact);
+
+    let mut reopened = crate::state::demo_state();
+    reopened.apply_app_config(store.clone(), store.load().unwrap());
+    assert!(reopened.sidebar_compact);
+
+    click(&mut rt, "sidebar-toggle");
+    assert!(!rt.state.sidebar_compact);
+    assert!(!store.load().unwrap().sidebar_compact);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
 fn titlebar_brand_width_matches_the_sidebar() {
     let mut rt = runtime();
     let assert_aligned = |rt: &rune::Runtime<LessState>| {
