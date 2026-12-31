@@ -102,6 +102,58 @@ pub(crate) fn sidebar(s: &LessState, p: &Palette) -> El {
     let account_card = account::account_card(s, p, compact);
     let header = header::header(s, p);
 
+    let mut nav_column = col()
+        .w_full()
+        .padding(spacing::S3)
+        .gap(spacing::S0_5);
+    if compact {
+        nav_column = nav_column.items_center();
+    }
+    let nav_column = nav_column
+        .child(header)
+        .child(nav(
+            "home",
+            i18n::tr(lang, Key::NavHome),
+            Icon::Home,
+            Nav::Home,
+            None,
+        ))
+        .child(nav(
+            "instances",
+            i18n::tr(lang, Key::NavInstances),
+            Icon::Layers,
+            Nav::Instances,
+            None,
+        ))
+        .child(nav(
+            "discover",
+            i18n::tr(lang, Key::NavDiscover),
+            Icon::Compass,
+            Nav::Discover,
+            None,
+        ))
+        .child(nav(
+            "accounts",
+            i18n::tr(lang, Key::NavAccounts),
+            Icon::Users,
+            Nav::Accounts,
+            None,
+        ))
+        .child(nav(
+            "console",
+            i18n::tr(lang, Key::NavConsole),
+            Icon::Terminal,
+            Nav::Console,
+            Some(s.logs.len()),
+        ))
+        .child(nav(
+            "settings",
+            i18n::tr(lang, Key::NavSettings),
+            Icon::Settings,
+            Nav::Settings,
+            None,
+        ));
+
     col()
         .key("sidebar")
         .w(sidebar_width(compact))
@@ -111,55 +163,7 @@ pub(crate) fn sidebar(s: &LessState, p: &Palette) -> El {
         .border_sides([0.0, control::BORDER, 0.0, 0.0], p.line_soft)
         .instant_changes()
         .justify_between()
-        .child(
-            col()
-                .w_full()
-                .padding(spacing::S3)
-                .gap(spacing::S0_5)
-                .child(header)
-                .child(nav(
-                    "home",
-                    i18n::tr(lang, Key::NavHome),
-                    Icon::Home,
-                    Nav::Home,
-                    None,
-                ))
-                .child(nav(
-                    "instances",
-                    i18n::tr(lang, Key::NavInstances),
-                    Icon::Layers,
-                    Nav::Instances,
-                    None,
-                ))
-                .child(nav(
-                    "discover",
-                    i18n::tr(lang, Key::NavDiscover),
-                    Icon::Compass,
-                    Nav::Discover,
-                    None,
-                ))
-                .child(nav(
-                    "accounts",
-                    i18n::tr(lang, Key::NavAccounts),
-                    Icon::Users,
-                    Nav::Accounts,
-                    None,
-                ))
-                .child(nav(
-                    "console",
-                    i18n::tr(lang, Key::NavConsole),
-                    Icon::Terminal,
-                    Nav::Console,
-                    Some(s.logs.len()),
-                ))
-                .child(nav(
-                    "settings",
-                    i18n::tr(lang, Key::NavSettings),
-                    Icon::Settings,
-                    Nav::Settings,
-                    None,
-                )),
-        )
+        .child(nav_column)
         .child(
             col()
                 .key("sidebar-footer")

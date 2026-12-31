@@ -9,7 +9,7 @@
     "check": "cargo check --workspace",
     "test": "cargo test --workspace",
     "test:e2e": "cargo test -p less-launcher --test e2e -- --test-threads=1",
-    "check:duplicates": "jscpd",
+    "check:duplicates": "bun --bun x jscpd",
     "check:rust-rules": "bun scripts/check-rust-rules/index.ts",
     "check:rust-docs": "bun scripts/check-rust-docs/index.ts",
     "gen:icons": "bun scripts/gen-lucide-icons/index.ts",
