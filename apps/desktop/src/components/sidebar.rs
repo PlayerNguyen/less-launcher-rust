@@ -24,7 +24,7 @@ const SIDEBAR_COMPACT_WIDTH: f32 = if cfg!(target_os = "macos") {
 } else {
     control::SIDEBAR_COMPACT
 };
-/// Matches the 1 pt divider plus the 78 pt launch bar at the bottom of the content column.
+/// Matches the 1 pt divider plus the launch bar (progress track + controls) at the bottom.
 const SIDEBAR_FOOTER_HEIGHT: f32 = control::SIDEBAR_FOOTER;
 
 pub(crate) fn sidebar_width(compact: bool) -> f32 {

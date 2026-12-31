@@ -4,16 +4,7 @@ use less_launch::LaunchPhase;
 use less_ui::{Icon, Palette};
 use rune::Color;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ToneKind {
-    Unavailable,
-    Idle,
-    Busy,
-    Running,
-}
-
 pub(super) struct PlayTone {
-    pub kind: ToneKind,
     pub surface_top: Color,
     pub surface_bottom: Color,
     pub tint: Option<Color>,
@@ -36,7 +27,6 @@ impl PlayTone {
     pub(super) fn for_state(p: &Palette, has_instance: bool, phase: LaunchPhase) -> Self {
         if !has_instance {
             return Self {
-                kind: ToneKind::Unavailable,
                 surface_top: p.raised,
                 surface_bottom: p.panel,
                 tint: None,
@@ -57,7 +47,6 @@ impl PlayTone {
         }
         match phase {
             LaunchPhase::Running => Self {
-                kind: ToneKind::Running,
                 surface_top: p.portal_top,
                 surface_bottom: p.portal_bottom,
                 tint: Some(p.red.alpha(0.16)),
@@ -76,7 +65,6 @@ impl PlayTone {
                 pixel_colors: [p.red_soft, p.red, p.red_soft.alpha(0.7), p.red.alpha(0.8)],
             },
             LaunchPhase::Preparing | LaunchPhase::Resources | LaunchPhase::StartingJvm => Self {
-                kind: ToneKind::Busy,
                 surface_top: p.portal_top,
                 surface_bottom: p.portal_bottom,
                 tint: Some(p.bg_deep.alpha(0.35)),
@@ -95,7 +83,6 @@ impl PlayTone {
                 pixel_colors: [p.accent_bright, p.portal_amethyst, p.cyan, p.portal_violet],
             },
             LaunchPhase::Idle => Self {
-                kind: ToneKind::Idle,
                 surface_top: p.portal_top,
                 surface_bottom: p.portal_bottom,
                 tint: None,

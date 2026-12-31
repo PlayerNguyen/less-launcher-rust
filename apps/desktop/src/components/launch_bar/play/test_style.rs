@@ -2,7 +2,7 @@ use less_i18n::Lang;
 use less_launch::LaunchPhase;
 use less_ui::{Icon, Palette};
 
-use super::{PlayTone, ToneKind};
+use super::PlayTone;
 
 fn tone(has_instance: bool, phase: LaunchPhase) -> PlayTone {
     PlayTone::for_state(&Palette::dark(), has_instance, phase)
@@ -11,7 +11,6 @@ fn tone(has_instance: bool, phase: LaunchPhase) -> PlayTone {
 #[test]
 fn unavailable_button_stays_static_and_muted() {
     let t = tone(false, LaunchPhase::Idle);
-    assert_eq!(t.kind, ToneKind::Unavailable);
     assert!(t.ring.is_none());
     assert!(!t.pulse);
     assert!(!t.pixels);
@@ -21,7 +20,6 @@ fn unavailable_button_stays_static_and_muted() {
 #[test]
 fn idle_button_uses_portal_pulse_and_play_glyph() {
     let t = tone(true, LaunchPhase::Idle);
-    assert_eq!(t.kind, ToneKind::Idle);
     assert!(t.ring.is_some());
     assert!(t.pulse);
     assert!(!t.spinner);
@@ -31,14 +29,13 @@ fn idle_button_uses_portal_pulse_and_play_glyph() {
 }
 
 #[test]
-fn busy_phases_use_spinner_and_progress() {
+fn busy_phases_use_spinner_and_ambient_pixels() {
     for phase in [
         LaunchPhase::Preparing,
         LaunchPhase::Resources,
         LaunchPhase::StartingJvm,
     ] {
         let t = tone(true, phase);
-        assert_eq!(t.kind, ToneKind::Busy);
         assert!(t.ring.is_some());
         assert!(t.spinner);
         assert!(t.pixels);
@@ -50,7 +47,6 @@ fn busy_phases_use_spinner_and_progress() {
 #[test]
 fn running_button_keeps_danger_stop_semantics() {
     let t = tone(true, LaunchPhase::Running);
-    assert_eq!(t.kind, ToneKind::Running);
     assert!(t.ring.is_some());
     assert_eq!(t.icon, Icon::Stop);
 }

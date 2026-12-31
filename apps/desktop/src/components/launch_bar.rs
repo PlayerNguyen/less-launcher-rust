@@ -1,11 +1,12 @@
 //! Launch bar: selected instance picker, launch status and play button.
 
 mod play;
+mod progress;
 mod status;
 mod trigger;
 
 use less_ui::text_style;
-use less_ui::{Palette, control, progress_bar, spacing};
+use less_ui::{Palette, control, spacing};
 use rune::{El, col, row, text};
 
 use crate::state::LessState;
@@ -36,7 +37,7 @@ pub(crate) fn launch_bar(s: &LessState, p: &Palette) -> El {
         .key("launch-bar")
         .w_full()
         .fill(p.panel)
-        .child(progress_bar(p, s.launch.progress(), spacing::S0_5))
+        .child(progress::launch_progress(p, s.launch.progress()))
         .child(
             row()
                 .w_full()

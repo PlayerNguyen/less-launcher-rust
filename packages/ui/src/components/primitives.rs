@@ -1,6 +1,6 @@
 //! Basic surfaces and small display primitives.
 
-use rune::{Color, El, col, el, row, text};
+use rune::{Color, El, col, el, text};
 
 use crate::{Icon, Palette, control, icon, radius, spacing, text_style};
 
@@ -37,21 +37,6 @@ pub fn dot(color: Color, size: f32) -> El {
         .fill(color)
         .shrink()
         .a11y_hidden()
-}
-/// Thin progress track with a restrained accent fill.
-pub fn progress_bar(p: &Palette, percent: u8, height: f32) -> El {
-    let frac = percent.min(100) as f32 / 100.0;
-    let mut track = row().w_full().h(height).fill(p.line_soft);
-    if frac <= 0.0 {
-        track = track.child(el().w(0.0));
-    } else {
-        track = track.child(el().h_full().grow(frac).fill(p.accent)).child(
-            el().h_full()
-                .grow((1.0 - frac).max(0.0001))
-                .fill(Color::TRANSPARENT),
-        );
-    }
-    track
 }
 
 pub fn divider(p: &Palette) -> El {
