@@ -34,6 +34,8 @@ pub mod profile;
 pub mod installer;
 /// Loader/profile validation.
 pub mod loader;
+/// macOS legacy color fix for pre-1.6 Minecraft versions.
+mod legacy_macos;
 /// Maven coordinate helpers (re-exported from `less-minecraft`).
 pub mod maven {
     pub use less_minecraft::MavenCoordinate;

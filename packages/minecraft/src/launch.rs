@@ -168,7 +168,7 @@ impl LaunchOptions {
     /// # Returns
     ///
     /// A [`LaunchOptions`] with release type, default auth, current platform, and no RAM/resolution
-    /// or extra arguments configured.
+    /// or extra arguments/classpath configured.
     ///
     /// # Examples
     ///
@@ -186,6 +186,7 @@ impl LaunchOptions {
             resolution: None,
             extra_jvm_args: Vec::new(),
             extra_game_args: Vec::new(),
+            extra_classpath: Vec::new(),
         }
     }
 
@@ -302,8 +303,9 @@ impl LaunchCommand {
 /// Supports modern `arguments.game` / `arguments.jvm` and legacy `minecraftArguments`. Conditional
 /// arguments are filtered by rules against `options.platform` (with `has_custom_resolution`
 /// enabled when `resolution` is set). All `${...}` placeholders documented on [`LaunchOptions`]
-/// are substituted. For versions without JVM arguments, `-Djava.library.path=... -cp <classpath>`
-/// is added automatically.
+/// are substituted. Extra classpath entries are appended after the version's libraries and client
+/// jar. For versions without JVM arguments, `-Djava.library.path=... -cp <classpath>` is added
+/// automatically.
 ///
 /// Returns [`Error::MissingField`] when the resolved version has no `main_class`.
 ///
@@ -346,6 +348,7 @@ pub fn build_launch_command(
     if let Some(client) = &resolved.client {
         classpath.push(options.paths.root.join(&client.path));
     }
+    classpath.extend(options.extra_classpath.iter().cloned());
     let separator = if platform.os == Os::Windows { ";" } else { ":" };
     let classpath_string = classpath
         .iter()
