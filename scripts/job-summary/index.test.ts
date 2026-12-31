@@ -8,7 +8,7 @@ import {
   renderJobSummary,
   stripAnsi,
   truncateLog,
-} from "./job-summary.mjs";
+} from "./index";
 
 describe("parsePairs", () => {
   test("parses key=value lines, keeps equals in values and skips invalid lines", () => {
@@ -156,7 +156,7 @@ describe("files and environment", () => {
       ["Build", "success"],
     ]);
     expect(model.metrics).toEqual([["Artifact", "app.zip"]]);
-    expect(model.context.workflow).toBe("Release");
+    expect(model.context?.workflow).toBe("Release");
     expect(renderJobSummary(model)).toContain("| Commit | `abcdef1` |");
   });
 });

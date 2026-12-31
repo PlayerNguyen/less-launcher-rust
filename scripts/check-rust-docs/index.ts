@@ -8,22 +8,22 @@
 //!   sections, and `# Examples` contains a fenced Rust code block.
 //!
 //! Usage:
-//!   bun scripts/check-rust-docs.ts
-//!   bun scripts/check-rust-docs.ts --path packages/core
-//!   bun scripts/check-rust-docs.ts --base <git-ref>   # check changed Rust files since <git-ref>
+//!   bun scripts/check-rust-docs/index.ts
+//!   bun scripts/check-rust-docs/index.ts --path packages/core
+//!   bun scripts/check-rust-docs/index.ts --base <git-ref>   # check changed Rust files since <git-ref>
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = join(import.meta.dir, "../..");
 const IGNORED_DIRS = new Set(["target", "node_modules", ".git", ".tmp"]);
 const TEST_FILE_RE = /^test_.+\.rs$/;
 
-type Violation = { file: string; line: number; fnName: string; rule: string; message: string };
+export type Violation = { file: string; line: number; fnName: string; rule: string; message: string };
 
-type ParsedArgs = { base?: string; paths: string[] };
+export type ParsedArgs = { base?: string; paths: string[] };
 
-function parseArgs(argv: string[]): ParsedArgs {
+export function parseArgs(argv: string[]): ParsedArgs {
   const paths: string[] = [];
   let base: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
@@ -43,7 +43,7 @@ function parseArgs(argv: string[]): ParsedArgs {
       paths.push(path);
     } else if (arg === "--help" || arg === "-h") {
       console.log(
-        "Usage: bun scripts/check-rust-docs.ts [--path <file-or-dir>]... [--base <git-ref>]",
+        "Usage: bun scripts/check-rust-docs/index.ts [--path <file-or-dir>]... [--base <git-ref>]",
       );
       process.exit(0);
     } else {
@@ -145,7 +145,7 @@ function displayPath(file: string): string {
  * Returns source lines with comments and string/character literal contents blanked out.
  * Braces and keywords inside literals or comments no longer confuse the scanner.
  */
-function maskRustLines(content: string): string[] {
+export function maskRustLines(content: string): string[] {
   const lines = content.split(/\r?\n/);
   const masked: string[] = [];
   let inBlockComment = false;
@@ -236,7 +236,7 @@ function maskRustLines(content: string): string[] {
   return masked;
 }
 
-function findTestModuleRanges(masked: string[]): Array<[number, number]> {
+export function findTestModuleRanges(masked: string[]): Array<[number, number]> {
   const ranges: Array<[number, number]> = [];
   let pendingCfgTest = false;
   for (let lineIndex = 0; lineIndex < masked.length; lineIndex += 1) {
@@ -378,7 +378,12 @@ function hasRustExample(docLines: string[]): boolean {
   return false;
 }
 
-function checkDoc(fnName: string, docLines: string[], line: number, file: string): Violation[] {
+export function checkDoc(
+  fnName: string,
+  docLines: string[],
+  line: number,
+  file: string,
+): Violation[] {
   const rel = displayPath(file);
   const violations: Violation[] = [];
   if (docLines.length === 0) {
@@ -442,7 +447,7 @@ function checkDoc(fnName: string, docLines: string[], line: number, file: string
 const FN_RE =
   /^\s*(?:pub(?:\s*\([^)]*\))?\s+)?(?:default\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern(?:\s+"[^"]*")?\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)/;
 
-function checkFile(file: string, violations: Violation[]): void {
+export function checkFile(file: string, violations: Violation[]): void {
   if (isTestFile(file)) {
     return;
   }
@@ -467,7 +472,7 @@ function checkFile(file: string, violations: Violation[]): void {
   }
 }
 
-function main(): void {
+export function main(): void {
   const { base, paths } = parseArgs(process.argv.slice(2));
   const usableBase = base && !/^0+$/.test(base) ? base : undefined;
   let files: string[];
@@ -499,4 +504,6 @@ function main(): void {
   process.exit(1);
 }
 
-main();
+if (import.meta.main) {
+  main();
+}

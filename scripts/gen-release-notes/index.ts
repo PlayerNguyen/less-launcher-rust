@@ -1,7 +1,7 @@
 //! Generates `release-notes.md` and `release-notes.json` for a tag from merged PR descriptions.
 //!
-//! Usage: `bun scripts/gen-release-notes.ts --version v0.2.0 [--previous v0.1.0] [--repo owner/name]
-//! [--out-dir .tmp/release-notes]`
+//! Usage: `bun scripts/gen-release-notes/index.ts --version v0.2.0 [--previous v0.1.0]
+//! [--repo owner/name] [--out-dir .tmp/release-notes]`
 //!
 //! Requires `GITHUB_TOKEN` (or `GH_TOKEN`) for API access; without a token requests hit GitHub's
 //! unauthenticated rate limit. Previous tag defaults to the most recent published release.
@@ -16,14 +16,14 @@ import {
   renderJson,
   renderMarkdown,
   type ReleaseArea,
-} from "./release-notes/parse";
+} from "./parse";
 
 const API_ROOT = "https://api.github.com";
-const ROOT = resolve(import.meta.dir, "..");
+const ROOT = resolve(import.meta.dir, "../..");
 const DEFAULT_REPO = "PlayerNguyen/less-launcher-rust";
 const DEFAULT_OUT_DIR = ".tmp/release-notes";
 
-type Options = {
+export type Options = {
   version: string;
   previous?: string;
   repo: string;
@@ -51,9 +51,9 @@ type PullRequest = {
   merged_at: string | null;
 };
 
-function usage(): string {
+export function usage(): string {
   return [
-    "Usage: bun scripts/gen-release-notes.ts --version <tag> [options]",
+    "Usage: bun scripts/gen-release-notes/index.ts --version <tag> [options]",
     "",
     "Options:",
     "  --version <tag>     Release tag, for example v0.2.0 (default: GITHUB_REF_NAME)",
@@ -64,7 +64,10 @@ function usage(): string {
   ].join("\n");
 }
 
-function parseArgs(argv: string[]): Options {
+export function parseArgs(
+  argv: string[],
+  env: Record<string, string | undefined> = process.env,
+): Options {
   const values: Record<string, string> = {};
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -82,14 +85,14 @@ function parseArgs(argv: string[]): Options {
     values[arg.slice(2)] = value;
     index += 1;
   }
-  const version = values.version ?? process.env.GITHUB_REF_NAME;
+  const version = values.version ?? env.GITHUB_REF_NAME;
   if (!version) {
     throw new Error(`--version is required (or set GITHUB_REF_NAME)\n\n${usage()}`);
   }
   return {
     version,
     previous: values.previous,
-    repo: values.repo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO,
+    repo: values.repo ?? env.GITHUB_REPOSITORY ?? DEFAULT_REPO,
     outDir: values["out-dir"] ?? DEFAULT_OUT_DIR,
   };
 }
@@ -124,7 +127,7 @@ async function findPreviousTag(repo: string, version: string): Promise<string | 
   return previous?.tag_name ?? null;
 }
 
-function prNumbersFromMessage(message: string): number[] {
+export function prNumbersFromMessage(message: string): number[] {
   const numbers = new Set<number>();
   const firstLine = message.split(/\r?\n/, 1)[0] ?? "";
   const squash = firstLine.match(/\(#(\d+)\)/g) ?? [];
@@ -195,7 +198,7 @@ async function firstReleasePulls(repo: string): Promise<PullRequest[]> {
   return pulls.sort((left, right) => (left.merged_at ?? "").localeCompare(right.merged_at ?? ""));
 }
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   const previous = options.previous ?? (await findPreviousTag(options.repo, options.version));
   const pulls = previous
@@ -235,7 +238,9 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch((error) => {
-  console.error((error as Error).message);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((error) => {
+    console.error((error as Error).message);
+    process.exit(1);
+  });
+}

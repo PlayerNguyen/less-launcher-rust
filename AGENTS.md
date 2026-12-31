@@ -11,6 +11,17 @@
   whether `packages/<name>` already exists; if not, create the package and import it. Avoid circular
   dependencies between packages.
 
+## Scripts
+
+Repository automation scripts live under `scripts/<script-name>/index.ts`. Each script folder keeps
+its tests beside the implementation (for example `index.test.ts` or `<helper>.test.ts`). Follow the
+`create-script` skill at `.opencode/skills/create-script/SKILL.md` when adding or moving scripts.
+Run script tests with:
+
+```sh
+bun test scripts
+```
+
 ## Rust documentation
 
 Every production Rust function (`fn`, including trait methods and impl methods) must have a
@@ -37,7 +48,7 @@ bun run check:rust-docs
 ```
 
 During development you can scope the check to specific files or directories with
-`bun scripts/check-rust-docs.ts --path <file-or-dir>`.
+`bun scripts/check-rust-docs/index.ts --path <file-or-dir>`.
 
 ## Build version and environment
 
@@ -74,7 +85,7 @@ UI icons are [Lucide](https://lucide.dev) glyphs. `lucide-static` is pinned in `
   (`node_modules/lucide-static/icons/<slug>.svg` or <https://lucide.dev/icons>). If no matching
   icon exists, stop and ask before using anything else.
 - Add or change icons only through the generator: update the mapping in
-  `scripts/gen-lucide-icons.ts`, add the `less_ui::Icon` variant and `Icon::glyph()` arm in
+  `scripts/gen-lucide-icons/index.ts`, add the `less_ui::Icon` variant and `Icon::glyph()` arm in
   `packages/ui/src/lib.rs`, then run `bun run gen:icons`.
 - Never edit `packages/ui/src/lucide.rs` or paste SVG path data into Rust files by hand.
 - Use `icon(Icon::Name, size, color)` in views (`watermark(...)` for decorative watermarks).
