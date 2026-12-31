@@ -22,19 +22,13 @@ impl MicrosoftAuthenticator {
     /// Polls the token endpoint once.
     pub fn poll_token(&self, device_code: &str) -> Result<MicrosoftTokenResponse> {
         let client_id = self.require_client_id()?;
-        let (status, body) = self.client.post_form_status(
-            &self.config.token_url,
+        let (status, response) = self.post_token_form(
             &[
                 ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
-                ("client_id", client_id),
                 ("device_code", device_code),
             ],
+            client_id,
         )?;
-        let response: MicrosoftTokenResponse = serde_json::from_str(&body).map_err(|_| {
-            Error::Http(format!(
-                "token endpoint returned HTTP {status} with invalid JSON: {body}"
-            ))
-        })?;
         if (200..300).contains(&status) && response.is_success() {
             return Ok(response);
         }
@@ -45,7 +39,7 @@ impl MicrosoftAuthenticator {
         Err(Error::Http(format!(
             "Microsoft device sign-in failed ({status} {}): {}",
             code,
-            response.error_description.as_deref().unwrap_or(body.as_str())
+            response.error_description.as_deref().unwrap_or("")
         )))
     }
 

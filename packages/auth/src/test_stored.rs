@@ -70,7 +70,7 @@ impl MockServer {
                         serve(stream, &handler, &worker_base, &worker_requests)
                     }
                     Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
-                        thread::sleep(Duration::from_millis(5));
+                        thread::sleep(Duration::from_millis(2));
                     }
                     Err(_) => break,
                 }
@@ -111,7 +111,7 @@ impl Drop for MockServer {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
         if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
+            handle.join().ok();
         }
     }
 }
@@ -128,18 +128,17 @@ fn read_request(stream: &mut TcpStream) -> Request {
                 if let Some(position) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
                     let header_end = position + 4;
                     let headers = String::from_utf8_lossy(&raw[..header_end]).to_string();
-                    let lower = headers.to_ascii_lowercase();
-                    let length = lower
+                    let declared_len = headers
                         .lines()
                         .find_map(|line| {
                             let (name, value) = line.split_once(':')?;
                             name.trim()
-                                .eq("content-length")
-                                .then(|| value.trim().parse::<usize>().ok())
-                                .flatten()
+                                .eq_ignore_ascii_case("content-length")
+                                .then_some(value.trim())
                         })
+                        .and_then(|value| value.parse::<usize>().ok())
                         .unwrap_or(0);
-                    while raw.len() < header_end + length {
+                    while raw.len() < header_end + declared_len {
                         match stream.read(&mut buffer) {
                             Ok(0) | Err(_) => break,
                             Ok(read) => raw.extend_from_slice(&buffer[..read]),
@@ -243,6 +242,24 @@ impl AuthObserver for Observer {
     }
 }
 
+fn stored_auth(
+    access_token: &str,
+    refresh_token: &str,
+    xuid: &str,
+    client_id: &str,
+    expires_at: u64,
+) -> LaunchAuth {
+    LaunchAuth::Microsoft {
+        username: "Old".into(),
+        uuid: "uuid-old".into(),
+        access_token: access_token.into(),
+        refresh_token: refresh_token.into(),
+        xuid: xuid.into(),
+        client_id: client_id.into(),
+        expires_at,
+    }
+}
+
 #[test]
 fn fresh_stored_token_is_validated_without_refreshing() {
     let server = MockServer::start(|request, _| match request.path.as_str() {
@@ -258,15 +275,7 @@ fn fresh_stored_token_is_validated_without_refreshing() {
     let observer = Observer::default();
     let info = resolve_auth(
         &HttpClient::new(),
-        &LaunchAuth::Microsoft {
-            username: "Old".into(),
-            uuid: "uuid-old".into(),
-            access_token: "fresh-token".into(),
-            refresh_token: "refresh-1".into(),
-            xuid: "xuid-old".into(),
-            client_id: "client".into(),
-            expires_at: now() + 3600,
-        },
+        &stored_auth("fresh-token", "refresh-1", "xuid-old", "client", now() + 3600),
         &server.config("client"),
         &AtomicBool::new(false),
         &observer,
@@ -301,15 +310,7 @@ fn expired_stored_token_uses_refresh_grant_and_updates_profile() {
     let observer = Observer::default();
     let info = resolve_auth(
         &HttpClient::new(),
-        &LaunchAuth::Microsoft {
-            username: "Old".into(),
-            uuid: "uuid-old".into(),
-            access_token: "old-mc-token".into(),
-            refresh_token: "refresh-1".into(),
-            xuid: String::new(),
-            client_id: String::new(),
-            expires_at: 1,
-        },
+        &stored_auth("old-mc-token", "refresh-1", "", "", 1),
         &server.config("client"),
         &AtomicBool::new(false),
         &observer,
@@ -353,15 +354,7 @@ fn stored_token_rejected_with_401_triggers_refresh() {
     let observer = Observer::default();
     let info = resolve_auth(
         &HttpClient::new(),
-        &LaunchAuth::Microsoft {
-            username: "Old".into(),
-            uuid: "uuid-old".into(),
-            access_token: "stale-token".into(),
-            refresh_token: "refresh-1".into(),
-            xuid: "xuid-old".into(),
-            client_id: "client".into(),
-            expires_at: now() + 3600,
-        },
+        &stored_auth("stale-token", "refresh-1", "xuid-old", "client", now() + 3600),
         &server.config("client"),
         &AtomicBool::new(false),
         &observer,
@@ -413,15 +406,7 @@ fn refresh_grant_failure_reports_clear_error() {
     let observer = Observer::default();
     let error = resolve_auth(
         &HttpClient::new(),
-        &LaunchAuth::Microsoft {
-            username: "Old".into(),
-            uuid: "uuid-old".into(),
-            access_token: String::new(),
-            refresh_token: "expired-refresh".into(),
-            xuid: String::new(),
-            client_id: "client".into(),
-            expires_at: 0,
-        },
+        &stored_auth("", "expired-refresh", "", "client", 0),
         &server.config("client"),
         &AtomicBool::new(false),
         &observer,

@@ -34,16 +34,7 @@ impl LessState {
             client_id: self.launch_microsoft.client_id.trim().to_string(),
             token_expires_at: expires_at,
         };
-        self.sync_general_config();
-        self.sync_active_settings();
-        self.sync_active_instances();
-        self.accounts.push(account);
-        self.active_account = self.accounts.len() - 1;
-        self.load_active_instances();
-        self.load_active_settings();
-        self.sync_active_settings();
-        self.persist_profiles();
-        self.close_dialog();
+        self.install_account(account);
         self.add_log(
             LogLevel::Info,
             format!("[Auth] Signed in as {} ({})", session.username, session.uuid),

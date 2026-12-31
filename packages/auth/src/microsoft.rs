@@ -11,6 +11,7 @@ mod device_code;
 mod refresh;
 mod responses;
 mod session;
+mod token;
 mod types;
 mod xbox;
 

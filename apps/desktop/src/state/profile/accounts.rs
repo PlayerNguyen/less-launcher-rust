@@ -21,6 +21,21 @@ impl LessState {
         let mut account = Account::offline(id, &username);
         account.id = format!("acc-custom-{id}");
         let username = account.username.clone();
+        self.install_account(account);
+        self.add_log(
+            LogLevel::Info,
+            format!("[Auth] Added offline account {username}"),
+        );
+        self.toast(
+            i18n::tf(self.lang, Key::ToastAccountAdded, &[("name", &username)]),
+            ToastKind::Success,
+        );
+        self.arm_timers(tx);
+    }
+
+
+    /// Activates and persists `account` after the caller has validated it.
+    pub(super) fn install_account(&mut self, account: Account) {
         self.sync_general_config();
         self.sync_active_settings();
         self.sync_active_instances();
@@ -31,15 +46,6 @@ impl LessState {
         self.sync_active_settings();
         self.persist_profiles();
         self.close_dialog();
-        self.add_log(
-            LogLevel::Info,
-            format!("[Auth] Added offline account {username}"),
-        );
-        self.toast(
-            i18n::tf(self.lang, Key::ToastAccountAdded, &[("name", &username)]),
-            ToastKind::Success,
-        );
-        self.arm_timers(tx);
     }
 
     /// Logs out the current account, showing the onboarding profile picker.

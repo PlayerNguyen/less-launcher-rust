@@ -15,20 +15,14 @@ impl MicrosoftAuthenticator {
     ) -> Result<MicrosoftTokenResponse> {
         let client_id = self.require_client_id()?;
         check_cancelled(|| cancel.load(Ordering::SeqCst))?;
-        let (status, body) = self.client.post_form_status(
-            &self.config.token_url,
+        let (status, response) = self.post_token_form(
             &[
                 ("grant_type", "refresh_token"),
-                ("client_id", client_id),
                 ("refresh_token", refresh_token),
                 ("scope", "XboxLive.signin offline_access"),
             ],
+            client_id,
         )?;
-        let response: MicrosoftTokenResponse = serde_json::from_str(&body).map_err(|_| {
-            Error::Http(format!(
-                "token endpoint returned HTTP {status} with invalid JSON: {body}"
-            ))
-        })?;
         if (200..300).contains(&status) && response.is_success() {
             return Ok(response);
         }
@@ -38,7 +32,7 @@ impl MicrosoftAuthenticator {
             response
                 .error_description
                 .as_deref()
-                .unwrap_or(body.as_str())
+                .unwrap_or("")
         )))
     }
 
