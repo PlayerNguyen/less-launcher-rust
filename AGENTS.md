@@ -98,6 +98,13 @@ GitHub issues are written in English with a sentence-style title matching existi
 `.opencode/skills/create-issue/references/issue-template.md`. Follow the `create-issue` skill at
 `.opencode/skills/create-issue/SKILL.md` when drafting or filing issues.
 
+## Pull requests
+
+Pull requests are written in English using `.github/PULL_REQUEST_TEMPLATE.md` (`# Summary` with
+business-area headings and release-note bullets, `# Tests`, `# AI checklist`, and `# Screenshots`
+for UI changes). Follow the `create-pr` skill at `.opencode/skills/create-pr/SKILL.md` when drafting,
+creating, or editing pull requests.
+
 ## Third-party notices
 
 `THIRD_PARTY_NOTICES.md` is generated from `Cargo.lock` and `lucide-static`. After adding, removing,
