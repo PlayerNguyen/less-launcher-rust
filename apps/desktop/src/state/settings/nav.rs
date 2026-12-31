@@ -46,6 +46,7 @@ impl LessState {
             self.instance_settings_return = self.nav;
         }
         self.nav = Nav::InstanceSettings;
+        self.discovery_detail = None;
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
         self.sidebar_account_menu_open = false;

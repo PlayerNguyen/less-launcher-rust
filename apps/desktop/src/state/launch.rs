@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use less_core::{Instance, LogLevel};
+use less_core::Instance;
 use less_i18n::{self as i18n, Key};
 use less_launch::{LaunchRequest, LaunchUpdateKind, auth_for_account};
 use rune::Tx;
@@ -160,47 +160,4 @@ impl LessState {
         }
     }
 
-    /// Queues the modpack at `index` for installation and records user feedback.
-    ///
-    /// # Arguments
-    ///
-    /// * `index` - Zero-based index of the modpack in the state's modpack list.
-    /// * `tx` - Mutable Rune transaction used to arm launcher timers after queuing.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; new modpacks are added to the installed list with a log and success
-    /// toast, while already-queued packs produce an informational toast.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.install_modpack(0, &mut tx);
-    /// ```
-    pub fn install_modpack(&mut self, index: usize, tx: &mut Tx) {
-        let Some(pack) = self.modpacks.get(index).cloned() else {
-            return;
-        };
-        if self.installed_packs.iter().any(|n| n == &pack.name) {
-            self.toast(
-                i18n::tf(self.lang, Key::ToastPackQueued, &[("name", &pack.name)]),
-                ToastKind::Info,
-            );
-            self.arm_timers(tx);
-            return;
-        }
-        self.add_log(
-            LogLevel::Info,
-            format!(
-                "[Modpack] Queued {} ({} {}) for download...",
-                pack.name, pack.loader, pack.version
-            ),
-        );
-        self.installed_packs.push(pack.name.clone());
-        self.toast(
-            i18n::tf(self.lang, Key::ToastPackAdding, &[("name", &pack.name)]),
-            ToastKind::Success,
-        );
-        self.arm_timers(tx);
-    }
 }

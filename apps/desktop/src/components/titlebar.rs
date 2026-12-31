@@ -7,7 +7,7 @@ use rune::{El, el, row, text};
 
 use super::logo_mark::logo_mark;
 use super::sidebar::sidebar_width;
-use super::titlebar_nav::instance_nav;
+use super::titlebar_nav::{discovery_nav, instance_nav};
 use super::titlebar_update::update_indicator;
 use super::window_controls::window_controls;
 use less_core::Nav;
@@ -83,6 +83,8 @@ pub(crate) fn titlebar(s: &LessState, p: &Palette, maximized: bool) -> El {
         .gap(spacing::S3);
     if s.nav == Nav::InstanceSettings {
         content = content.child(instance_nav(s, p));
+    } else if s.nav == Nav::Discover && s.discovery_detail.is_some() {
+        content = content.child(discovery_nav(s, p));
     }
     if let Some(indicator) = update_indicator(s, p) {
         content = content.child(indicator);

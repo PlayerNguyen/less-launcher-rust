@@ -1,6 +1,8 @@
 //! Application state, actions and timer polling.
 
 mod account_menu;
+mod discovery;
+mod home_resources;
 mod instance_actions;
 mod instance_delete;
 mod instance_edit;
@@ -15,6 +17,10 @@ mod sidebar;
 mod update;
 mod wizard;
 
+pub use discovery::{
+    DiscoveryInstallJob, DiscoverySearchJob, DiscoveryViewMode, setup_image_cache,
+};
+pub use home_resources::InstanceResource;
 pub use instance_edit::{EditErrorField, InstanceEditDraft};
 #[cfg(test)]
 pub(crate) use scene_update::sample_release_notes;
@@ -30,9 +36,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use less_core::{
-    Account, AccountKind, AppSettings, Instance, JavaProfile, LogEntry, LogFilter, LogLevel,
-    Modpack, ModpackFilter, Nav, ThemeId,
+    Account, AccountKind, AppSettings, Instance, JavaProfile, LogEntry, LogFilter, LogLevel, Nav,
+    ThemeId,
 };
+use less_discovery::{ResourceProject, ResourceProvider, ResourceSort, ResourceType};
 use less_i18n::{self as i18n, Lang};
 use less_launch::{LaunchEndpoints, LaunchSession, MicrosoftAuthConfig};
 use rune::{TextEdit, Tx};
@@ -75,6 +82,9 @@ pub enum Scene {
     EmptyHome,
     Instances,
     Discover,
+    DiscoverMods,
+    DiscoverList,
+    DiscoverLoading,
     Accounts,
     Console,
     Settings,
@@ -109,6 +119,9 @@ pub enum Scene {
     AboutDialog,
     LogoutDialog,
 }
+
+/// Number of resources shown on each Discovery page.
+pub const DISCOVERY_PAGE_SIZE: u32 = less_discovery::DEFAULT_PAGE_SIZE;
 
 /// Background Minecraft version manifest fetch tracked by the UI state.
 pub struct ManifestJob {
@@ -147,10 +160,39 @@ pub struct LessState {
     pub profile_instances: HashMap<String, Vec<Instance>>,
     /// Selected instance id for each profile/account, keyed by account id.
     pub profile_selected_instances: HashMap<String, String>,
-    pub modpacks: Vec<Modpack>,
-    pub installed_packs: Vec<String>,
-    pub modpack_filter: ModpackFilter,
-    pub modpack_query: TextEdit,
+    /// Resource category selected in the Play view's instance resource browser.
+    pub home_resources_type: ResourceType,
+    /// Whether Discovery uses the real Modrinth API instead of the demo catalogue.
+    pub real_discovery: bool,
+    /// Optional Modrinth API base override for tests and mirrors.
+    pub discovery_api_base: Option<String>,
+    pub discovery_provider: ResourceProvider,
+    pub discovery_type: ResourceType,
+    pub discovery_sort: ResourceSort,
+    pub discovery_view: DiscoveryViewMode,
+    /// Shared image cache used by Discovery cards and icons.
+    pub image_cache: Option<rune::ImageCache>,
+    pub discovery_query: TextEdit,
+    pub discovery_page: u32,
+    pub discovery_total_hits: u32,
+    pub discovery_results: Vec<ResourceProject>,
+    /// Resource shown in the Discovery detail view, when open.
+    pub discovery_detail: Option<ResourceProject>,
+    /// Active gallery image index in the Discovery detail view.
+    pub discovery_detail_image: usize,
+    pub discovery_loaded: bool,
+    pub discovery_error: Option<String>,
+    pub discovery_provider_open: bool,
+    pub discovery_sort_open: bool,
+    pub discovery_job: Option<DiscoverySearchJob>,
+    pub discovery_install_jobs: Vec<DiscoveryInstallJob>,
+    /// `instance_id:project_id` keys installed during this session.
+    pub discovery_installed: Vec<String>,
+    /// Project id whose installed-resource action dropdown is open.
+    pub discovery_installed_menu: Option<String>,
+    pub(crate) discovery_applied_query: String,
+    pub(crate) discovery_query_pending_since: Option<f64>,
+    pub(crate) discovery_context: Option<discovery::DiscoveryContext>,
     pub accounts: Vec<Account>,
     pub active_account: usize,
     /// Settings owned by each profile/account, keyed by account id.
@@ -329,10 +371,31 @@ impl Default for LessState {
             selected_instance: String::new(),
             profile_instances: HashMap::new(),
             profile_selected_instances: HashMap::new(),
-            modpacks: i18n::seed_modpacks(lang),
-            installed_packs: Vec::new(),
-            modpack_filter: ModpackFilter::All,
-            modpack_query: TextEdit::default(),
+            home_resources_type: ResourceType::Mod,
+            real_discovery: false,
+            discovery_api_base: None,
+            discovery_provider: ResourceProvider::Modrinth,
+            discovery_type: ResourceType::Mod,
+            discovery_sort: ResourceSort::Relevance,
+            discovery_view: DiscoveryViewMode::List,
+            image_cache: None,
+            discovery_query: TextEdit::default(),
+            discovery_page: 1,
+            discovery_total_hits: 0,
+            discovery_results: Vec::new(),
+            discovery_detail: None,
+            discovery_detail_image: 0,
+            discovery_loaded: false,
+            discovery_error: None,
+            discovery_provider_open: false,
+            discovery_sort_open: false,
+            discovery_job: None,
+            discovery_install_jobs: Vec::new(),
+            discovery_installed: Vec::new(),
+            discovery_installed_menu: None,
+            discovery_applied_query: String::new(),
+            discovery_query_pending_since: None,
+            discovery_context: None,
             accounts: Vec::new(),
             active_account: 0,
             profile_settings: HashMap::new(),
@@ -475,6 +538,7 @@ pub fn load_persisted_state() -> LessState {
             state.auto_fetch_manifest = true;
             state.real_launch = true;
             state.real_update = true;
+            state.real_discovery = true;
             state.update_production = less_version::build_env() == "production";
             state.app_version = less_version::version().to_string();
             match less_config::ensure_app_config() {
@@ -699,6 +763,9 @@ impl LessState {
             || self.java_download.is_some()
             || self.wizard_manifest_job.is_some()
             || self.update_job.is_some()
+            || self.discovery_job.is_some()
+            || !self.discovery_install_jobs.is_empty()
+            || self.discovery_query_pending_since.is_some()
         {
             let delay = if self.launch.is_active() && !self.launch.phase().is_running() {
                 Duration::from_millis(80)
@@ -730,6 +797,8 @@ impl LessState {
     /// ```
     pub fn switch_view(&mut self, nav: Nav) {
         self.nav = nav;
+        self.discovery_detail = None;
+        self.discovery_installed_menu = None;
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
         self.sidebar_account_menu_open = false;
@@ -756,6 +825,8 @@ impl LessState {
             return;
         };
         self.selected_instance = inst.id.clone();
+        self.discovery_detail = None;
+        self.discovery_installed_menu = None;
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
         self.sidebar_account_menu_open = false;
@@ -852,33 +923,6 @@ impl LessState {
             .collect()
     }
 
-    /// Filters modpacks by the active filter and search query while keeping original indices.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A vector of `(index, &Modpack)` pairs for modpacks matching `modpack_filter` and `modpack_query`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// for (index, pack) in state.filtered_modpacks() {
-    ///     println!("{index}: {}", pack.name);
-    /// }
-    /// ```
-    pub fn filtered_modpacks(&self) -> Vec<(usize, &Modpack)> {
-        self.modpacks
-            .iter()
-            .enumerate()
-            .filter(|(_, m)| {
-                m.matches(self.modpack_filter) && m.matches_query(&self.modpack_query.text)
-            })
-            .collect()
-    }
-
     /// Returns localized seed news items for the current language.
     ///
     /// # Arguments
@@ -898,26 +942,6 @@ impl LessState {
         i18n::seed_news(self.lang)
     }
 
-    /// Checks whether a modpack is recorded as installed.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - Modpack name to look up in `installed_packs`.
-    ///
-    /// # Returns
-    ///
-    /// `true` when an entry equals `name`, otherwise `false`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// if state.installed("Example Pack") {
-    ///     println!("Installed");
-    /// }
-    /// ```
-    pub fn installed(&self, name: &str) -> bool {
-        self.installed_packs.iter().any(|n| n == name)
-    }
 }
 
 /// Refreshes localized display fields of instances from matching localized seed instances.
@@ -1003,6 +1027,9 @@ pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
         dirty = true;
     }
     if s.poll_update(tx) {
+        dirty = true;
+    }
+    if s.poll_discovery(tx) {
         dirty = true;
     }
     let updates = s.launch.poll(t);

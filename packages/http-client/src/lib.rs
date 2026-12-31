@@ -5,4 +5,8 @@
 
 mod client;
 
-pub use client::HttpClient;
+pub use client::{ConditionalResponse, HttpClient};
+
+#[cfg(test)]
+#[path = "test_lib.rs"]
+mod test_lib;

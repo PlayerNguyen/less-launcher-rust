@@ -62,6 +62,9 @@ export const ICONS: Entry[] = [
   { variant: "RefreshCw", lucide: "refresh-cw" },
   { variant: "Coffee", lucide: "coffee" },
   { variant: "Monitor", lucide: "monitor" },
+  { variant: "LayoutGrid", lucide: "layout-grid" },
+  { variant: "List", lucide: "list" },
+  { variant: "ExternalLink", lucide: "external-link" },
 ];
 
 const root = join(import.meta.dir, "../..");

@@ -3,6 +3,7 @@
 //! Every UI piece lives in its own module under `components/`.
 
 mod about_dialog;
+mod back_navigation;
 mod account_bits;
 mod accounts;
 mod active_badge;
@@ -100,7 +101,7 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let content = match s.nav {
         Nav::Home => home::view(s, &p),
         Nav::Instances => instances::view(s, &p, cx.window_width()),
-        Nav::Discover => discover::view(s, &p),
+        Nav::Discover => discover::view(s, &p, cx.window_width(), &mut overlays),
         Nav::Accounts => accounts::view(s, &p),
         Nav::Console => console::view(s, &p),
         Nav::Settings => settings::general_view(s, &p, &mut overlays),
@@ -170,6 +171,12 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     el().key("less-root")
         .w_full()
         .h_full()
+        .on_button(|s: &mut LessState, button, tx| {
+            back_navigation::handle_button(s, button, tx)
+        })
+        .on_back_gesture(|s: &mut LessState, event, tx| {
+            back_navigation::handle_gesture(s, event, tx)
+        })
         .child(screen.w_full().h_full())
         .children(overlays)
 }
