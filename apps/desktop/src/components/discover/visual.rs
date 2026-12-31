@@ -4,7 +4,7 @@ use less_discovery::{ResourceProject, loader_from_id};
 use less_ui::{Icon, Palette, icon_tile, radius};
 use rune::{Color, El, SurfaceFit, el};
 
-use super::{media, skeleton};
+use super::media;
 use crate::state::LessState;
 
 pub(super) fn project_hue(p: &Palette, project: &ResourceProject) -> Color {
@@ -44,12 +44,7 @@ pub(super) fn cover(
     el().key(format!("discover-cover-loading-{}", project.id))
         .w_full()
         .h(height)
-        .fill(p.raised)
-        .child(skeleton::shimmer_overlay(
-            p,
-            format!("discover-cover-{}-{}", project.id, height as u32),
-            0.0,
-        ))
+        .gradient(hue.alpha(0.18), p.raised)
         .child(
             el().absolute(0.0, 0.0)
                 .w_full()
@@ -99,11 +94,6 @@ pub(super) fn icon(
         .radius(radius::LG)
         .clip_rounded(radius::LG)
         .fill(p.raised)
-        .child(skeleton::shimmer_overlay(
-            p,
-            format!("discover-icon-{}", project.id),
-            radius::LG,
-        ))
         .child(
             el().absolute(0.0, 0.0)
                 .size(size, size)

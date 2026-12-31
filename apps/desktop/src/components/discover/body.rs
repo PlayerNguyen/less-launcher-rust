@@ -86,8 +86,13 @@ fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El {
                 .role("status")
                 .label(label)
                 .w_full()
-                .gap(spacing::S4)
-                .children(cells)
+                .child(
+                    col()
+                        .w_full()
+                        .gap(spacing::S4)
+                        .children(cells),
+                )
+                .child(skeleton::shimmer_sweep(p))
         }
         DiscoveryViewMode::List => {
             let count = (DISCOVERY_PAGE_SIZE as usize).min(8);
@@ -99,8 +104,13 @@ fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El {
                 .role("status")
                 .label(label)
                 .w_full()
-                .gap(spacing::S2)
-                .children(rows)
+                .child(
+                    col()
+                        .w_full()
+                        .gap(spacing::S2)
+                        .children(rows),
+                )
+                .child(skeleton::shimmer_sweep(p))
         }
     }
 }

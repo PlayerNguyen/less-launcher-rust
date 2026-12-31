@@ -2,14 +2,13 @@
 
 mod parts;
 
-pub(super) use parts::shimmer_overlay;
+pub(super) use parts::shimmer_sweep;
 use parts::{bar, bar_full, block};
 
 use less_ui::{Palette, card, radius, spacing};
 use rune::{El, col, el, row};
 
 pub(super) fn grid_card(p: &Palette, index: usize) -> El {
-    let key = format!("discover-skeleton-card-{index}");
     let content = col()
         .w_full()
         .grow(1.0)
@@ -52,21 +51,19 @@ pub(super) fn grid_card(p: &Palette, index: usize) -> El {
                 .child(block(p, 74.0, 30.0, radius::LG)),
         );
     card(p)
-        .key(key.clone())
+        .key(format!("discover-skeleton-card-{index}"))
         .w_full()
         .min_h(304.0)
-        .clip_rounded(radius::R2XL)
+        .radius(radius::R2XL)
         .child(el().w_full().h(104.0).fill(p.raised))
         .child(content)
-        .child(shimmer_overlay(p, key, radius::R2XL))
 }
 
 pub(super) fn list_row(p: &Palette, index: usize) -> El {
-    let key = format!("discover-skeleton-row-{index}");
     card(p)
-        .key(key.clone())
+        .key(format!("discover-skeleton-row-{index}"))
         .w_full()
-        .clip_rounded(radius::R2XL)
+        .radius(radius::R2XL)
         .padding(spacing::S3)
         .child(
             row()
@@ -103,5 +100,4 @@ pub(super) fn list_row(p: &Palette, index: usize) -> El {
                         .child(block(p, 74.0, 30.0, radius::LG)),
                 ),
         )
-        .child(shimmer_overlay(p, key, radius::R2XL))
 }

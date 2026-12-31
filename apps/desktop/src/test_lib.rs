@@ -1186,6 +1186,7 @@ fn discover_grid_columns_list_view_and_skeleton_states() {
     assert!((sodium.1 - lithium.1).abs() < 1.0);
     assert!((sodium.1 - jei.1).abs() < 1.0);
     assert!(fabric_api.1 > sodium.1 + 50.0);
+    assert!(rt.find("discover-skeleton-shimmer-band").is_none());
 
     click(&mut rt, "discover-view-list");
     assert_eq!(
@@ -1205,10 +1206,11 @@ fn discover_grid_columns_list_view_and_skeleton_states() {
     rt.frame(0.0);
     assert!(rt.find("discover-skeleton").is_some());
     assert!(rt.find("discover-skeleton-row-0").is_some());
+    assert!(rt.find("discover-skeleton-shimmer-band").is_some());
     rt.update(|s, _| s.discovery_view = crate::state::DiscoveryViewMode::Grid);
     rt.frame(0.0);
     assert!(rt.find("discover-skeleton-card-0").is_some());
-    assert!(rt.find("discover-skeleton-card-0-band").is_some());
+    assert!(rt.find("discover-skeleton-shimmer-band").is_some());
 
     let mut narrow = runtime_with_width(1100.0);
     narrow.update(|s, _| {
