@@ -7,6 +7,14 @@ use serde_json::json;
 
 use super::*;
 
+fn route_server(path: String, body: String) -> MockServer {
+    MockServer::start(move |_| {
+        let mut routes = HashMap::new();
+        routes.insert(path, MockRoute::ok(body.into_bytes()));
+        routes
+    })
+}
+
 fn temp_dir(prefix: &str) -> std::path::PathBuf {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -24,7 +32,8 @@ fn sample_project() -> ResourceProject {
         title: "Sodium".into(),
         author: "jellysquid3".into(),
         description: "Fast renderer".into(),
-        icon_url: None,
+        icon_url: Some("https://cdn.example.test/icon.png".into()),
+        cover_url: Some("https://cdn.example.test/cover.png".into()),
         downloads: 272_412_627,
         follows: 44_240,
         categories: vec![
@@ -114,33 +123,31 @@ fn modrinth_search_parses_hits_and_sends_user_agent() {
     query.query = "sodium".into();
     query.game_version = Some("1.20.1".into());
     let path = modrinth_search_url("", &query);
-    let server = MockServer::start(|_| {
-        let body = json!({
-            "hits": [{
-                "project_id": "AANobbMI",
-                "slug": "sodium",
-                "title": "Sodium",
-                "author": "jellysquid3",
-                "description": "Fast renderer",
-                "categories": ["fabric", "neoforge"],
-                "versions": ["1.20.1"],
-                "downloads": 1234,
-                "follows": 56,
-                "icon_url": null,
-                "date_created": "2021-01-03T00:53:34Z",
-                "date_modified": "2026-12-08T17:00:43Z",
-                "latest_version": "OihdIimA",
-                "license": "MIT"
-            }],
-            "offset": 0,
-            "limit": 9,
-            "total_hits": 1
-        })
-        .to_string();
-        let mut routes = HashMap::new();
-        routes.insert(path, MockRoute::ok(body.into_bytes()));
-        routes
-    });
+    let body = json!({
+        "hits": [{
+            "project_id": "AANobbMI",
+            "slug": "sodium",
+            "title": "Sodium",
+            "author": "jellysquid3",
+            "description": "Fast renderer",
+            "categories": ["fabric", "neoforge"],
+            "versions": ["1.20.1"],
+            "downloads": 1234,
+            "follows": 56,
+            "icon_url": null,
+            "featured_gallery": "https://cdn.example.test/featured.png",
+            "gallery": ["https://cdn.example.test/one.png"],
+            "date_created": "2021-01-03T00:53:34Z",
+            "date_modified": "2026-12-08T17:00:43Z",
+            "latest_version": "OihdIimA",
+            "license": "MIT"
+        }],
+        "offset": 0,
+        "limit": 9,
+        "total_hits": 1
+    })
+    .to_string();
+    let server = route_server(path, body);
     let client = ModrinthClient::with_base_url(server.base_url());
     let page = client.search(&query).unwrap();
     assert_eq!(page.total_hits, 1);
@@ -149,6 +156,10 @@ fn modrinth_search_parses_hits_and_sends_user_agent() {
     assert_eq!(project.id, "AANobbMI");
     assert_eq!(project.title, "Sodium");
     assert_eq!(project.resource_type, ResourceType::Mod);
+    assert_eq!(
+        project.cover_url.as_deref(),
+        Some("https://cdn.example.test/featured.png")
+    );
     assert_eq!(project.downloads, 1234);
     let raw = server.requests().into_iter().next().unwrap();
     assert!(raw.contains("user-agent: less-launcher/0.0.1"), "{raw}");
@@ -169,47 +180,43 @@ fn modrinth_search_reports_http_errors() {
 #[test]
 fn modrinth_versions_filter_and_choose_latest() {
     let path = "/project/demo/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.20.1%22%5D".to_string();
-    let server = MockServer::start(|_| {
-        let body = json!([
-            {
-                "id": "old",
-                "name": "Old",
-                "version_number": "1.0.0",
-                "game_versions": ["1.20.1"],
-                "loaders": ["fabric"],
-                "date_published": "2024-01-01T00:00:00Z",
-                "files": []
-            },
-            {
-                "id": "new",
-                "name": "New",
-                "version_number": "2.0.0",
-                "game_versions": ["1.20.1"],
-                "loaders": ["fabric"],
-                "date_published": "2025-01-01T00:00:00Z",
-                "files": [
-                    {
-                        "filename": "extra.jar",
-                        "url": "https://example.test/extra.jar",
-                        "primary": false,
-                        "size": 1,
-                        "hashes": {}
-                    },
-                    {
-                        "filename": "mod.jar",
-                        "url": "https://example.test/mod.jar",
-                        "primary": true,
-                        "size": 2,
-                        "hashes": {"sha1": "abc"}
-                    }
-                ]
-            }
-        ])
-        .to_string();
-        let mut routes = HashMap::new();
-        routes.insert(path, MockRoute::ok(body.into_bytes()));
-        routes
-    });
+    let body = json!([
+        {
+            "id": "old",
+            "name": "Old",
+            "version_number": "1.0.0",
+            "game_versions": ["1.20.1"],
+            "loaders": ["fabric"],
+            "date_published": "2024-01-01T00:00:00Z",
+            "files": []
+        },
+        {
+            "id": "new",
+            "name": "New",
+            "version_number": "2.0.0",
+            "game_versions": ["1.20.1"],
+            "loaders": ["fabric"],
+            "date_published": "2025-01-01T00:00:00Z",
+            "files": [
+                {
+                    "filename": "extra.jar",
+                    "url": "https://example.test/extra.jar",
+                    "primary": false,
+                    "size": 1,
+                    "hashes": {}
+                },
+                {
+                    "filename": "mod.jar",
+                    "url": "https://example.test/mod.jar",
+                    "primary": true,
+                    "size": 2,
+                    "hashes": {"sha1": "abc"}
+                }
+            ]
+        }
+    ])
+    .to_string();
+    let server = route_server(path, body);
     let client = ModrinthClient::with_base_url(server.base_url());
     let version = client
         .latest_compatible_version("demo", Some("fabric"), Some("1.20.1"))

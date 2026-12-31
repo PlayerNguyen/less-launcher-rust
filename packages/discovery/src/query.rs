@@ -6,7 +6,7 @@ use serde_json::json;
 use crate::{ResourceSort, ResourceType};
 
 /// Default number of resources shown per page.
-pub const DEFAULT_PAGE_SIZE: u32 = 6;
+pub const DEFAULT_PAGE_SIZE: u32 = 12;
 
 /// Parameters for one resource search request.
 #[derive(Clone, Debug, PartialEq, Eq)]

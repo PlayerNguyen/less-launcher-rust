@@ -15,6 +15,7 @@ less-config = { workspace = true }
 less-core = { workspace = true }
 less-discovery = { workspace = true }
 less-error = { workspace = true }
+less-hasher = { workspace = true }
 less-i18n = { workspace = true }
 less-http-client = { workspace = true }
 less-instance = { workspace = true }
@@ -28,5 +29,4 @@ less-version = { workspace = true }
 serde_json = "1"
 
 [dev-dependencies]
-less-hasher = { workspace = true }
 less-update = { workspace = true, features = ["test-support"] }

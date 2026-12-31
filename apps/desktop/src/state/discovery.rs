@@ -12,6 +12,31 @@ use less_discovery::{ResourcePage, ResourceQuery, ResourceType};
 
 use super::LessState;
 
+/// Layout used to render Discovery results.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DiscoveryViewMode {
+    /// Responsive card grid (3 or 4 columns).
+    #[default]
+    Grid,
+    /// Compact single-column rows.
+    List,
+}
+
+impl DiscoveryViewMode {
+    /// Stable code used for toggle keys.
+    pub const fn code(self) -> &'static str {
+        match self {
+            DiscoveryViewMode::Grid => "grid",
+            DiscoveryViewMode::List => "list",
+        }
+    }
+}
+
+/// Creates the shared Rune image cache when the app runtime starts.
+pub fn setup_image_cache(state: &mut LessState, waker: rune::Waker) {
+    state.image_cache = Some(rune::ImageCache::new(waker));
+}
+
 /// Background Modrinth search request tracked by the UI state.
 pub struct DiscoverySearchJob {
     /// Completed search result, filled by the worker thread.
@@ -51,6 +76,10 @@ impl LessState {
             page: self.discovery_page.max(1),
             page_size: super::DISCOVERY_PAGE_SIZE,
         }
+    }
+
+    pub fn set_discovery_view(&mut self, mode: DiscoveryViewMode) {
+        self.discovery_view = mode;
     }
 
     pub(crate) fn discovery_context_now(&self) -> Option<DiscoveryContext> {

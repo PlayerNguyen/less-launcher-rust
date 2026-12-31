@@ -163,6 +163,8 @@ pub fn get(key: Key) -> &'static str {
         Key::DiscoverNotSupported => "Not supported",
         Key::DiscoverPrevious => "Previous",
         Key::DiscoverNext => "Next",
+        Key::DiscoverViewGrid => "Grid",
+        Key::DiscoverViewList => "List",
 
         Key::AccountsEmpty => "No accounts yet.",
         Key::AccountsTitle => "Accounts",

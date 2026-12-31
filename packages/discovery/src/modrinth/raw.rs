@@ -33,6 +33,10 @@ pub(super) struct RawHit {
     #[serde(default)]
     pub icon_url: Option<String>,
     #[serde(default)]
+    pub gallery: Vec<String>,
+    #[serde(default)]
+    pub featured_gallery: Option<String>,
+    #[serde(default)]
     pub date_created: String,
     #[serde(default)]
     pub date_modified: String,
@@ -43,6 +47,14 @@ pub(super) struct RawHit {
 }
 
 pub(super) fn parse_hit(hit: RawHit, resource_type: ResourceType) -> ResourceProject {
+    let cover_url = hit
+        .featured_gallery
+        .filter(|url| !url.trim().is_empty())
+        .or_else(|| {
+            hit.gallery
+                .into_iter()
+                .find(|url| !url.trim().is_empty())
+        });
     ResourceProject {
         id: hit.project_id,
         slug: hit.slug,
@@ -50,6 +62,7 @@ pub(super) fn parse_hit(hit: RawHit, resource_type: ResourceType) -> ResourcePro
         author: hit.author,
         description: hit.description,
         icon_url: hit.icon_url,
+        cover_url,
         downloads: hit.downloads,
         follows: hit.follows,
         categories: hit.categories,

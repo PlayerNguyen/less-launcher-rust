@@ -15,7 +15,9 @@ mod settings;
 mod update;
 mod wizard;
 
-pub use discovery::{DiscoveryInstallJob, DiscoverySearchJob};
+pub use discovery::{
+    DiscoveryInstallJob, DiscoverySearchJob, DiscoveryViewMode, setup_image_cache,
+};
 pub use instance_edit::{EditErrorField, InstanceEditDraft};
 #[cfg(test)]
 pub(crate) use scene_update::sample_release_notes;
@@ -78,6 +80,8 @@ pub enum Scene {
     Instances,
     Discover,
     DiscoverMods,
+    DiscoverList,
+    DiscoverLoading,
     Accounts,
     Console,
     Settings,
@@ -160,6 +164,9 @@ pub struct LessState {
     pub discovery_provider: ResourceProvider,
     pub discovery_type: ResourceType,
     pub discovery_sort: ResourceSort,
+    pub discovery_view: DiscoveryViewMode,
+    /// Shared image cache used by Discovery cards and icons.
+    pub image_cache: Option<rune::ImageCache>,
     pub discovery_query: TextEdit,
     pub discovery_page: u32,
     pub discovery_total_hits: u32,
@@ -342,6 +349,8 @@ impl Default for LessState {
             discovery_provider: ResourceProvider::Modrinth,
             discovery_type: ResourceType::Mod,
             discovery_sort: ResourceSort::Relevance,
+            discovery_view: DiscoveryViewMode::Grid,
+            image_cache: None,
             discovery_query: TextEdit::default(),
             discovery_page: 1,
             discovery_total_hits: 0,

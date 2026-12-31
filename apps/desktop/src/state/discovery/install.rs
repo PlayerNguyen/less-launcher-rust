@@ -45,13 +45,10 @@ impl LessState {
             return;
         }
         let title = project.title.clone();
-        self.add_log(
-            LogLevel::Info,
-            format!("[Discovery] Installing {} for {}...", title, instance.name),
-        );
-        let slot: Arc<Mutex<Option<std::result::Result<PathBuf, String>>>> =
-            Arc::new(Mutex::new(None));
-        let worker_slot = slot.clone();
+        let log = format!("[Discovery] Installing {title} for {}...", instance.name);
+        self.add_log(LogLevel::Info, log);
+        let slot: Arc<Mutex<Option<std::result::Result<PathBuf, String>>>> = Default::default();
+        let worker_slot = Arc::clone(&slot);
         let base = self
             .discovery_api_base
             .clone()

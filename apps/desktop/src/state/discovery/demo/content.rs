@@ -25,6 +25,12 @@ fn resourcepacks() -> Vec<ResourceProject> {
         project("stay-true", "Stay True", "JoeCreates", "A subtle, cohesive refresh of the default art direction.", &["16x", "vanilla-like"], VERSIONS, 20_800_000, 4_200, "2026-10-22"),
         project("essential-gui", "Essential GUI", "Bommel", "A tidy interface refresh for survival and building.", &["gui", "16x"], &["1.20.1", "1.21.4"], 12_900_000, 2_900, "2026-10-03"),
         project("visual-effects", "Visual Effects+", "Kurumi", "Extra particles and ambience without changing the game feel.", &["ambient", "16x"], &["1.21.1", "1.21.4"], 8_600_000, 1_800, "2026-09-18"),
+        project("spiffy-cubed", "Spiffy Cubed", "Spiffy", "Soft, painterly blocks with a clean modern palette.", &["32x", "painterly"], VERSIONS, 6_400_000, 1_300, "2026-09-08"),
+        project("roundista", "Roundista", "Roundista Team", "Rounded resource pack with smooth shapes and UI.", &["32x", "gui"], VERSIONS, 5_800_000, 1_100, "2026-08-28"),
+        project("mizunos", "Mizuno's 16 Craft", "Mizunomoto", "Warm, detailed fantasy textures with soft colors.", &["16x", "fantasy"], VERSIONS, 14_200_000, 2_700, "2026-10-19"),
+        project("excalibur", "Excalibur", "Maffhew", "A cohesive medieval texture pack for builders.", &["32x", "medieval"], VERSIONS, 18_900_000, 3_500, "2026-11-06"),
+        project("dramatic-skies", "Dramatic Skies", "Wanderer", "Rich clouds and atmospheric skyboxes.", &["sky", "16x"], &["1.20.1", "1.21.1"], 7_300_000, 1_500, "2026-09-02"),
+        project("mcgui", "MCGUI", "MCGUI Team", "Sleek, readable menus and HUD elements.", &["gui", "dark"], VERSIONS, 9_700_000, 2_000, "2026-10-26"),
     ]
 }
 

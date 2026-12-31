@@ -139,6 +139,8 @@ pub enum Key {
     DiscoverNotSupported,
     DiscoverPrevious,
     DiscoverNext,
+    DiscoverViewGrid,
+    DiscoverViewList,
 
     // Accounts
     AccountsEmpty,
@@ -500,6 +502,8 @@ impl Key {
         Key::DiscoverNotSupported,
         Key::DiscoverPrevious,
         Key::DiscoverNext,
+        Key::DiscoverViewGrid,
+        Key::DiscoverViewList,
         Key::AccountsEmpty,
         Key::AccountsTitle,
         Key::AccountsSubtitle,

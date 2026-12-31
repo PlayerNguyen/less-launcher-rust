@@ -64,6 +64,8 @@ pub struct ResourceProject {
     pub description: String,
     /// Optional icon URL from the provider.
     pub icon_url: Option<String>,
+    /// Optional cover/gallery image URL from the provider.
+    pub cover_url: Option<String>,
     /// Total downloads.
     pub downloads: u64,
     /// Total followers.

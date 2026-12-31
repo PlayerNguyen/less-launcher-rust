@@ -21,6 +21,8 @@ const SCENES: &[&str] = &[
     "instances",
     "discover",
     "discover-mods",
+    "discover-list",
+    "discover-loading",
     "accounts",
     "console",
     "settings",

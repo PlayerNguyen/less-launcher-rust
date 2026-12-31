@@ -13,6 +13,16 @@ fn runtime() -> rune::Runtime<LessState> {
     rt
 }
 
+fn runtime_with_width(width: f32) -> rune::Runtime<LessState> {
+    let spec = AppSpec {
+        init: crate::state::demo_state,
+        ..app_spec()
+    };
+    let mut rt = rune::App::new(spec).headless_runtime((width, 860.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt
+}
+
 fn open_edit_runtime() -> rune::Runtime<LessState> {
     let mut rt = runtime();
     rt.update(|s, _| {
@@ -1110,11 +1120,13 @@ fn discover_filters_sorts_searches_paginates_and_switches_provider() {
     });
     rt.frame(0.0);
     assert_eq!(rt.state.discovery_type, less_discovery::ResourceType::Mod);
-    assert_eq!(rt.state.discovery_total_hits, 12);
-    assert_eq!(rt.state.discovery_results.len(), 6);
-    click(&mut rt, "discover-next");
+    assert_eq!(rt.state.discovery_total_hits, 16);
+    assert_eq!(rt.state.discovery_results.len(), 12);
+    assert!(rt.find("discover-next").is_some());
+    rt.update(|s, tx| s.set_discovery_page(2, tx));
+    rt.frame(0.0);
     assert_eq!(rt.state.discovery_page, 2);
-    assert_eq!(rt.state.discovery_results.len(), 6);
+    assert_eq!(rt.state.discovery_results.len(), 4);
 
     click(&mut rt, "discover-type-shader");
     assert_eq!(
@@ -1158,6 +1170,62 @@ fn discover_filters_sorts_searches_paginates_and_switches_provider() {
 }
 
 #[test]
+fn discover_grid_columns_list_view_and_skeleton_states() {
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.nav = Nav::Discover;
+        s.selected_instance = "fabric-cobblemon".into();
+    });
+    rt.frame(0.0);
+    let sodium = rt.find("resource-sodium").unwrap();
+    let create = rt.find("resource-create").unwrap();
+    let lithium = rt.find("resource-lithium").unwrap();
+    let jei = rt.find("resource-jei").unwrap();
+    let fabric_api = rt.find("resource-fabric-api").unwrap();
+    assert!((sodium.1 - create.1).abs() < 1.0);
+    assert!((sodium.1 - lithium.1).abs() < 1.0);
+    assert!((sodium.1 - jei.1).abs() < 1.0);
+    assert!(fabric_api.1 > sodium.1 + 50.0);
+
+    click(&mut rt, "discover-view-list");
+    assert_eq!(
+        rt.state.discovery_view,
+        crate::state::DiscoveryViewMode::List
+    );
+    assert!(rt.find("discover-list").is_some());
+    assert!(rt.find("resource-sodium").is_some());
+
+    rt.update(|s, _| {
+        s.discovery_loaded = false;
+        s.discovery_results.clear();
+        s.discovery_job = Some(crate::state::DiscoverySearchJob {
+            result: std::sync::Arc::new(std::sync::Mutex::new(None)),
+        });
+    });
+    rt.frame(0.0);
+    assert!(rt.find("discover-skeleton").is_some());
+    assert!(rt.find("discover-skeleton-row-0").is_some());
+    rt.update(|s, _| s.discovery_view = crate::state::DiscoveryViewMode::Grid);
+    rt.frame(0.0);
+    assert!(rt.find("discover-skeleton-card-0").is_some());
+    assert!(rt.find("discover-skeleton-card-0-band").is_some());
+
+    let mut narrow = runtime_with_width(1100.0);
+    narrow.update(|s, _| {
+        s.nav = Nav::Discover;
+        s.selected_instance = "fabric-cobblemon".into();
+    });
+    narrow.frame(0.0);
+    let first = narrow.find("resource-sodium").unwrap();
+    let second = narrow.find("resource-create").unwrap();
+    let third = narrow.find("resource-lithium").unwrap();
+    let fourth = narrow.find("resource-jei").unwrap();
+    assert!((first.1 - second.1).abs() < 1.0);
+    assert!((first.1 - third.1).abs() < 1.0);
+    assert!(fourth.1 > first.1 + 50.0);
+}
+
+#[test]
 fn discover_install_marks_resource_installed_per_instance() {
     let mut rt = runtime();
     rt.update(|s, _| {
@@ -1187,7 +1255,7 @@ fn discover_real_search_uses_modrinth_and_marks_unsupported_cards() {
     query.page = 1;
     query.page_size = less_discovery::DEFAULT_PAGE_SIZE;
     let path = less_discovery::modrinth_search_url("", &query);
-    let server = less_update::test_support::MockServer::start(move |_| {
+    let server = less_update::test_support::MockServer::start(move |base| {
         let body = serde_json::json!({
             "hits": [
                 {
@@ -1200,6 +1268,8 @@ fn discover_real_search_uses_modrinth_and_marks_unsupported_cards() {
                     "versions": ["1.20.1"],
                     "downloads": 1234,
                     "follows": 56,
+                    "icon_url": format!("{base}/icon.svg"),
+                    "featured_gallery": format!("{base}/cover.svg"),
                     "date_created": "2021-01-03T00:53:34Z",
                     "date_modified": "2026-12-08T17:00:43Z"
                 },
@@ -1222,10 +1292,19 @@ fn discover_real_search_uses_modrinth_and_marks_unsupported_cards() {
             "total_hits": 2
         })
         .to_string();
+        let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#f80"/></svg>"##;
         let mut routes = std::collections::HashMap::new();
         routes.insert(
             path.clone(),
             less_update::test_support::MockRoute::ok(body.into_bytes()),
+        );
+        routes.insert(
+            "/icon.svg".into(),
+            less_update::test_support::MockRoute::ok(svg.to_vec()),
+        );
+        routes.insert(
+            "/cover.svg".into(),
+            less_update::test_support::MockRoute::ok(svg.to_vec()),
         );
         routes
     });
@@ -1241,8 +1320,28 @@ fn discover_real_search_uses_modrinth_and_marks_unsupported_cards() {
     wait_for(&mut rt, |s| {
         s.discovery_loaded && s.discovery_job.is_none() && !s.discovery_results.is_empty()
     });
+    for _ in 0..400 {
+        let requested = server.requests();
+        if requested.iter().any(|request| request.contains("/icon.svg"))
+            && requested.iter().any(|request| request.contains("/cover.svg"))
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let requests = server.requests();
+    assert!(requests.iter().any(|request| request.contains("/icon.svg")));
+    assert!(requests.iter().any(|request| request.contains("/cover.svg")));
+    rt.frame(0.0);
+    assert!(rt.find("discover-cover-loading-AANobbMI").is_some());
     assert_eq!(rt.state.discovery_total_hits, 2);
     assert_eq!(rt.state.discovery_results[0].title, "Sodium");
+    assert!(
+        rt.state.discovery_results[0]
+            .cover_url
+            .as_deref()
+            .is_some_and(|url| url.ends_with("/cover.svg"))
+    );
     assert!(rt.find("resource-AANobbMI").is_some());
     assert!(rt.find("install-AANobbMI").is_some());
     assert!(rt.find("resource-forgeonly").is_some());

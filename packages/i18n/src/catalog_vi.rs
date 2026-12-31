@@ -161,6 +161,8 @@ pub fn get(key: Key) -> &'static str {
         Key::DiscoverNotSupported => "Không hỗ trợ",
         Key::DiscoverPrevious => "Trước",
         Key::DiscoverNext => "Tiếp",
+        Key::DiscoverViewGrid => "Lưới",
+        Key::DiscoverViewList => "Danh sách",
 
         Key::AccountsEmpty => "Chưa có tài khoản nào.",
         Key::AccountsTitle => "Tài khoản",

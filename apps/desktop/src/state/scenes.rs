@@ -69,6 +69,32 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.discovery_error = None;
             s.discovery_context = None;
         }
+        Scene::DiscoverList => {
+            s.ensure_demo_profile();
+            s.selected_instance = "fabric-cobblemon".into();
+            s.discovery_view = super::DiscoveryViewMode::List;
+            s.nav = Nav::Discover;
+            s.real_discovery = false;
+            s.discovery_loaded = false;
+            s.discovery_error = None;
+            s.discovery_context = None;
+        }
+        Scene::DiscoverLoading => {
+            s.ensure_demo_profile();
+            s.selected_instance = "fabric-cobblemon".into();
+            s.nav = Nav::Discover;
+            s.real_discovery = false;
+            s.discovery_type = less_discovery::ResourceType::Mod;
+            s.discovery_context = s.discovery_context_now();
+            s.discovery_query.replace_text("");
+            s.discovery_applied_query.clear();
+            s.discovery_loaded = false;
+            s.discovery_results.clear();
+            s.discovery_error = None;
+            s.discovery_job = Some(crate::state::DiscoverySearchJob {
+                result: std::sync::Arc::new(std::sync::Mutex::new(None)),
+            });
+        }
         Scene::Accounts => {
             s.ensure_demo_profile();
             s.nav = Nav::Accounts;
