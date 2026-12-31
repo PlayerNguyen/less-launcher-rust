@@ -19,6 +19,8 @@ use rune::{El, col, row};
 
 use crate::state::LessState;
 
+const COMPACT_HEADER_BREAKPOINT: f32 = 1200.0;
+
 pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let subtitle = match s.selected_instance() {
@@ -36,23 +38,36 @@ pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El
         }
         None => i18n::tr(lang, Key::DiscoverNoInstance).to_string(),
     };
-    let header = row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(spacing::S4)
-        .child(section_header(
-            p,
-            i18n::tr(lang, Key::DiscoverTitle),
-            &subtitle,
-        ))
-        .child(
-            row()
-                .center_y()
-                .gap(spacing::S3)
-                .child(controls::search(s, p))
-                .child(selects::provider_select(s, p, overlays)),
-        );
+    let title = section_header(p, i18n::tr(lang, Key::DiscoverTitle), &subtitle);
+    let header = if window_width < COMPACT_HEADER_BREAKPOINT {
+        col()
+            .w_full()
+            .gap(spacing::S4)
+            .child(title)
+            .child(
+                row()
+                    .w_full()
+                    .items_end()
+                    .justify_between()
+                    .gap(spacing::S3)
+                    .child(controls::search(s, p, 380.0))
+                    .child(selects::provider_select(s, p, overlays)),
+            )
+    } else {
+        row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .gap(spacing::S4)
+            .child(title)
+            .child(
+                row()
+                    .center_y()
+                    .gap(spacing::S3)
+                    .child(controls::search(s, p, 290.0))
+                    .child(selects::provider_select(s, p, overlays)),
+            )
+    };
     col()
         .key("view-discover")
         .w_full()

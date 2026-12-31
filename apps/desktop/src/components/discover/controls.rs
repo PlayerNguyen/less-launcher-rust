@@ -9,7 +9,7 @@ use rune::{El, Tx, row, text};
 use super::selects;
 use crate::state::{DiscoveryViewMode, LessState};
 
-pub(super) fn search(s: &LessState, p: &Palette) -> El {
+pub(super) fn search(s: &LessState, p: &Palette, width: f32) -> El {
     let lang = s.lang;
     search_field(
         p,
@@ -17,7 +17,7 @@ pub(super) fn search(s: &LessState, p: &Palette) -> El {
         "discover-search",
         i18n::tr(lang, Key::DiscoverSearchLabel),
         i18n::tr(lang, Key::DiscoverSearchPlaceholder),
-        290.0,
+        width,
         |s: &mut LessState| &mut s.discovery_query,
     )
 }

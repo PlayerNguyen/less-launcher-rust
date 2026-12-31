@@ -4,11 +4,11 @@ use less_i18n::{self as i18n, Key};
 use less_ui::{ButtonKind, ButtonSize, Icon, Palette, action_button, placeholder_text, spacing};
 use rune::{El, Tx, col, row};
 
-use super::super::grid_rows::grid_rows;
+use super::super::grid_rows::grid_rows_stretch;
 use super::{cards, list, pagination, skeleton};
 use crate::state::{DISCOVERY_PAGE_SIZE, DiscoveryViewMode, LessState};
 
-const WIDE_GRID_BREAKPOINT: f32 = 1240.0;
+const WIDE_GRID_BREAKPOINT: f32 = 1320.0;
 
 fn grid_columns(window_width: f32) -> usize {
     if window_width < WIDE_GRID_BREAKPOINT {
@@ -62,9 +62,12 @@ pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
 
 fn grid_results(s: &LessState, p: &Palette, window_width: f32) -> El {
     let items: Vec<&less_discovery::ResourceProject> = s.discovery_results.iter().collect();
-    let cells = grid_rows(&items, grid_columns(window_width), spacing::S4, |_, project| {
-        cards::resource_card(s, p, project)
-    });
+    let cells = grid_rows_stretch(
+        &items,
+        grid_columns(window_width),
+        spacing::S4,
+        |_, project| cards::resource_card(s, p, project),
+    );
     col()
         .key("discover-results")
         .w_full()
@@ -78,9 +81,12 @@ fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El {
     match s.discovery_view {
         DiscoveryViewMode::Grid => {
             let indices: Vec<usize> = (0..DISCOVERY_PAGE_SIZE as usize).collect();
-            let cells = grid_rows(&indices, grid_columns(window_width), spacing::S4, |_, index| {
-                skeleton::grid_card(p, *index)
-            });
+            let cells = grid_rows_stretch(
+                &indices,
+                grid_columns(window_width),
+                spacing::S4,
+                |_, index| skeleton::grid_card(p, *index),
+            );
             col()
                 .key("discover-skeleton")
                 .role("status")

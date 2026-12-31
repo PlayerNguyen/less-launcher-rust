@@ -49,6 +49,7 @@ pub(super) fn footer_action(
         ButtonSize::Small,
         move |s: &mut LessState, tx: &mut Tx| s.install_resource(&project, tx),
     )
+    .shrink()
 }
 
 fn status_pill(
@@ -67,6 +68,7 @@ fn status_pill(
         .radius(radius::LG)
         .fill(fill)
         .border(control::BORDER, border)
+        .shrink()
         .child(icon(glyph, 13.0, fg))
         .child(text(label.to_string()).font(style).color(fg))
 }

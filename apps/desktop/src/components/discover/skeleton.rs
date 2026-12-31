@@ -53,6 +53,7 @@ pub(super) fn grid_card(p: &Palette, index: usize) -> El {
     card(p)
         .key(format!("discover-skeleton-card-{index}"))
         .w_full()
+        .h_full()
         .min_h(304.0)
         .radius(radius::R2XL)
         .child(el().w_full().h(104.0).fill(p.raised))

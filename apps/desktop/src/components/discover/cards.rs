@@ -14,6 +14,7 @@ pub(super) fn resource_card(s: &LessState, p: &Palette, project: &ResourceProjec
     card(p)
         .key(format!("resource-{}", project.id))
         .w_full()
+        .h_full()
         .min_h(304.0)
         .hover(p.card_hover)
         .motion(motion::SNAPPY)
@@ -45,14 +46,21 @@ pub(super) fn resource_card(s: &LessState, p: &Palette, project: &ResourceProjec
                         .child(tags::tags_row(p, lang, project, compatible)),
                 )
                 .child(
-                    row()
+                    col()
                         .w_full()
-                        .center_y()
-                        .justify_between()
+                        .gap(spacing::S2)
                         .pt(spacing::S3)
                         .border_sides([control::BORDER, 0.0, 0.0, 0.0], p.line_soft)
-                        .child(meta::stats_column(p, lang, project))
-                        .child(footer::footer_action(s, p, project, compatible)),
+                        .child(meta::updated(p, lang, project).w_full().truncate())
+                        .child(
+                            row()
+                                .w_full()
+                                .center_y()
+                                .justify_between()
+                                .gap(spacing::S2)
+                                .child(meta::compact_stats(p, lang, project))
+                                .child(footer::footer_action(s, p, project, compatible)),
+                        ),
                 ),
         )
 }

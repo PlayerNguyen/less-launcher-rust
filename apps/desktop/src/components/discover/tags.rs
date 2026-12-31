@@ -15,6 +15,7 @@ pub(super) fn tags_row(
 ) -> El {
     let mut tags = row()
         .w_full()
+        .min_w(0.0)
         .center_y()
         .gap(spacing::S1_5)
         .flex_wrap();

@@ -101,3 +101,12 @@ pub(super) fn stats_column(p: &Palette, lang: Lang, project: &ResourceProject) -
         .child(follows(p, lang, project))
         .child(updated(p, lang, project))
 }
+
+pub(super) fn compact_stats(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
+    col()
+        .grow(1.0)
+        .min_w(0.0)
+        .gap(spacing::PX)
+        .child(downloads(p, lang, project).w_full().truncate())
+        .child(follows(p, lang, project).w_full().truncate())
+}
