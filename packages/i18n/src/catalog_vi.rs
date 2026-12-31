@@ -70,6 +70,7 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingUsernameLabel => "Username",
         Key::OnboardingUsernamePlaceholder => "Ví dụ: Steve_VN",
         Key::OnboardingUsernameHint => "3–16 ký tự, chỉ gồm chữ cái, chữ số và dấu gạch dưới.",
+        Key::OnboardingUsernameTaken => "Username này đã được sử dụng.",
         Key::OnboardingSubmitLabel => "Tạo hồ sơ và bắt đầu",
         Key::OnboardingSubmitText => "Tạo hồ sơ & bắt đầu",
         Key::OnboardingTitle => "Tạo hồ sơ",
