@@ -33,6 +33,21 @@ pub struct WizardPreview {
     pub ram_gb: u8,
 }
 
+/// Maps a provider id to its display loader kind.
+///
+/// # Arguments
+///
+/// * `provider_id` - Registered provider identifier string.
+///
+/// # Returns
+///
+/// The matching `Loader` variant, defaulting to vanilla for unknown ids.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(provider_loader("fabric"), Loader::Fabric);
+/// ```
 fn provider_loader(provider_id: &str) -> Loader {
     match provider_id {
         "fabric" => Loader::Fabric,
@@ -42,6 +57,21 @@ fn provider_loader(provider_id: &str) -> Loader {
     }
 }
 
+/// Counts selectable Minecraft version options in a wizard definition.
+///
+/// # Arguments
+///
+/// * `wizard` - Wizard definition whose version argument options are counted.
+///
+/// # Returns
+///
+/// The number of select options, or `0` for text or missing version arguments.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let count = version_option_count(&wizard);
+/// ```
 fn version_option_count(wizard: &InstanceWizard) -> usize {
     wizard
         .argument(ARG_MINECRAFT_VERSION)
@@ -54,6 +84,20 @@ fn version_option_count(wizard: &InstanceWizard) -> usize {
 
 impl LessState {
     /// Derived data for the create-instance preview card.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A `WizardPreview` containing provider id, loader, name, version and default RAM.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let preview = state.wizard_preview();
+    /// ```
     pub fn wizard_preview(&self) -> WizardPreview {
         let provider_id = if self.wizard_provider.is_empty() {
             less_instance::available_providers()
@@ -76,6 +120,20 @@ impl LessState {
     }
 
     /// Visual manifest status; counts the versions available in the current wizard.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `WizardManifestStatus::Loading`, `Offline` or `Ready` with the available version count.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let status = state.manifest_status();
+    /// ```
     pub fn manifest_status(&self) -> WizardManifestStatus {
         let count = self
             .wizard_definition()

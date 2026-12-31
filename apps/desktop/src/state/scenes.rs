@@ -5,6 +5,21 @@ use less_core::{Nav, ThemeId};
 use super::{Dialog, LessState, Scene};
 
 /// Applies a named scene for snapshots and tests.
+///
+/// # Arguments
+///
+/// * `s` - Launcher state to configure for the requested scene.
+/// * `scene` - Named UI scene to apply, possibly delegating to wizard, edit, or update scene handlers.
+///
+/// # Returns
+///
+/// Nothing. Mutates the state to match the scene's navigation, dialog, and data setup.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// apply_scene(&mut state, Scene::SettingsLight);
+/// ```
 pub fn apply_scene(s: &mut LessState, scene: Scene) {
     if super::wizard::apply_create_scene(s, scene) {
         return;

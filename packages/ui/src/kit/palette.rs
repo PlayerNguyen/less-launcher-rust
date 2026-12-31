@@ -4,6 +4,21 @@ use rune_kit::Palette as KitPalette;
 
 use crate::Palette;
 
+/// Maps launcher semantic tokens into a rune-kit palette.
+///
+/// # Arguments
+///
+/// * `p` - Active launcher palette supplying surface, text, border and status colors.
+///
+/// # Returns
+///
+/// A rune-kit palette with every kit surface/state color derived from `p`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let kit_palette = kit_palette(&palette);
+/// ```
 pub(super) fn kit_palette(p: &Palette) -> KitPalette {
     let accent = p.accent;
     let state = |bg: rune::Color, fg: rune::Color, border: rune::Color| rune_kit::StateColors {

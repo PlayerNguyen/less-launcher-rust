@@ -46,12 +46,40 @@ pub struct JavaInstallation {
 
 impl JavaInstallation {
     /// Returns `true` when this installation is a JDK.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the installation kind is [`JavaKind::Jdk`], otherwise `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let has_javac = installation.is_jdk();
+    /// ```
     pub const fn is_jdk(&self) -> bool {
         matches!(self.kind, JavaKind::Jdk)
     }
 }
 
 /// Platform-specific executable file name (`java.exe` on Windows, `java` elsewhere).
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The `java` executable file name for the build target platform.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let name = java_executable_name();
+/// ```
 pub fn java_executable_name() -> &'static str {
     if cfg!(target_os = "windows") {
         "java.exe"
@@ -60,6 +88,21 @@ pub fn java_executable_name() -> &'static str {
     }
 }
 
+/// Platform-specific compiler executable file name (`javac.exe` on Windows, `javac` elsewhere).
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The `javac` executable file name for the build target platform.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let name = javac_executable_name();
+/// ```
 fn javac_executable_name() -> &'static str {
     if cfg!(target_os = "windows") {
         "javac.exe"
@@ -69,6 +112,20 @@ fn javac_executable_name() -> &'static str {
 }
 
 /// Checks whether `home` looks like a Java home and returns its installation info.
+///
+/// # Arguments
+///
+/// * `home` - Candidate Java home directory expected to contain `bin/`.
+///
+/// # Returns
+///
+/// The detected [`JavaInstallation`] when a Java executable exists, otherwise `None`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installation = inspect_java_home(home_dir);
+/// ```
 pub fn inspect_java_home(home: &Path) -> Option<JavaInstallation> {
     let bin = home.join("bin");
     let executable = bin.join(java_executable_name());
@@ -90,6 +147,20 @@ pub fn inspect_java_home(home: &Path) -> Option<JavaInstallation> {
 }
 
 /// Parses a Java version string into its major version (`21.0.5` -> `21`, `1.8.0_202` -> `8`).
+///
+/// # Arguments
+///
+/// * `version` - Java version string, optionally surrounded by quotes.
+///
+/// # Returns
+///
+/// The parsed major version number, or `None` when no version number can be parsed.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(parse_java_major("1.8.0_202"), Some(8));
+/// ```
 pub fn parse_java_major(version: &str) -> Option<u32> {
     let version = version.trim().trim_matches('"');
     let mut parts = version
@@ -103,6 +174,21 @@ pub fn parse_java_major(version: &str) -> Option<u32> {
     }
 }
 
+/// Reads the Java major version from a JDK home's `release` file.
+///
+/// # Arguments
+///
+/// * `home` - Java home directory that may contain a `release` file.
+///
+/// # Returns
+///
+/// The parsed major version from `JAVA_VERSION=...`, or `None` when the file is missing or invalid.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let major = read_release_major(home);
+/// ```
 fn read_release_major(home: &Path) -> Option<u32> {
     let text = fs::read_to_string(home.join("release")).ok()?;
     for line in text.lines() {
@@ -114,6 +200,21 @@ fn read_release_major(home: &Path) -> Option<u32> {
     None
 }
 
+/// Infers a Java major version from numeric tokens in a Java home path.
+///
+/// # Arguments
+///
+/// * `home` - Java home path to inspect component by component.
+///
+/// # Returns
+///
+/// A major version between 8 and 30 found in the path, or `None` when none is detected.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let major = major_from_path(home);
+/// ```
 fn major_from_path(home: &Path) -> Option<u32> {
     for component in home.components().rev() {
         let name = component.as_os_str().to_string_lossy().to_ascii_lowercase();
@@ -133,6 +234,22 @@ fn major_from_path(home: &Path) -> Option<u32> {
     None
 }
 
+/// Appends an installation unless its executable path is already present.
+///
+/// # Arguments
+///
+/// * `out` - Destination list of discovered installations.
+/// * `installation` - Installation to append when unique by executable path.
+///
+/// # Returns
+///
+/// Nothing is returned; `out` is mutated in place when the installation is new.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// push_unique(&mut found, installation);
+/// ```
 fn push_unique(out: &mut Vec<JavaInstallation>, installation: JavaInstallation) {
     if out
         .iter()
@@ -143,6 +260,21 @@ fn push_unique(out: &mut Vec<JavaInstallation>, installation: JavaInstallation) 
     out.push(installation);
 }
 
+/// Lists child directories of `root` in sorted order.
+///
+/// # Arguments
+///
+/// * `root` - Directory whose immediate child directories are listed.
+///
+/// # Returns
+///
+/// A sorted vector of child directory paths, or an empty vector when `root` cannot be read.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let children = sorted_child_dirs(root);
+/// ```
 pub(crate) fn sorted_child_dirs(root: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
@@ -155,6 +287,23 @@ pub(crate) fn sorted_child_dirs(root: &Path) -> Vec<PathBuf> {
     children
 }
 
+/// Recursively scans `root` for Java home directories up to a depth limit.
+///
+/// # Arguments
+///
+/// * `root` - Directory to scan for Java installations.
+/// * `depth` - Remaining recursion depth for child directories.
+/// * `out` - List that receives newly discovered installations.
+///
+/// # Returns
+///
+/// Nothing is returned; unique installations are appended to `out`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// scan_root(root, 3, &mut found);
+/// ```
 fn scan_root(root: &Path, depth: usize, out: &mut Vec<JavaInstallation>) {
     if !root.is_dir() {
         return;
@@ -172,6 +321,20 @@ fn scan_root(root: &Path, depth: usize, out: &mut Vec<JavaInstallation>) {
 }
 
 /// Directories where Java runtimes are commonly installed on the current platform.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A list of standard Java install root directories for the build target platform.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let roots = default_scan_roots();
+/// ```
 pub fn default_scan_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
     if cfg!(target_os = "windows") {
@@ -219,6 +382,20 @@ pub fn default_scan_roots() -> Vec<PathBuf> {
 }
 
 /// Scans `JAVA_HOME` and `PATH` for Java installations, preserving `JAVA_HOME` first.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A deduplicated list of Java installations found through the environment.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installations = scan_java_env();
+/// ```
 pub fn scan_java_env() -> Vec<JavaInstallation> {
     let mut found = Vec::new();
     if let Some(java_home) = env::var_os("JAVA_HOME").map(PathBuf::from)
@@ -255,6 +432,20 @@ pub fn scan_java_env() -> Vec<JavaInstallation> {
 }
 
 /// Scans the given roots for Java installations.
+///
+/// # Arguments
+///
+/// * `roots` - Directories to search recursively for Java homes.
+///
+/// # Returns
+///
+/// A sorted, deduplicated list of discovered Java installations.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installations = scan_java_roots(&roots);
+/// ```
 pub fn scan_java_roots(roots: &[PathBuf]) -> Vec<JavaInstallation> {
     let mut found = Vec::new();
     for root in roots {
@@ -268,6 +459,20 @@ pub fn scan_java_roots(roots: &[PathBuf]) -> Vec<JavaInstallation> {
 /// installations.
 ///
 /// JDKs are listed before runtime-only JREs; results are deduplicated by executable path.
+///
+/// # Arguments
+///
+/// * `extra_roots` - Additional directories to search recursively for Java homes.
+///
+/// # Returns
+///
+/// A sorted, deduplicated list of discovered Java installations.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installations = scan_java_with_roots(&extra_roots);
+/// ```
 pub fn scan_java_with_roots(extra_roots: &[PathBuf]) -> Vec<JavaInstallation> {
     let mut found = scan_java_env();
     for root in default_scan_roots().into_iter().chain(extra_roots.iter().cloned()) {
@@ -280,10 +485,39 @@ pub fn scan_java_with_roots(extra_roots: &[PathBuf]) -> Vec<JavaInstallation> {
 /// Scans `JAVA_HOME`, `PATH` and standard install locations for JDK/JRE installations.
 ///
 /// JDKs are listed before runtime-only JREs; results are deduplicated by executable path.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A sorted, deduplicated list of discovered Java installations.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installations = scan_java();
+/// ```
 pub fn scan_java() -> Vec<JavaInstallation> {
     scan_java_with_roots(&[])
 }
 
+/// Sorts installations so JDKs appear before JREs, then by executable path.
+///
+/// # Arguments
+///
+/// * `found` - Slice of installations to sort in place.
+///
+/// # Returns
+///
+/// Nothing is returned; `found` is sorted in place.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// sort_installations(&mut found);
+/// ```
 fn sort_installations(found: &mut [JavaInstallation]) {
     found.sort_by(|a, b| {
         a.kind
@@ -295,11 +529,39 @@ fn sort_installations(found: &mut [JavaInstallation]) {
 /// Returns the preferred `java` executable found by [`scan_java`], if any.
 ///
 /// Prefers a JDK over a runtime-only JRE.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The path to the preferred Java executable, or `None` when no installation is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = find_java();
+/// ```
 pub fn find_java() -> Option<PathBuf> {
     scan_java().into_iter().next().map(|item| item.executable)
 }
 
 /// Returns the preferred `java` executable as a display string, if any.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The preferred Java executable path as a string, or `None` when none is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java_path = find_java_path();
+/// ```
 pub fn find_java_path() -> Option<String> {
     find_java().map(|path| path.to_string_lossy().into_owned())
 }
@@ -308,6 +570,21 @@ pub fn find_java_path() -> Option<String> {
 ///
 /// Unlike [`find_java`], this never falls back to a different major version: a Java 17 profile
 /// only gets a Java 17 runtime.
+///
+/// # Arguments
+///
+/// * `major` - Required major Java version.
+/// * `extra_roots` - Additional directories to search for Java homes.
+///
+/// # Returns
+///
+/// The path to a matching Java executable, or `None` when no runtime with that major is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = find_java_for_major_in(17, &extra_roots);
+/// ```
 pub fn find_java_for_major_in(major: u32, extra_roots: &[PathBuf]) -> Option<PathBuf> {
     scan_java_with_roots(extra_roots)
         .into_iter()
@@ -319,16 +596,59 @@ pub fn find_java_for_major_in(major: u32, extra_roots: &[PathBuf]) -> Option<Pat
 ///
 /// Unlike [`find_java`], this never falls back to a different major version: a Java 17 profile
 /// only gets a Java 17 runtime.
+///
+/// # Arguments
+///
+/// * `major` - Required major Java version.
+///
+/// # Returns
+///
+/// The path to a matching Java executable, or `None` when no runtime with that major is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = find_java_for_major(21);
+/// ```
 pub fn find_java_for_major(major: u32) -> Option<PathBuf> {
     find_java_for_major_in(major, &[])
 }
 
 /// Returns the preferred `java` executable for `major` as a display string, if any.
+///
+/// # Arguments
+///
+/// * `major` - Required major Java version.
+///
+/// # Returns
+///
+/// The matching Java executable path as a string, or `None` when no runtime with that major is
+/// found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java_path = find_java_path_for_major(21);
+/// ```
 pub fn find_java_path_for_major(major: u32) -> Option<String> {
     find_java_for_major(major).map(|path| path.to_string_lossy().into_owned())
 }
 
 /// Returns the preferred `java` executable in `extra_roots` as a display string, if any.
+///
+/// # Arguments
+///
+/// * `extra_roots` - Additional directories to search for Java homes.
+///
+/// # Returns
+///
+/// The preferred Java executable path as a string, or `None` when none is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java_path = find_java_path_in(&extra_roots);
+/// ```
 pub fn find_java_path_in(extra_roots: &[PathBuf]) -> Option<String> {
     scan_java_with_roots(extra_roots)
         .into_iter()

@@ -9,17 +9,59 @@ pub use crate::types::ProfileStore;
 
 impl ProfileStore {
     /// Creates a store backed by the given `profile.json` path.
+    ///
+    /// # Arguments
+    ///
+    /// * `path` - Filesystem path of the profile JSON file.
+    ///
+    /// # Returns
+    ///
+    /// A [`ProfileStore`] that reads and writes `path`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let store = ProfileStore::new("/tmp/LessLauncher/profile.json");
+    /// ```
     pub fn new(path: impl Into<std::path::PathBuf>) -> Self {
         ProfileStore { path: path.into() }
     }
 
     /// Creates a store at `<app data>/LessLauncher/profile.json`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`ProfileStore`] pointing at the default app data profile file.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let store = ProfileStore::app_default()?;
+    /// ```
     pub fn app_default() -> Result<Self> {
         let dir = less_config::ensure_app_data_dir()?;
         Ok(Self::new(dir.join(crate::paths::PROFILE_FILE_NAME)))
     }
 
     /// Config file path.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// The path of the backing `profile.json` file.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let path = store.path();
+    /// ```
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -27,6 +69,20 @@ impl ProfileStore {
     /// Loads the profile file.
     ///
     /// A missing file returns an empty [`ProfileData`]; malformed JSON/I/O errors are propagated.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// Normalized [`ProfileData`], or a JSON/I/O error.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let data = store.load()?;
+    /// ```
     pub fn load(&self) -> Result<ProfileData> {
         let mut data: ProfileData = less_config::read_json_file(&self.path)?;
         data.normalize();
@@ -34,11 +90,39 @@ impl ProfileStore {
     }
 
     /// Loads the profile file, falling back to empty data on error.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// Loaded [`ProfileData`], or [`ProfileData::default`] when loading fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let data = store.load_or_default();
+    /// ```
     pub fn load_or_default(&self) -> ProfileData {
         self.load().unwrap_or_default()
     }
 
     /// Writes the profile data as pretty JSON, creating parent directories when needed.
+    ///
+    /// # Arguments
+    ///
+    /// * `data` - Profile data to persist.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` on success, otherwise a serialization or I/O error.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// store.save(&data)?;
+    /// ```
     pub fn save(&self, data: &ProfileData) -> Result<()> {
         less_config::write_json_file(&self.path, data)
     }

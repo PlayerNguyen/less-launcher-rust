@@ -74,6 +74,20 @@ pub enum Icon {
 
 impl Icon {
     /// The Lucide artwork backing this icon.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// A static reference to the `rune::Icon` artwork for this variant.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let glyph = Icon::Home.glyph();
+    /// ```
     pub const fn glyph(self) -> &'static rune::Icon {
         match self {
             Icon::Box => &lucide::BOX,
@@ -133,6 +147,22 @@ const STROKE_SCALE: f32 = 0.9;
 const WATERMARK_STROKE_SCALE: f32 = 0.35;
 
 /// A Lucide vector icon, tinted with `color`.
+///
+/// # Arguments
+///
+/// * `kind` - Which [`Icon`] variant to render.
+/// * `size` - Icon edge length in logical pixels.
+/// * `color` - Fill/stroke tint applied to the glyph.
+///
+/// # Returns
+///
+/// A shrunk, accessibility-hidden Rune element rendering the icon.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = icon(Icon::Play, 16.0, palette.text_strong);
+/// ```
 pub fn icon(kind: Icon, size: f32, color: rune::Color) -> El {
     rune::icon(kind.glyph(), size)
         .color(color)
@@ -142,6 +172,22 @@ pub fn icon(kind: Icon, size: f32, color: rune::Color) -> El {
 }
 
 /// Large decorative watermark of an icon at hairline weight.
+///
+/// # Arguments
+///
+/// * `kind` - Which [`Icon`] variant to render.
+/// * `size` - Watermark edge length in logical pixels.
+/// * `color` - Tint applied to the decorative glyph.
+///
+/// # Returns
+///
+/// An inert, accessibility-hidden Rune element at reduced stroke weight.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = watermark(Icon::Compass, 180.0, palette.line);
+/// ```
 pub fn watermark(kind: Icon, size: f32, color: rune::Color) -> El {
     rune::icon(kind.glyph(), size)
         .color(color)

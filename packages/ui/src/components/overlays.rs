@@ -5,6 +5,20 @@ use rune::{Color, El, Transition, Tx, col, el, row, text};
 use crate::{Icon, IconButtonKind, Palette, control, elevation, icon_button, motion, radius, spacing, text_style};
 
 /// Slide-up + fade transition shared by dropdown menus.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A spring-driven transition combining an 8 px vertical offset with opacity.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let transition = dropdown_transition();
+/// ```
 pub fn dropdown_transition() -> Transition {
     Transition::offset(0.0, 8.0)
         .combined(Transition::opacity())
@@ -15,6 +29,21 @@ pub fn dropdown_transition() -> Transition {
 }
 
 /// Overlay scrim that closes a popup when pressed.
+///
+/// # Arguments
+///
+/// * `key` - Stable element key for the scrim.
+/// * `on_press` - Callback invoked when the scrim is pressed.
+///
+/// # Returns
+///
+/// A full-window absolute element wired to dismiss the popup.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = scrim("menu-scrim", |s: &mut State, _tx| s.close_menu());
+/// ```
 pub fn scrim<S: 'static>(
     key: impl Into<String>,
     on_press: impl Fn(&mut S, &mut Tx) + 'static,
@@ -27,6 +56,24 @@ pub fn scrim<S: 'static>(
 }
 
 /// Floating popover/menu surface.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for card, border and shadow colors.
+/// * `key` - Stable element key.
+/// * `width` - Fixed panel width in logical pixels.
+/// * `padding` - Inner padding token value.
+/// * `gap` - Vertical spacing between children.
+///
+/// # Returns
+///
+/// A styled vertical popover panel with border, shadow and dropdown transition.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let panel = popover_panel(&palette, "menu", 240.0, spacing::S2, spacing::S1);
+/// ```
 pub fn popover_panel(
     p: &Palette,
     key: impl Into<String>,
@@ -51,6 +98,20 @@ pub fn popover_panel(
 }
 
 /// Base clickable list row: quiet surface, hover, press and motion tokens.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying hover and pressed surface colors.
+///
+/// # Returns
+///
+/// An unstyled-content full-width row element ready for children.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let row = list_row(&palette).child(text("Instance"));
+/// ```
 pub fn list_row(p: &Palette) -> El {
     row()
         .w_full()
@@ -65,6 +126,21 @@ pub fn list_row(p: &Palette) -> El {
 }
 
 /// Modal backdrop.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette providing the scrim color.
+/// * `dialog` - Dialog element centered on top of the scrim.
+///
+/// # Returns
+///
+/// A full-window absolute backdrop element containing `dialog`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = modal_backdrop(&palette, dialog_content);
+/// ```
 pub fn modal_backdrop(p: &Palette, dialog: El) -> El {
     el().key("dialog-backdrop")
         .absolute(0.0, 0.0)
@@ -76,6 +152,22 @@ pub fn modal_backdrop(p: &Palette, dialog: El) -> El {
 }
 
 /// Modal panel surface with tokenized width/radius/shadow and no padding.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for card, border and shadow colors.
+/// * `key` - Stable element key.
+/// * `width` - Fixed panel width in logical pixels.
+///
+/// # Returns
+///
+/// A rounded modal column surface without padding or gap.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let surface = modal_surface(&palette, "dialog", 560.0);
+/// ```
 pub fn modal_surface(p: &Palette, key: &'static str, width: f32) -> El {
     col()
         .key(key)
@@ -91,11 +183,48 @@ pub fn modal_surface(p: &Palette, key: &'static str, width: f32) -> El {
 }
 
 /// Modal panel shell with tokenized width/padding/radius/shadow.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for card, border and shadow colors.
+/// * `key` - Stable element key.
+/// * `width` - Fixed panel width in logical pixels.
+/// * `padding` - Inner padding token value.
+/// * `gap` - Vertical spacing between panel children.
+///
+/// # Returns
+///
+/// A modal surface element with padding and child gap applied.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let panel = modal_panel(&palette, "dialog", 560.0, spacing::S6, spacing::S4);
+/// ```
 pub fn modal_panel(p: &Palette, key: &'static str, width: f32, padding: f32, gap: f32) -> El {
     modal_surface(p, key, width).padding(padding).gap(gap)
 }
 
 /// Standard modal header with title, subtitle and close icon button.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for title, subtitle and close button styling.
+/// * `title` - Dialog title text.
+/// * `subtitle` - Optional subtitle text; omitted when empty.
+/// * `close_key` - Stable element key for the close icon button.
+/// * `close_label` - Accessibility label for the close button.
+/// * `on_close` - Callback invoked when the close button is pressed.
+///
+/// # Returns
+///
+/// A header row with the title column and a ghost `X` close button.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let header = modal_header(&palette, "Settings", "", "close", "Close", |s: &mut State, _tx| s.close_dialog());
+/// ```
 pub fn modal_header<S: 'static>(
     p: &Palette,
     title: &str,

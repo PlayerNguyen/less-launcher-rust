@@ -7,6 +7,22 @@ use rune::{El, row, text};
 
 use crate::state::LessState;
 
+/// Builds the instance settings breadcrumb and back button for the title bar.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the language and selected instance.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// A row element with the back button and the "Instances / <name> / Settings" breadcrumb.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let nav = instance_nav(&state, &p);
+/// ```
 pub(super) fn instance_nav(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let instance_name = s

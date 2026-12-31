@@ -6,6 +6,22 @@ use std::path::PathBuf;
 use crate::state::LessState;
 
 /// Instance ids owned by the profile being deleted, from state and saved data.
+///
+/// # Arguments
+///
+/// * `state` - Current launcher state with accounts and per-profile instance mappings.
+/// * `id` - Identifier of the profile being deleted.
+/// * `saved` - Optional persisted profile snapshot for the same profile.
+///
+/// # Returns
+///
+/// A deduplicated list of instance ids owned by the profile.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let ids = owned_instance_ids(&state, &profile_id, saved.as_ref());
+/// ```
 pub(super) fn owned_instance_ids(
     state: &LessState,
     id: &str,
@@ -36,6 +52,22 @@ pub(super) fn owned_instance_ids(
 }
 
 /// Instance ids, profile ids and custom dirs owned by all remaining profiles.
+///
+/// # Arguments
+///
+/// * `state` - Current launcher state with accounts and per-profile instance mappings.
+/// * `saved_data` - Optional persisted profile data for all profiles.
+/// * `deleted_index` - Index of the account being deleted, excluded from the result.
+///
+/// # Returns
+///
+/// A tuple of remaining instance ids, remaining profile ids and custom instance directories.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let (instances, profiles, dirs) = other_owned_data(&state, &saved_data, deleted_index);
+/// ```
 pub(super) fn other_owned_data(
     state: &LessState,
     saved_data: &Option<less_profile::ProfileData>,

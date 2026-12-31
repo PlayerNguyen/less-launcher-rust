@@ -10,6 +10,25 @@ use rune::{El, Tx, col, text};
 
 use crate::state::LessState;
 
+/// Renders the Minecraft version select field for the edit-instance dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state including the instance-edit draft.
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for the field label.
+/// * `overlays` - Overlay elements to append the dropdown menu to when open.
+/// * `menu_width` - Width of the dropdown menu in logical pixels.
+///
+/// # Returns
+///
+/// A column element containing the field label and select trigger.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let field = version_field(&state, &palette, lang, &mut overlays, 240.0);
+/// ```
 pub(super) fn version_field(
     s: &LessState,
     p: &Palette,

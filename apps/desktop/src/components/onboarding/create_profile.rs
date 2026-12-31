@@ -8,6 +8,22 @@ use rune::{Align, El, Tx, col, el, row, text, text_input};
 use super::profile_preview::profile_preview;
 use crate::state::LessState;
 
+/// Builds the onboarding create-profile form with live preview, username input and submit button.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the draft username and onboarding error.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// The create-profile card column element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let form = create_profile(&state, &palette);
+/// ```
 pub(super) fn create_profile(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let typed = s.draft_username.text.trim();

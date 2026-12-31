@@ -4,6 +4,28 @@ use less_ui::text_style;
 use less_ui::{Icon, Palette, icon, radius, spacing};
 use rune::{Color, El, Tx, el, row, text};
 
+/// Builds a sidebar navigation item in expanded or compact form with optional badge.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for styling.
+/// * `key` - Stable key suffix used to build the element key.
+/// * `label` - Localized item label and accessible name.
+/// * `glyph` - Icon glyph shown for the item.
+/// * `active` - Whether the item is the currently selected destination.
+/// * `badge` - Optional badge count rendered next to or over the item.
+/// * `compact` - Whether to render the icon-only compact form.
+/// * `on_press` - Callback invoked with state and transaction when pressed.
+///
+/// # Returns
+///
+/// A focusable navigation button element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let item = nav_item(&palette, "home", "Home", Icon::House, true, None, false, |s, tx| s.nav = Nav::Home);
+/// ```
 pub fn nav_item<S: 'static>(
     p: &Palette,
     key: &'static str,

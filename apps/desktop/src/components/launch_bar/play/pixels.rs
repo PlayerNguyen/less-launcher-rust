@@ -91,6 +91,23 @@ const PIXELS: &[PixelSpec] = &[
     PixelSpec { x: 0.85, delay: 0.75, variant: 2, size: 3.0, color: 0 },
 ];
 
+/// Builds the rising pixel block layer for the play button when the tone enables pixels.
+///
+/// # Arguments
+///
+/// * `tone` - Visual tone providing the pixel visibility flag, colors and rest opacity.
+///
+/// # Returns
+///
+/// `Some` layer element with looping pixel animations, or `None` when pixels are disabled.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// if let Some(layer) = pixel_dust(&tone) {
+///     root = root.child(layer);
+/// }
+/// ```
 pub(super) fn pixel_dust(tone: &PlayTone) -> Option<El> {
     if !tone.pixels {
         return None;

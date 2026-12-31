@@ -7,6 +7,23 @@ pub enum HashAlgorithm {
 
 impl HashAlgorithm {
     /// Human-readable algorithm name used in error messages.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The lowercase static algorithm name (`"sha1"` or `"sha256"`).
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use less_hasher::HashAlgorithm;
+    ///
+    /// let name = HashAlgorithm::Sha1.label();
+    /// assert_eq!(name, "sha1");
+    /// ```
     pub const fn label(self) -> &'static str {
         match self {
             HashAlgorithm::Sha1 => "sha1",

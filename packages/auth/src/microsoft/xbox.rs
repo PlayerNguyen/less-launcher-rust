@@ -6,6 +6,20 @@ use super::MicrosoftAuthenticator;
 
 impl MicrosoftAuthenticator {
     /// Exchanges an OAuth access token for an Xbox Live token.
+    ///
+    /// # Arguments
+    ///
+    /// * `ms_access_token` - A Microsoft OAuth access token from the device-code flow.
+    ///
+    /// # Returns
+    ///
+    /// The parsed [`XboxAuthResponse`] containing the Xbox Live token, or an error on failure.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let xbox = authenticator.authenticate_xbox_live(&token.access_token)?;
+    /// ```
     pub fn authenticate_xbox_live(&self, ms_access_token: &str) -> Result<XboxAuthResponse> {
         let request = XboxLiveRequest {
             properties: XboxRequestProperties {
@@ -25,6 +39,21 @@ impl MicrosoftAuthenticator {
     }
 
     /// Exchanges an Xbox Live token for an XSTS token.
+    ///
+    /// # Arguments
+    ///
+    /// * `xbox_token` - The Xbox Live token returned by [`Self::authenticate_xbox_live`].
+    ///
+    /// # Returns
+    ///
+    /// The parsed [`XboxAuthResponse`] containing the XSTS token and claims, or an error when no
+    /// token is returned or an XSTS error is reported.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let xsts = authenticator.authenticate_xsts(&xbox.token)?;
+    /// ```
     pub fn authenticate_xsts(&self, xbox_token: &str) -> Result<XboxAuthResponse> {
         let request = XstsRequest {
             properties: XstsProperties {
@@ -53,6 +82,22 @@ impl MicrosoftAuthenticator {
     }
 
     /// Exchanges an XSTS token for a Minecraft services access token.
+    ///
+    /// # Arguments
+    ///
+    /// * `uhs` - The Xbox user hash from the XSTS/Xbox claims.
+    /// * `xsts_token` - The XSTS token returned by [`Self::authenticate_xsts`].
+    ///
+    /// # Returns
+    ///
+    /// The parsed [`MinecraftLoginResponse`] with the Minecraft access token, or an error when the
+    /// login fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let minecraft = authenticator.authenticate_minecraft(uhs, &xsts.token)?;
+    /// ```
     pub fn authenticate_minecraft(
         &self,
         uhs: &str,
@@ -80,6 +125,21 @@ impl MicrosoftAuthenticator {
     }
 
     /// Fetches the Minecraft profile (username + UUID) for a services token.
+    ///
+    /// # Arguments
+    ///
+    /// * `minecraft_access_token` - The Minecraft services access token to send as a bearer token.
+    ///
+    /// # Returns
+    ///
+    /// The [`MinecraftProfile`] with the player's `name` and `id`, or an error on failure.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let profile = authenticator.fetch_profile(&minecraft.access_token)?;
+    /// println!("Playing as {}", profile.name);
+    /// ```
     pub fn fetch_profile(&self, minecraft_access_token: &str) -> Result<MinecraftProfile> {
         self.client
             .get_json_with_bearer::<MinecraftProfile>(

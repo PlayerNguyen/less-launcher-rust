@@ -6,6 +6,22 @@ use rune::{Align, El, Side, Tx};
 
 use crate::state::{Dialog, LessState};
 
+/// Builds the account dropdown menu with About and Log out actions.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active account and language.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// A vector containing the closing scrim and the anchored menu panel.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let elements = menu(&state, &p);
+/// ```
 pub(super) fn menu(s: &LessState, p: &Palette) -> Vec<El> {
     let lang = s.lang;
     let account_name = s.active_account().username.clone();

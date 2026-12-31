@@ -13,6 +13,20 @@ pub enum LaunchStage {
 
 impl LaunchStage {
     /// English label used in logs and as a base for localized UI copy.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A static English label describing the stage.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let label = LaunchStage::Downloading.label();
+    /// ```
     pub const fn label(self) -> &'static str {
         match self {
             LaunchStage::Idle => "Idle",
@@ -27,6 +41,20 @@ impl LaunchStage {
     }
 
     /// `true` only while network bytes are actively being transferred.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` for the `Downloading` stage, otherwise `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// assert!(LaunchStage::Downloading.is_network());
+    /// ```
     pub const fn is_network(self) -> bool {
         matches!(self, LaunchStage::Downloading)
     }

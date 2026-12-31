@@ -17,6 +17,21 @@ pub struct ProcessExit {
 }
 
 impl ProcessExit {
+    /// Builds a `ProcessExit` summary from a standard library exit status.
+    ///
+    /// # Arguments
+    ///
+    /// * `status` - Exit status returned by the child process.
+    ///
+    /// # Returns
+    ///
+    /// A `ProcessExit` capturing the numeric code and success flag.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let exit = ProcessExit::from_status(status);
+    /// ```
     pub fn from_status(status: ExitStatus) -> Self {
         ProcessExit {
             code: status.code(),
@@ -24,6 +39,21 @@ impl ProcessExit {
         }
     }
 
+    /// Returns a human-readable description of how the process exited.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A description mentioning the exit code when available.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let summary = exit.describe();
+    /// ```
     pub fn describe(&self) -> String {
         match (self.code, self.success) {
             (Some(code), true) => format!("exited normally with code {code}"),
@@ -44,6 +74,20 @@ pub struct RunningProcess {
 pub type ChildSlot = Arc<Mutex<Option<Child>>>;
 
 /// Kills any child currently stored in `slot`. Never blocks on process waiting.
+///
+/// # Arguments
+///
+/// * `slot` - Shared child slot holding an optional running process.
+///
+/// # Returns
+///
+/// Nothing is returned; the child process is sent a kill signal if present.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// kill_child(&child_slot);
+/// ```
 pub fn kill_child(slot: &ChildSlot) {
     if let Ok(mut guard) = slot.lock()
         && let Some(child) = guard.as_mut()

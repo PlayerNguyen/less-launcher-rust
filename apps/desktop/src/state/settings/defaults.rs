@@ -6,6 +6,20 @@ use crate::state::LessState;
 
 impl LessState {
     /// Clamped default RAM (GB) used for newly created instances.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The launcher config's default RAM clamped to the supported minimum and maximum in gigabytes.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let ram_gb = state.default_ram_gb();
+    /// ```
     pub(crate) fn default_ram_gb(&self) -> u8 {
         self.app_config
             .default_ram_gb
@@ -13,6 +27,20 @@ impl LessState {
     }
 
     /// Builds the initial settings for a profile that has no saved settings yet.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`AppSettings`] value seeded from the launcher config with defaults for blank or invalid fields.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let settings = state.new_profile_settings();
+    /// ```
     pub(crate) fn new_profile_settings(&self) -> AppSettings {
         let defaults = AppSettings::default();
         let width = if self.app_config.width > 0 {

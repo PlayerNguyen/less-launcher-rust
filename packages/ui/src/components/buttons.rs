@@ -19,6 +19,25 @@ pub enum ButtonSize {
 }
 
 /// Standard app button with quiet hover/press feedback.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying button colors.
+/// * `key` - Stable element key used by the Rune runtime.
+/// * `label` - Visible button label and accessibility name.
+/// * `kind` - Visual button variant (`Primary`, `Secondary`, `Ghost`, `Danger`).
+/// * `size` - Button height and horizontal padding preset.
+/// * `on_press` - Callback invoked when the button is activated.
+///
+/// # Returns
+///
+/// A Rune element rendering the text-only button.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = button(&palette, "save", "Save", ButtonKind::Primary, ButtonSize::Regular, |s: &mut State, _tx| s.save());
+/// ```
 pub fn button<S: 'static>(
     p: &Palette,
     key: impl Into<String>,
@@ -31,6 +50,26 @@ pub fn button<S: 'static>(
 }
 
 /// Standard app button with a leading vector icon.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying button colors.
+/// * `key` - Stable element key used by the Rune runtime.
+/// * `label` - Visible button label and accessibility name.
+/// * `glyph` - Leading [`Icon`] rendered before the label.
+/// * `kind` - Visual button variant.
+/// * `size` - Button height and horizontal padding preset.
+/// * `on_press` - Callback invoked when the button is activated.
+///
+/// # Returns
+///
+/// A Rune element rendering the icon-and-label button.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = button_with_icon(&palette, "play", "Play", Icon::Play, ButtonKind::Primary, ButtonSize::Regular, on_press);
+/// ```
 pub fn button_with_icon<S: 'static>(
     p: &Palette,
     key: impl Into<String>,
@@ -52,6 +91,26 @@ pub fn button_with_icon<S: 'static>(
 }
 
 /// Convenience button that includes an optional leading icon.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying button colors.
+/// * `key` - Stable element key used by the Rune runtime.
+/// * `label` - Visible button label and accessibility name.
+/// * `glyph` - Optional leading [`Icon`]; when `None`, renders a text-only button.
+/// * `kind` - Visual button variant.
+/// * `size` - Button height and horizontal padding preset.
+/// * `on_press` - Callback invoked when the button is activated.
+///
+/// # Returns
+///
+/// A Rune element rendering either [`button`] or [`button_with_icon`].
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = action_button(&palette, "open", "Open", Some(Icon::FolderOpen), ButtonKind::Secondary, ButtonSize::Small, on_press);
+/// ```
 pub fn action_button<S: 'static>(
     p: &Palette,
     key: impl Into<String>,
@@ -67,6 +126,27 @@ pub fn action_button<S: 'static>(
     }
 }
 
+/// Builds a styled button element from pre-converted key/label strings and an optional icon.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying button colors.
+/// * `key` - Owned element key.
+/// * `label` - Owned button label.
+/// * `glyph` - Optional leading icon.
+/// * `kind` - Visual button variant.
+/// * `size` - Button size preset.
+/// * `on_press` - Callback invoked on press.
+///
+/// # Returns
+///
+/// A configured Rune button element with text and optional icon children.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = build_button(&palette, "ok".into(), "OK".into(), None, ButtonKind::Primary, ButtonSize::Regular, on_press);
+/// ```
 fn build_button<S: 'static>(
     p: &Palette,
     key: String,

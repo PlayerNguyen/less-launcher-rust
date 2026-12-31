@@ -8,6 +8,22 @@ use less_update::{UpdateTarget, install_update, launch_installed};
 use crate::state::{LessState, ToastKind, UpdateAvailableInfo, UpdateStatus};
 
 impl LessState {
+/// Finishes processing a downloaded update archive and installs or swaps the running build.
+///
+    /// # Arguments
+    ///
+    /// * `info` - Available update metadata and download details, if known.
+    /// * `archive` - Path to the downloaded update archive on disk.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Writes pending notes, verifies and installs the update, exits the process on successful launch, or restores the available status after failure.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.finish_update_download(Some(info), archive_path);
+    /// ```
     pub(super) fn finish_update_download(
         &mut self,
         info: Option<UpdateAvailableInfo>,
@@ -68,6 +84,22 @@ impl LessState {
         }
     }
 
+/// Logs an update failure, shows a warning toast, and restores the update status.
+    ///
+    /// # Arguments
+    ///
+    /// * `info` - Available update metadata to restore when present; otherwise the status becomes failed.
+    /// * `error` - Human-readable error message for logging, toast display, and failure status.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Updates the error log, toast, and `update_status` in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.restore_available_after_failure(Some(info), "network error");
+    /// ```
     pub(super) fn restore_available_after_failure(
         &mut self,
         info: Option<UpdateAvailableInfo>,

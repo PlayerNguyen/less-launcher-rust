@@ -8,6 +8,22 @@ use rune::{El, Tx};
 use super::shell;
 use crate::state::{InstanceSettingsSection, LessState};
 
+/// Builds the per-instance settings page with section navigation and active section content.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active section and selected instance.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// The assembled per-instance settings page element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let page = view(&state, &palette);
+/// ```
 pub(super) fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let active = s.instance_settings_section;
@@ -68,6 +84,26 @@ pub(super) fn view(s: &LessState, p: &Palette) -> El {
     )
 }
 
+/// Builds an instance settings navigation item that selects the given section on press.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for styling.
+/// * `key` - Stable key suffix for the navigation item.
+/// * `label` - Localized item label.
+/// * `glyph` - Icon glyph shown for the section.
+/// * `active` - Whether the section is currently active.
+/// * `section` - Settings section selected when the item is pressed.
+///
+/// # Returns
+///
+/// A sidebar-style navigation item element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let item = section_item(&palette, "performance", "Performance", Icon::Zap, true, InstanceSettingsSection::Performance);
+/// ```
 fn section_item(
     p: &Palette,
     key: &'static str,

@@ -6,6 +6,22 @@ use rune::{El, col, row, text};
 
 use crate::state::{LessState, ToastKind};
 
+/// Builds the overlay stack of active toast notifications.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active toasts.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// An absolutely positioned overlay column containing one styled row per active toast.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let layer = toasts(&state, &p);
+/// ```
 pub fn toasts(s: &LessState, p: &Palette) -> El {
     let mut layer = col()
         .key("toast-layer")

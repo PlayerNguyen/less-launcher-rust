@@ -3,6 +3,21 @@
 use less_core::{Loader, LogLevel, ThemeId};
 use rune::Color;
 
+/// Parses a palette hex literal into a Rune color.
+///
+/// # Arguments
+///
+/// * `hex` - CSS-style hex color string such as `#3d508a`.
+///
+/// # Returns
+///
+/// The parsed `rune::Color`, panicking when the palette literal is invalid.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let color = c("#3d508a");
+/// ```
 pub(super) fn c(hex: &str) -> Color {
     rune::hex(hex).expect("valid palette hex")
 }
@@ -50,6 +65,20 @@ pub struct Palette {
 
 impl Palette {
     /// Resolves the palette for a persisted [`ThemeId`].
+    ///
+    /// # Arguments
+    ///
+    /// * `theme` - Persisted theme selection (`Dark`, `Oled` or `Light`).
+    ///
+    /// # Returns
+    ///
+    /// The matching built-in [`Palette`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let palette = Palette::for_theme(ThemeId::Dark);
+    /// ```
     pub fn for_theme(theme: ThemeId) -> Self {
         match theme {
             ThemeId::Dark => Self::dark(),
@@ -58,6 +87,21 @@ impl Palette {
         }
     }
 
+    /// Resolves the foreground color used for a console log level.
+    ///
+    /// # Arguments
+    ///
+    /// * `level` - Log severity (`Info`, `Warn` or `Error`).
+    ///
+    /// # Returns
+    ///
+    /// The palette color associated with that severity.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let color = palette.log_color(LogLevel::Error);
+    /// ```
     pub fn log_color(&self, level: LogLevel) -> Color {
         match level {
             LogLevel::Info => self.accent_bright,
@@ -67,6 +111,20 @@ impl Palette {
     }
 
     /// Muted hue associated with a mod loader, used for tiles and card art strips.
+    ///
+    /// # Arguments
+    ///
+    /// * `loader` - Loader variant (`Vanilla`, `Fabric`, `Forge` or `NeoForge`).
+    ///
+    /// # Returns
+    ///
+    /// The palette hue used to tint loader badges and artwork.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let color = palette.loader_color(Loader::Fabric);
+    /// ```
     pub fn loader_color(&self, loader: Loader) -> Color {
         match loader {
             Loader::Vanilla => self.accent_bright,

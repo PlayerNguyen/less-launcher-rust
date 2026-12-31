@@ -13,6 +13,23 @@ use rune::{El, ScrollSpec, Tx, col, el, row, text};
 use super::console_rows;
 use crate::state::LessState;
 
+/// Builds the console view with level filters, line count, clear action, and log stream.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing logs and the active log filter.
+/// * `p` - Theme palette used for the log panel and controls.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the complete console view.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// // Inside the main view renderer for the Console tab.
+/// let el = view(&state, &palette);
+/// ```
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let mut segmented = segmented_bar(p);

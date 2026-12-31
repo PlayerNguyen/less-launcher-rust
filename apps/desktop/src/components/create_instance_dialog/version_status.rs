@@ -7,6 +7,25 @@ use rune::{El, row, text};
 
 use crate::state::{LessState, WizardManifestStatus};
 
+/// Builds the manifest status indicator shown inside the version trigger.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing manifest loading and offline status.
+/// * `p` - Theme palette used for warning colors.
+/// * `lang` - Active language used to localize status text.
+///
+/// # Returns
+///
+/// Returns `Some` status element when loading or offline, or `None` when ready.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// if let Some(status) = manifest_status(&state, &palette, lang) {
+///     // Append status to the version trigger.
+/// }
+/// ```
 pub(super) fn manifest_status(s: &LessState, p: &Palette, lang: Lang) -> Option<El> {
     match s.manifest_status() {
         WizardManifestStatus::Ready { .. } => None,

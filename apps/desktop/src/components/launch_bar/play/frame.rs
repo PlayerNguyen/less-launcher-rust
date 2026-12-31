@@ -10,6 +10,24 @@ use crate::state::LessState;
 const PULSE_PERIOD: f64 = 3.4;
 const RING_WIDTH: f32 = 1.5;
 
+/// Builds the button frame with hairline border, optional pulsing ring, pixel dust and inner surface.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for focus and border accents.
+/// * `tone` - Visual tone describing colors, ring stops and optional effects.
+/// * `label` - Accessible label for the button.
+/// * `content` - Inner content element rendered on top of the surface.
+///
+/// # Returns
+///
+/// The complete interactive play button element wired to the launch handler.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let button = play_frame(&palette, &tone, "Play", content);
+/// ```
 pub(super) fn play_frame(
     p: &Palette,
     tone: &PlayTone,

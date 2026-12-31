@@ -11,6 +11,22 @@ use rune::{El, Tx, col, el, row, text};
 use super::super::account_bits::account_tile;
 use crate::state::LessState;
 
+/// Builds the saved profile picker card listing existing accounts or an empty state.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the saved accounts.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// A column element containing the picker title and account list card.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let picker = profile_picker(&state, &palette);
+/// ```
 pub(super) fn profile_picker(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let mut list = card(p)
@@ -48,6 +64,24 @@ pub(super) fn profile_picker(s: &LessState, p: &Palette) -> El {
         .child(list)
 }
 
+/// Builds a single onboarding profile row with an open action and overflow menu button.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active language.
+/// * `p` - Resolved theme palette used for styling.
+/// * `idx` - Index of the account in the saved accounts list.
+/// * `account` - Account rendered in this row.
+///
+/// # Returns
+///
+/// A list row element for the account.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let row = profile_row(&state, &palette, 0, &state.accounts[0]);
+/// ```
 fn profile_row(s: &LessState, p: &Palette, idx: usize, account: &Account) -> El {
     let lang = s.lang;
     let open_label = i18n::tf(

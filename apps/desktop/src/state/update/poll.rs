@@ -10,6 +10,20 @@ use crate::state::{LessState, UpdateJobKind, UpdateJobOutcome, UpdateStatus, tak
 
 impl LessState {
     /// Advances update jobs and triggers scheduled checks. Returns true when visible state changed.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - The rune transaction associated with the current UI update.
+    ///
+    /// # Returns
+    ///
+    /// `true` when update status or job state changed visibly, otherwise `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let dirty = state.poll_update(tx);
+    /// ```
     pub(crate) fn poll_update(&mut self, tx: &mut Tx) -> bool {
         let mut dirty = false;
         if let Some(job) = &self.update_job
@@ -62,6 +76,22 @@ impl LessState {
     }
 
     /// Seconds until the next automatic update check, or `None` when disabled/inactive.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `Some(seconds)` until the next check is due, or `None` when checks are disabled or a job is running.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// if state.update_check_delay_secs() == Some(0) {
+    ///     state.start_update_check_job();
+    /// }
+    /// ```
     pub(crate) fn update_check_delay_secs(&self) -> Option<u64> {
         if !self.onboarded
             || !self.real_update
@@ -79,6 +109,20 @@ impl LessState {
     }
 
     /// Removes leftover `.old` backups from a previous self-update.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; stale backup files for the current executable are removed on a best-effort basis.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.cleanup_update_backups();
+    /// ```
     pub(crate) fn cleanup_update_backups(&self) {
         let target = self.update_target.or_else(|| UpdateTarget::current().ok());
         if let (Some(target), Ok(exe)) = (target, std::env::current_exe()) {
@@ -87,6 +131,22 @@ impl LessState {
     }
 }
 
+/// Returns the current Unix timestamp in seconds.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The number of seconds since the Unix epoch, or `0` if the system clock is before the epoch.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let now = unix_now();
+/// assert!(now > 0);
+/// ```
 fn unix_now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

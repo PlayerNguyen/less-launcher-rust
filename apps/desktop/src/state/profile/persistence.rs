@@ -6,6 +6,21 @@ use crate::state::LessState;
 
 impl LessState {
     /// Applies persisted profile data to the in-memory accounts, settings and instances.
+    ///
+    /// # Arguments
+    ///
+    /// * `data` - Persisted profile data containing active id, profiles, settings and instances.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; accounts, profile maps, active selection and onboarding state are
+    /// replaced with the persisted values.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.apply_profile_data(&profile_data);
+    /// ```
     pub fn apply_profile_data(&mut self, data: &less_profile::ProfileData) {
         self.accounts = data
             .profiles
@@ -55,6 +70,21 @@ impl LessState {
     /// instances back to `profile.json`.
     ///
     /// No-op for in-memory states without a profile store.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the profile store is updated, or an error is printed to stderr when
+    /// saving fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.persist_profiles();
+    /// ```
     pub fn persist_profiles(&mut self) {
         let Some(store) = self.profile_store.clone() else {
             return;

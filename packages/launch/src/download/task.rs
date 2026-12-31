@@ -17,6 +17,22 @@ use super::stream::stream_url_to_file;
 
 /// Computes the SHA-1 of a file, checking cancellation and emitting throttled progress between
 /// chunks so large verifications show the `Verifying` stage in the UI.
+///
+/// # Arguments
+///
+/// * `path` - File whose SHA-1 digest is computed.
+/// * `cancel` - Atomic cancellation flag polled between chunks.
+/// * `reporter` - Optional progress reporter that emits progress during hashing.
+///
+/// # Returns
+///
+/// The lowercase hexadecimal SHA-1 digest, or an error when cancelled or hashing fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let digest = sha1_file(&target, &cancel, Some(reporter))?;
+/// ```
 pub fn sha1_file(
     path: &Path,
     cancel: &AtomicBool,
@@ -37,6 +53,26 @@ pub fn sha1_file(
 /// When `verify_existing` is `false` (the default), an existing file whose size matches the
 /// manifest metadata is accepted as a cache hit without re-hashing it. When `true`, every
 /// existing file is re-hashed and a SHA-1 mismatch triggers a fresh download.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch the task file.
+/// * `paths` - Application paths used to resolve the target and scratch locations.
+/// * `task` - Manifest download task describing path, URL, size and optional SHA-1.
+/// * `cancel` - Atomic cancellation flag polled during hashing and downloading.
+/// * `verify_existing` - Whether existing files are re-hashed before being accepted as cache hits.
+/// * `reporter` - Progress reporter updated with stage changes, cache hits and download chunks.
+///
+/// # Returns
+///
+/// `Ok(())` when the file is present and verified or accepted from cache, otherwise an error on
+/// download, verification or filesystem failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// download_task(client, paths, &task, &cancel, true, reporter)?;
+/// ```
 pub fn download_task(
     client: &HttpClient,
     paths: &AppPaths,
@@ -109,6 +145,21 @@ pub fn download_task(
     }
 }
 
+/// Ensures that the parent directory of `target` exists.
+///
+/// # Arguments
+///
+/// * `target` - Destination file path whose parent directory should be created.
+///
+/// # Returns
+///
+/// `Ok(())` when the parent directory exists or is created, otherwise an error with path context.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// ensure_parent_path(&target)?;
+/// ```
 fn ensure_parent_path(target: &Path) -> Result<()> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)

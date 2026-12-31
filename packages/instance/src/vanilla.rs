@@ -17,6 +17,22 @@ pub struct VanillaInstance {
 
 impl VanillaInstance {
     /// Creates a validated vanilla instance from id, display name and Minecraft version.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Unique instance identifier, converted into a [`String`].
+    /// * `name` - Human-readable display name, converted into a [`String`].
+    /// * `minecraft_version` - Minecraft release version such as `1.21.4`, converted into a [`String`].
+    ///
+    /// # Returns
+    ///
+    /// A validated [`VanillaInstance`], or an error if the resulting spec is invalid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let instance = VanillaInstance::new("vanilla-1214", "Vanilla SMP", "1.21.4")?;
+    /// ```
     pub fn new(
         id: impl Into<String>,
         name: impl Into<String>,
@@ -28,6 +44,21 @@ impl VanillaInstance {
     /// Creates a vanilla instance from an existing spec.
     ///
     /// Returns [`Error::Unsupported`] when the spec's loader is not [`Loader::Vanilla`].
+    ///
+    /// # Arguments
+    ///
+    /// * `spec` - Instance specification to validate and wrap; must use [`Loader::Vanilla`].
+    ///
+    /// # Returns
+    ///
+    /// A validated [`VanillaInstance`] wrapping `spec`, or an error when the loader is not vanilla or validation fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = InstanceSpec::vanilla("vanilla-1214", "Vanilla SMP", "1.21.4");
+    /// let instance = VanillaInstance::from_spec(spec)?;
+    /// ```
     pub fn from_spec(spec: InstanceSpec) -> Result<Self> {
         if spec.loader != Loader::Vanilla {
             return Err(Error::Unsupported(format!(
@@ -42,6 +73,20 @@ impl VanillaInstance {
     /// Converts a `less-core` domain instance into a vanilla instance.
     ///
     /// Returns [`Error::Unsupported`] for non-vanilla loaders.
+    ///
+    /// # Arguments
+    ///
+    /// * `instance` - Domain instance from `less-core`; its loader must be [`Loader::Vanilla`].
+    ///
+    /// # Returns
+    ///
+    /// A [`VanillaInstance`] built from the core instance's id, name and version, or an error for non-vanilla loaders or invalid fields.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let instance = VanillaInstance::from_core(&core_instance)?;
+    /// ```
     pub fn from_core(instance: &less_core::Instance) -> Result<Self> {
         if instance.loader != Loader::Vanilla {
             return Err(Error::Unsupported(format!(
@@ -53,6 +98,21 @@ impl VanillaInstance {
     }
 
     /// Returns the instance metadata.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A shared reference to the wrapped [`InstanceSpec`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = instance.spec();
+    /// assert_eq!(spec.minecraft_version, "1.21.4");
+    /// ```
     pub fn spec(&self) -> &InstanceSpec {
         &self.spec
     }
@@ -61,6 +121,21 @@ impl VanillaInstance {
     ///
     /// Returns [`Error::InvalidInput`] when `details.id` differs from
     /// [`InstanceSpec::minecraft_version`].
+    ///
+    /// # Arguments
+    ///
+    /// * `details` - Parsed Minecraft version JSON whose `id` must match this instance's version.
+    /// * `platform` - Target platform used to resolve libraries and platform-specific rules.
+    ///
+    /// # Returns
+    ///
+    /// The resolved Minecraft version, or an error when the version does not match or resolution fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let resolved = instance.resolve_details(&details, &Platform::windows())?;
+    /// ```
     pub fn resolve_details(
         &self,
         details: &VersionDetails,
@@ -77,10 +152,41 @@ impl VanillaInstance {
 }
 
 impl LoaderInstance for VanillaInstance {
+    /// Returns the instance metadata through the loader-instance interface.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A shared reference to the wrapped [`InstanceSpec`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = loader_instance.spec();
+    /// ```
     fn spec(&self) -> &InstanceSpec {
         &self.spec
     }
 
+    /// Validates matching version details and resolves them for this vanilla instance.
+    ///
+    /// # Arguments
+    ///
+    /// * `details` - Parsed Minecraft version JSON whose `id` must match the instance version.
+    /// * `platform` - Target platform used when resolving the version.
+    ///
+    /// # Returns
+    ///
+    /// The resolved Minecraft version, or an error when the version mismatches or resolution fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let resolved = instance.resolve_from_details(&details, &Platform::windows())?;
+    /// ```
     fn resolve_from_details(
         &self,
         details: &VersionDetails,

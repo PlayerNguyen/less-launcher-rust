@@ -14,6 +14,21 @@ pub(super) struct ProviderVisual {
 }
 
 /// Icon and accent hue for a provider id; unknown ids fall back to the vanilla mark.
+///
+/// # Arguments
+///
+/// * `provider_id` - Provider identifier such as `"fabric"`, `"forge"`, or `"vanilla"`.
+/// * `p` - Theme palette used to resolve loader and accent colors.
+///
+/// # Returns
+///
+/// Returns a `ProviderVisual` containing the icon glyph and accent color.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let visual = provider_visual("fabric", &palette);
+/// ```
 pub(super) fn provider_visual(provider_id: &str, p: &Palette) -> ProviderVisual {
     match provider_id {
         "fabric" => {

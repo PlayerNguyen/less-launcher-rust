@@ -1,5 +1,21 @@
 use crate::{Account, AccountKind, Instance, Loader, LogEntry, LogLevel, Modpack, NewsItem};
 
+/// Returns the built-in sample instances used as default seed data.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of sample [`Instance`] records covering Vanilla, Fabric, Forge and NeoForge.
+///
+/// # Examples
+///
+/// ```rust
+/// let instances = less_core::seed_instances();
+/// assert!(!instances.is_empty());
+/// ```
 pub fn seed_instances() -> Vec<Instance> {
     vec![
         Instance {
@@ -61,6 +77,22 @@ pub fn seed_instances() -> Vec<Instance> {
     ]
 }
 
+/// Returns the built-in sample modpacks used as default seed data.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of sample [`Modpack`] records.
+///
+/// # Examples
+///
+/// ```rust
+/// let packs = less_core::seed_modpacks();
+/// assert!(!packs.is_empty());
+/// ```
 pub fn seed_modpacks() -> Vec<Modpack> {
     vec![
         Modpack {
@@ -114,6 +146,22 @@ pub fn seed_modpacks() -> Vec<Modpack> {
     ]
 }
 
+/// Returns the built-in sample accounts used as default seed data.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of sample [`Account`] records.
+///
+/// # Examples
+///
+/// ```rust
+/// let accounts = less_core::seed_accounts();
+/// assert_eq!(accounts.len(), 2);
+/// ```
 pub fn seed_accounts() -> Vec<Account> {
     vec![
         Account {
@@ -131,6 +179,22 @@ pub fn seed_accounts() -> Vec<Account> {
     ]
 }
 
+/// Returns the built-in sample news items used as default seed data.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of sample [`NewsItem`] entries.
+///
+/// # Examples
+///
+/// ```rust
+/// let news = less_core::seed_news();
+/// assert!(!news.is_empty());
+/// ```
 pub fn seed_news() -> Vec<NewsItem> {
     vec![
         NewsItem {
@@ -146,6 +210,22 @@ pub fn seed_news() -> Vec<NewsItem> {
     ]
 }
 
+/// Returns the built-in sample log entries used as default seed data.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of sample [`LogEntry`] lines.
+///
+/// # Examples
+///
+/// ```rust
+/// let logs = less_core::seed_logs();
+/// assert!(!logs.is_empty());
+/// ```
 pub fn seed_logs() -> Vec<LogEntry> {
     vec![
         LogEntry { level: LogLevel::Info, time: "17:01:02".into(), message: "[LessLauncher] Initializing desktop UI v0.0.1-alpha...".into() },

@@ -15,6 +15,20 @@ use less_paths::{AppPaths, safe_join};
 use crate::model::LaunchEndpoints;
 
 /// Tasks needed for a launch (excluding asset objects, which require fetching the index first).
+///
+/// # Arguments
+///
+/// * `resolved` - Resolved Minecraft version whose download tasks are collected.
+///
+/// # Returns
+///
+/// Download tasks sorted deterministically by destination path.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let tasks = base_tasks(&resolved);
+/// ```
 pub fn base_tasks(resolved: &less_minecraft::ResolvedVersion) -> Vec<DownloadTask> {
     let mut tasks = resolved.download_tasks();
     tasks.sort_by(|a, b| a.path.cmp(&b.path));
@@ -22,17 +36,63 @@ pub fn base_tasks(resolved: &less_minecraft::ResolvedVersion) -> Vec<DownloadTas
 }
 
 /// Download tasks for every object in `index` using `resources_base_url`, deduplicated by hash.
+///
+/// # Arguments
+///
+/// * `index` - Parsed asset index listing objects and virtual mappings.
+/// * `resources_base_url` - Base URL for downloading asset objects.
+///
+/// # Returns
+///
+/// Deduplicated download tasks for all asset objects in the index.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let tasks = asset_object_tasks(&index, &endpoints.resources_base_url);
+/// ```
 pub fn asset_object_tasks(index: &AssetIndex, resources_base_url: &str) -> Vec<DownloadTask> {
     asset_tasks_with_base(index, resources_base_url)
 }
 
 /// Expected total bytes of all tasks with known sizes.
+///
+/// # Arguments
+///
+/// * `tasks` - Download tasks to sum.
+///
+/// # Returns
+///
+/// Sum of known `size` values; tasks with unknown sizes are skipped.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let total = known_total_bytes(&tasks);
+/// ```
 pub fn known_total_bytes(tasks: &[DownloadTask]) -> u64 {
     tasks.iter().filter_map(|task| task.size).sum()
 }
 
 /// Fetches the version manifest, selected version JSON (verifying manifest SHA-1), merges
 /// `inheritsFrom` parents, and resolves libraries/natives/arguments for `platform`.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used for verified JSON requests.
+/// * `manifest_url` - URL of the Minecraft version manifest.
+/// * `version_id` - Version identifier to select from the manifest.
+/// * `platform` - Target platform used for rule evaluation.
+///
+/// # Returns
+///
+/// The resolved version for `platform`, or an error if the version is missing or a request fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let resolved = resolve_selected_version(&client, &manifest_url, "1.20.1", &platform)?;
+/// ```
 pub fn resolve_selected_version(
     client: &HttpClient,
     manifest_url: &str,
@@ -68,6 +128,22 @@ pub fn resolve_selected_version(
 }
 
 /// Reads and parses a downloaded asset index from disk.
+///
+/// # Arguments
+///
+/// * `paths` - Application paths used to locate the assets directory.
+/// * `resolved` - Resolved version describing which asset index to load.
+///
+/// # Returns
+///
+/// `Some(index)` when the version references an asset index, `None` when it has none; errors if
+/// the file cannot be read or parsed.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let index = load_asset_index(&paths, &resolved)?;
+/// ```
 pub fn load_asset_index(paths: &AppPaths, resolved: &less_minecraft::ResolvedVersion) -> Result<Option<AssetIndex>> {
     let Some(index) = &resolved.asset_index else {
         return Ok(None);
@@ -78,12 +154,42 @@ pub fn load_asset_index(paths: &AppPaths, resolved: &less_minecraft::ResolvedVer
 }
 
 /// Reads and parses a downloaded asset index file from an explicit path.
+///
+/// # Arguments
+///
+/// * `path` - Path to an asset index JSON file.
+///
+/// # Returns
+///
+/// The parsed `AssetIndex`, or an error if reading or parsing fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let index = read_asset_index_file(Path::new("/tmp/17.json"))?;
+/// ```
 pub fn read_asset_index_file(path: &Path) -> Result<AssetIndex> {
     let text = std::fs::read_to_string(path)?;
     Ok(serde_json::from_str(&text)?)
 }
 
 /// Builds the full ordered task list once the asset index is available.
+///
+/// # Arguments
+///
+/// * `resolved` - Resolved version supplying base download tasks.
+/// * `index` - Optional asset index supplying asset object tasks.
+/// * `endpoints` - Launch endpoints providing the resources base URL.
+///
+/// # Returns
+///
+/// The combined task list: base tasks first, then asset object tasks when an index is present.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let tasks = full_tasks(&resolved, index.as_ref(), &endpoints);
+/// ```
 pub fn full_tasks(
     resolved: &less_minecraft::ResolvedVersion,
     index: Option<&AssetIndex>,

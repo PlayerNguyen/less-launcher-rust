@@ -7,6 +7,23 @@ use crate::state::{
 };
 
 /// Applies update/settings scenes; returns false when `scene` is a different scene.
+///
+/// # Arguments
+///
+/// * `s` - Launcher state to configure for the requested settings or update scene.
+/// * `scene` - Named scene to apply; only settings and update variants are handled here.
+///
+/// # Returns
+///
+/// `true` when the scene was handled and applied, otherwise `false`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// if apply_scene(&mut state, Scene::SettingsUpdates) {
+///     // scene applied
+/// }
+/// ```
 pub(crate) fn apply_scene(s: &mut LessState, scene: Scene) -> bool {
     match scene {
         Scene::SettingsInstances => {
@@ -57,6 +74,21 @@ pub(crate) fn apply_scene(s: &mut LessState, scene: Scene) -> bool {
     true
 }
 
+/// Builds a sample update-available payload for UI scenes and snapshots.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// An [`UpdateAvailableInfo`] with placeholder version, asset, checksum, and release notes.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let info = sample_update_info();
+/// ```
 fn sample_update_info() -> UpdateAvailableInfo {
     UpdateAvailableInfo {
         version: "v0.2.0".into(),
@@ -70,6 +102,21 @@ fn sample_update_info() -> UpdateAvailableInfo {
     }
 }
 
+/// Builds sample release notes used by update scenes and snapshot fixtures.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A [`less_update::ReleaseNotes`] value containing two sample release areas.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let notes = sample_release_notes();
+/// ```
 pub(crate) fn sample_release_notes() -> less_update::ReleaseNotes {
     less_update::ReleaseNotes {
         version: "0.2.0".into(),

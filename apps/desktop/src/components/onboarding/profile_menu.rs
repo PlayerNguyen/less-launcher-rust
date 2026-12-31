@@ -6,6 +6,23 @@ use rune::{Align, El, Side, Tx};
 
 use crate::state::{Dialog, LessState};
 
+/// Builds the per-profile action scrim and dropdown menu for onboarding profiles.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the open menu profile id and accounts.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// A vector containing the scrim and menu elements, or an empty vector when the menu is closed
+/// or the referenced profile no longer exists.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let overlays = profile_menu(&state, &palette);
+/// ```
 pub(super) fn profile_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let Some(id) = s.onboarding_profile_menu.clone() else {
         return Vec::new();

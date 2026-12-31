@@ -4,11 +4,43 @@ use std::env;
 
 include!("src/format.rs");
 
+/// Trims whitespace and turns non-empty text into an owned string.
+///
+/// # Arguments
+///
+/// * `raw` - Environment variable value or other text to trim.
+///
+/// # Returns
+///
+/// `Some(trimmed)` when the trimmed text is not empty, otherwise `None`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(non_empty(" 1.2.3 "), Some("1.2.3".to_string()));
+/// assert_eq!(non_empty("   "), None);
+/// ```
 fn non_empty(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
+/// Resolves the build version from environment overrides, GitHub tags or Cargo metadata.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The normalized core version string used for `LESS_VERSION_CORE`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let version = resolve_version();
+/// assert!(!version.is_empty());
+/// ```
 fn resolve_version() -> String {
     if let Some(value) = non_empty(&env::var("LESS_LAUNCHER_VERSION").unwrap_or_default()) {
         return normalize_version(&value);
@@ -24,6 +56,22 @@ fn resolve_version() -> String {
     normalize_version(&env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".into()))
 }
 
+/// Resolves the normalized build environment from overrides or the Cargo profile.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The normalized environment label used for `LESS_VERSION_ENV`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let environment = resolve_environment();
+/// assert!(!environment.is_empty());
+/// ```
 fn resolve_environment() -> String {
     if let Some(value) = non_empty(&env::var("LESS_LAUNCHER_BUILD_ENV").unwrap_or_default()) {
         return normalize_environment(&value);
@@ -37,6 +85,21 @@ fn resolve_environment() -> String {
     }
 }
 
+/// Emits Cargo build-script directives and compile-time version environment variables.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// Nothing; writes `cargo:rerun-if-*` and `cargo:rustc-env=*` lines to stdout.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// main();
+/// ```
 fn main() {
     for variable in [
         "LESS_LAUNCHER_VERSION",

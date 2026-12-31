@@ -12,6 +12,21 @@ impl RunningProcess {
     ///
     /// `stop()` kills the child through the shared [`crate::process::ChildSlot`] so this loop
     /// wakes promptly.
+    ///
+    /// # Arguments
+    ///
+    /// * `cancel` - Shared cancellation flag set when the user stops the launch.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(Some(exit))` for a normal exit, `Ok(None)` when cancelled or the child was already
+    /// taken, or an error if polling the child fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let exit = process.wait(cancel.clone())?;
+    /// ```
     pub fn wait(self, cancel: Arc<AtomicBool>) -> Result<Option<ProcessExit>> {
         let status = loop {
             {

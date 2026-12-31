@@ -17,6 +17,29 @@ use crate::process::{ChildSlot, spawn_game};
 use crate::reporter::Reporter;
 use crate::runtime::{ensure_java_executable, resolve_java_runtime};
 
+/// Resolves Java, extracts natives, authenticates and spawns the Minecraft process.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to resolve runtime downloads and authentication.
+/// * `paths` - Resolved application paths for natives and game directories.
+/// * `request` - Launch request describing the instance, auth and launch options.
+/// * `resolved` - Resolved Minecraft version used to build the launch command.
+/// * `platform` - Target platform metadata injected into launch options.
+/// * `cancel` - Shared cancellation flag checked before spawning and while waiting.
+/// * `child_slot` - Shared slot storing the spawned child process handle.
+/// * `tx` - Sender used by the process monitor to emit launch updates.
+/// * `reporter` - Reporter receiving phase, stage, log and finish events.
+///
+/// # Returns
+///
+/// `Ok(())` after the game process exits or is cancelled, or an error if setup or spawning fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// launch_game(&client, &paths, &request, &resolved, platform, &cancel, &child_slot, &tx, &mut reporter)?;
+/// ```
 #[allow(clippy::too_many_arguments)]
 pub(super) fn launch_game(
     client: &HttpClient,

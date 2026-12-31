@@ -4,6 +4,20 @@ use crate::types::{Platform, Rule, RuleAction};
 
 impl Rule {
     /// Returns `true` when this rule's OS, arch, version and feature constraints all match.
+    ///
+    /// # Arguments
+    ///
+    /// * `platform` - Platform snapshot providing OS, architecture, OS version and feature flags.
+    ///
+    /// # Returns
+    ///
+    /// `true` when every constraint present on this rule matches the platform, otherwise `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let matched = rule.matches(&platform);
+    /// ```
     pub fn matches(&self, platform: &Platform) -> bool {
         if let Some(os) = &self.os {
             if let Some(name) = &os.name
@@ -38,6 +52,21 @@ impl Rule {
 ///
 /// No rules (`None` or empty) means allowed. With rules, the last matching rule wins and the
 /// default is disallowed when no rule matches.
+///
+/// # Arguments
+///
+/// * `rules` - Optional slice of rules to evaluate in order.
+/// * `platform` - Platform snapshot passed to each rule's [`Rule::matches`] check.
+///
+/// # Returns
+///
+/// `true` when the rules allow the item for the platform, otherwise `false`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let allowed = allows(rules.as_deref(), &platform);
+/// ```
 pub fn allows(rules: Option<&[Rule]>, platform: &Platform) -> bool {
     let Some(rules) = rules else {
         return true;
@@ -58,6 +87,21 @@ pub fn allows(rules: Option<&[Rule]>, platform: &Platform) -> bool {
 ///
 /// Uses the `regex` crate so anchors, alternations and character classes behave like the
 /// official launcher. Falls back to a literal prefix check when a pattern is not valid regex.
+///
+/// # Arguments
+///
+/// * `actual` - Detected OS version string, such as `"10.15.7"`.
+/// * `pattern` - Mojang `os.version` pattern, such as `"^10\\."`.
+///
+/// # Returns
+///
+/// `true` when the pattern matches the detected version, otherwise `false`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert!(version_matches("10.15.7", "^10\\."));
+/// ```
 fn version_matches(actual: &str, pattern: &str) -> bool {
     if let Ok(regex) = regex::Regex::new(pattern) {
         return regex.is_match(actual);

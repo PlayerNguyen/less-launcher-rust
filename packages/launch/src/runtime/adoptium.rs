@@ -13,6 +13,27 @@ use crate::error::check_cancelled;
 use crate::model::{LaunchRequest, LaunchStage};
 use crate::reporter::Reporter;
 
+/// Downloads and installs a matching Adoptium Java runtime for the required major version.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to download the runtime archive.
+/// * `paths` - Application paths for scratch, runtime and cache directories.
+/// * `request` - Launch request supplying endpoint overrides.
+/// * `required_major` - Required Java feature version, such as `17` or `21`.
+/// * `cancel` - Cancellation flag checked before installing.
+/// * `reporter` - Reporter receiving log lines and stage updates.
+///
+/// # Returns
+///
+/// The path to the installed Java executable, or an error if resolution, download or
+/// installation fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = install_adoptium_runtime(&client, &paths, &request, 21, &cancel, &mut reporter)?;
+/// ```
 pub(super) fn install_adoptium_runtime(
     client: &HttpClient,
     paths: &AppPaths,

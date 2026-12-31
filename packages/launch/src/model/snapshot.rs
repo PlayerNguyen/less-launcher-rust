@@ -13,12 +13,42 @@ pub struct ProgressSnapshot {
 }
 
 impl ProgressSnapshot {
+    /// Returns the completion percentage when the total byte count is known.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `Some(percent)` clamped to `0..=100`, or `None` when `total_bytes` is zero.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let percent = snapshot.percent();
+    /// ```
     pub fn percent(&self) -> Option<f64> {
         (self.total_bytes > 0).then(|| {
             (self.completed_bytes as f64 / self.total_bytes as f64 * 100.0).clamp(0.0, 100.0)
         })
     }
 
+    /// Returns the completion ratio in the range `0.0..=1.0`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A clamped float ratio, or `0.0` when `total_bytes` is zero.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let ratio = snapshot.ratio();
+    /// ```
     pub fn ratio(&self) -> f32 {
         if self.total_bytes == 0 {
             return 0.0;
@@ -26,12 +56,41 @@ impl ProgressSnapshot {
         (self.completed_bytes as f64 / self.total_bytes as f64).clamp(0.0, 1.0) as f32
     }
 
+    /// Returns the remaining bytes to download or process.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `total_bytes - completed_bytes`, saturating at zero.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let remaining = snapshot.remaining_bytes();
+    /// ```
     pub fn remaining_bytes(&self) -> u64 {
         self.total_bytes.saturating_sub(self.completed_bytes)
     }
 }
 
 /// Formats bytes using decimal-ish binary units (`152.3 MB`).
+///
+/// # Arguments
+///
+/// * `bytes` - Number of bytes to format.
+///
+/// # Returns
+///
+/// A human-readable size string using `B`, `KB`, `MB` or `GB` units.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(format_bytes(2 * 1024 * 1024), "2.0 MB");
+/// ```
 pub fn format_bytes(bytes: u64) -> String {
     const KB: f64 = 1024.0;
     const MB: f64 = KB * 1024.0;
@@ -49,11 +108,39 @@ pub fn format_bytes(bytes: u64) -> String {
 }
 
 /// Formats a speed in bytes/second.
+///
+/// # Arguments
+///
+/// * `bytes_per_sec` - Transfer speed in bytes per second.
+///
+/// # Returns
+///
+/// A human-readable speed string with a `/s` suffix.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = format_speed(1_048_576.0);
+/// ```
 pub fn format_speed(bytes_per_sec: f64) -> String {
     format!("{}/s", format_bytes(bytes_per_sec.max(0.0).round() as u64))
 }
 
 /// Formats an ETA duration compactly.
+///
+/// # Arguments
+///
+/// * `seconds` - Number of seconds remaining.
+///
+/// # Returns
+///
+/// A compact duration string such as `45s`, `3m 05s` or `1h 02m`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = format_eta(125.0);
+/// ```
 pub fn format_eta(seconds: f64) -> String {
     let seconds = seconds.max(0.0).round() as u64;
     if seconds >= 3600 {

@@ -22,6 +22,23 @@ pub struct InstanceSpec {
 
 impl InstanceSpec {
     /// Creates a spec for any loader.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Stable instance id.
+    /// * `name` - Display name shown by the launcher.
+    /// * `minecraft_version` - Target Minecraft version.
+    /// * `loader` - Loader that provides the instance implementation.
+    ///
+    /// # Returns
+    ///
+    /// A new [`InstanceSpec`] with no loader version and a provider derived from the loader label.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = InstanceSpec::new("vanilla-1", "Survival", "1.21.4", Loader::Vanilla);
+    /// ```
     pub fn new(
         id: impl Into<String>,
         name: impl Into<String>,
@@ -39,6 +56,22 @@ impl InstanceSpec {
     }
 
     /// Creates a vanilla instance spec.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Stable instance id.
+    /// * `name` - Display name shown by the launcher.
+    /// * `minecraft_version` - Target Minecraft version.
+    ///
+    /// # Returns
+    ///
+    /// A new [`InstanceSpec`] configured for [`Loader::Vanilla`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = InstanceSpec::vanilla("vanilla-1", "Survival", "1.21.4");
+    /// ```
     pub fn vanilla(
         id: impl Into<String>,
         name: impl Into<String>,
@@ -48,12 +81,40 @@ impl InstanceSpec {
     }
 
     /// Sets the stable provider id that created this spec.
+    ///
+    /// # Arguments
+    ///
+    /// * `provider` - Stable provider identifier such as `vanilla` or `fabric`.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`InstanceSpec`] with the provider set.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = spec.with_provider("fabric");
+    /// ```
     pub fn with_provider(mut self, provider: impl Into<String>) -> Self {
         self.provider = provider.into();
         self
     }
 
     /// Sets the optional loader version recorded with this spec.
+    ///
+    /// # Arguments
+    ///
+    /// * `version` - Optional loader version; blank values are discarded.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`InstanceSpec`] with the filtered loader version set.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = spec.with_loader_version(Some("0.16.9".to_string()));
+    /// ```
     pub fn with_loader_version(mut self, version: Option<String>) -> Self {
         self.loader_version = version.filter(|value| !value.trim().is_empty());
         self
@@ -62,6 +123,20 @@ impl InstanceSpec {
     /// Checks that id, name, Minecraft version and provider are non-empty.
     ///
     /// Returns [`Error::MissingField`] naming the first empty field.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` when all required fields are non-empty, otherwise the first missing-field error.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// spec.validate()?;
+    /// ```
     pub fn validate(&self) -> Result<()> {
         if self.id.trim().is_empty() {
             return Err(Error::MissingField("instance id".to_string()));

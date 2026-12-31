@@ -11,6 +11,21 @@ pub use crate::types::{AuthInfo, LaunchCommand, LaunchOptions, LaunchPaths};
 
 impl AuthInfo {
     /// Builds an offline-mode auth block with token `0` and `user_type = "legacy"`.
+    ///
+    /// # Arguments
+    ///
+    /// * `username` - Player name to display and pass as `${auth_player_name}`.
+    /// * `uuid` - Offline player UUID string passed as `${auth_uuid}`.
+    ///
+    /// # Returns
+    ///
+    /// An [`AuthInfo`] with the legacy user type, a zero access token, and empty client id/xuid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let auth = AuthInfo::offline("Steve", "uuid-steve");
+    /// ```
     pub fn offline(username: impl Into<String>, uuid: impl Into<String>) -> Self {
         AuthInfo {
             username: username.into(),
@@ -23,6 +38,22 @@ impl AuthInfo {
     }
 
     /// Builds a Microsoft auth block with `user_type = "msa"`.
+    ///
+    /// # Arguments
+    ///
+    /// * `username` - Microsoft account player name passed as `${auth_player_name}`.
+    /// * `uuid` - Account UUID string passed as `${auth_uuid}`.
+    /// * `access_token` - Microsoft access token used for authentication placeholders.
+    ///
+    /// # Returns
+    ///
+    /// An [`AuthInfo`] with the `msa` user type and empty client id/xuid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let auth = AuthInfo::microsoft("Steve", "uuid-steve", "token-value");
+    /// ```
     pub fn microsoft(
         username: impl Into<String>,
         uuid: impl Into<String>,
@@ -41,6 +72,22 @@ impl AuthInfo {
 
 impl LaunchPaths {
     /// Creates paths with `<root>/natives` as the default natives directory.
+    ///
+    /// # Arguments
+    ///
+    /// * `java` - Path to the Java executable used to launch the game.
+    /// * `root` - Version root directory containing `libraries/`, `assets/` and natives.
+    /// * `game_dir` - Working directory passed to Minecraft as the game directory.
+    ///
+    /// # Returns
+    ///
+    /// A [`LaunchPaths`] with the natives directory derived as `<root>/natives`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let paths = LaunchPaths::new("java", "/root", "/root/game");
+    /// ```
     pub fn new(java: impl Into<PathBuf>, root: impl Into<PathBuf>, game_dir: impl Into<PathBuf>) -> Self {
         let root = root.into();
         LaunchPaths {
@@ -52,17 +99,59 @@ impl LaunchPaths {
     }
 
     /// Overrides the natives extraction directory.
+    ///
+    /// # Arguments
+    ///
+    /// * `natives_dir` - Directory where native libraries are extracted and loaded from.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`LaunchPaths`] with `natives_dir` replaced.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let paths = LaunchPaths::new("java", "/root", "/root/game").with_natives_dir("/root/natives");
+    /// ```
     pub fn with_natives_dir(mut self, natives_dir: impl Into<PathBuf>) -> Self {
         self.natives_dir = natives_dir.into();
         self
     }
 
     /// `<root>/libraries`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The `<root>/libraries` directory path for Maven library downloads.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let libs = paths.libraries_dir();
+    /// ```
     pub fn libraries_dir(&self) -> PathBuf {
         self.root.join("libraries")
     }
 
     /// `<root>/assets`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The `<root>/assets` directory path for game assets and log configs.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let assets = paths.assets_dir();
+    /// ```
     pub fn assets_dir(&self) -> PathBuf {
         self.root.join("assets")
     }
@@ -70,6 +159,22 @@ impl LaunchPaths {
 
 impl LaunchOptions {
     /// Creates default options (`release`, current platform, no extra args) for a version.
+    ///
+    /// # Arguments
+    ///
+    /// * `version_name` - Version name exposed as `${version_name}`.
+    /// * `paths` - Java, root, game directory and natives paths for the launch.
+    ///
+    /// # Returns
+    ///
+    /// A [`LaunchOptions`] with release type, default auth, current platform, and no RAM/resolution
+    /// or extra arguments configured.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let options = LaunchOptions::new("1.21.4", paths);
+    /// ```
     pub fn new(version_name: impl Into<String>, paths: LaunchPaths) -> Self {
         LaunchOptions {
             version_name: version_name.into(),
@@ -85,24 +190,81 @@ impl LaunchOptions {
     }
 
     /// Replaces the default (empty) auth information.
+    ///
+    /// # Arguments
+    ///
+    /// * `auth` - Authentication block containing username, UUID, token, and user type.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`LaunchOptions`] with `auth` stored.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let options = LaunchOptions::new("1.21.4", paths).with_auth(AuthInfo::offline("Steve", "uuid-steve"));
+    /// ```
     pub fn with_auth(mut self, auth: AuthInfo) -> Self {
         self.auth = auth;
         self
     }
 
     /// Sets the target platform for rule and feature evaluation.
+    ///
+    /// # Arguments
+    ///
+    /// * `platform` - Operating system and feature flags evaluated against argument rules.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`LaunchOptions`] with `platform` stored.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let options = LaunchOptions::new("1.21.4", paths).with_platform(Platform::macos());
+    /// ```
     pub fn with_platform(mut self, platform: Platform) -> Self {
         self.platform = platform;
         self
     }
 
     /// Sets `-Xmx{ram_mb}M` for the JVM.
+    ///
+    /// # Arguments
+    ///
+    /// * `ram_mb` - Maximum JVM heap size in megabytes.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`LaunchOptions`] with the RAM limit stored.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let options = LaunchOptions::new("1.21.4", paths).with_ram_mb(4096);
+    /// ```
     pub fn with_ram_mb(mut self, ram_mb: u32) -> Self {
         self.ram_mb = Some(ram_mb);
         self
     }
 
     /// Enables custom resolution (`${resolution_width}` / `${resolution_height}` substitution).
+    ///
+    /// # Arguments
+    ///
+    /// * `width` - Window width in pixels passed as `${resolution_width}`.
+    /// * `height` - Window height in pixels passed as `${resolution_height}`.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`LaunchOptions`] with the resolution stored and `has_custom_resolution` enabled.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let options = LaunchOptions::new("1.21.4", paths).with_resolution(1280, 720);
+    /// ```
     pub fn with_resolution(mut self, width: u32, height: u32) -> Self {
         self.resolution = Some((width, height));
         self
@@ -111,6 +273,20 @@ impl LaunchOptions {
 
 impl LaunchCommand {
     /// Full argv including the java executable, ready for `Command::new(&argv[0]).args(&argv[1..])`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A vector containing the Java path, JVM arguments, main class, and game arguments in order.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let argv = command.argv();
+    /// ```
     pub fn argv(&self) -> Vec<String> {
         let mut argv = Vec::new();
         argv.push(self.java.to_string_lossy().to_string());
@@ -130,6 +306,21 @@ impl LaunchCommand {
 /// is added automatically.
 ///
 /// Returns [`Error::MissingField`] when the resolved version has no `main_class`.
+///
+/// # Arguments
+///
+/// * `resolved` - Resolved version details with libraries, client jar, arguments, and main class.
+/// * `options` - Launch options providing paths, auth, platform, version name, and extra arguments.
+///
+/// # Returns
+///
+/// A [`LaunchCommand`] containing the Java path, JVM args, main class, game args, and classpath.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let command = build_launch_command(&resolved, &options)?;
+/// ```
 pub fn build_launch_command(
     resolved: &ResolvedVersion,
     options: &LaunchOptions,
@@ -260,6 +451,24 @@ pub fn build_launch_command(
     })
 }
 
+/// Expands plain arguments and rule-allowed conditional arguments into an output list.
+///
+/// # Arguments
+///
+/// * `arguments` - Argument entries from `arguments.jvm` or `arguments.game`.
+/// * `platform` - Platform and feature flags used to evaluate conditional argument rules.
+/// * `vars` - Placeholder variable map used to expand `${...}` references in argument values.
+/// * `out` - Output vector that expanded argument strings are appended to.
+///
+/// # Returns
+///
+/// Nothing is returned; expanded argument strings are appended to `out` in order.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// collect_arguments(&arguments.jvm, &platform, &vars, &mut jvm_args);
+/// ```
 fn collect_arguments(
     arguments: &[Argument],
     platform: &Platform,
@@ -280,6 +489,22 @@ fn collect_arguments(
     }
 }
 
+/// Replaces every `${name}` placeholder in a string using the provided variable map.
+///
+/// # Arguments
+///
+/// * `value` - Raw argument template that may contain `${name}` placeholders.
+/// * `vars` - Map of placeholder names to replacement strings.
+///
+/// # Returns
+///
+/// A new string with all matching placeholders substituted.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let expanded = expand("${game_directory}", &vars);
+/// ```
 fn expand(value: &str, vars: &HashMap<&str, String>) -> String {
     let mut out = value.to_string();
     for (name, replacement) in vars {

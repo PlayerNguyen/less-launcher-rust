@@ -27,6 +27,20 @@ pub struct ReleaseNotes {
 
 impl ReleaseNotes {
     /// Parses and validates a `release-notes.json` document.
+    ///
+    /// # Arguments
+    ///
+    /// * `json` - JSON document containing a version and release note areas.
+    ///
+    /// # Returns
+    ///
+    /// Validated [`ReleaseNotes`], or a JSON/validation error.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let notes = ReleaseNotes::parse(r#"{"version":"1.2.3","areas":[]}"#)?;
+    /// ```
     pub fn parse(json: &str) -> Result<Self> {
         let notes: Self = serde_json::from_str(json)?;
         notes.validate()?;
@@ -34,6 +48,22 @@ impl ReleaseNotes {
     }
 
     /// Rejects empty versions, empty area titles and empty note lines.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` when the document is valid, otherwise `Error::InvalidInput` describing the first
+    /// invalid field.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let notes = ReleaseNotes { version: "1.2.3".into(), areas: Vec::new() };
+    /// notes.validate()?;
+    /// ```
     pub fn validate(&self) -> Result<()> {
         if self.version.trim().is_empty() {
             return Err(Error::InvalidInput("release notes version is empty".into()));
@@ -55,6 +85,20 @@ impl ReleaseNotes {
     }
 
     /// Total number of note lines across every area.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// The sum of `items.len()` across all areas.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let total = notes.item_count();
+    /// ```
     pub fn item_count(&self) -> usize {
         self.areas.iter().map(|area| area.items.len()).sum()
     }
@@ -64,6 +108,21 @@ impl ReleaseNotes {
 ///
 /// Areas are matched case-insensitively, duplicate note lines are removed, and areas are sorted
 /// alphabetically while items keep their original order.
+///
+/// # Arguments
+///
+/// * `version` - Core version assigned to the merged document.
+/// * `notes` - Release note documents to combine in order.
+///
+/// # Returns
+///
+/// A single [`ReleaseNotes`] with non-empty merged areas sorted by title.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let merged = merge_release_notes("1.2.3", &[notes_a, notes_b]);
+/// ```
 pub fn merge_release_notes(version: impl Into<String>, notes: &[ReleaseNotes]) -> ReleaseNotes {
     let mut areas: Vec<ReleaseArea> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
@@ -109,6 +168,22 @@ pub fn merge_release_notes(version: impl Into<String>, notes: &[ReleaseNotes]) -
 }
 
 /// Aggregates notes for releases in `(current, latest]` in ascending version order.
+///
+/// # Arguments
+///
+/// * `current` - Currently installed version, excluded from the range.
+/// * `latest` - Newest version being installed, included in the range.
+/// * `entries` - Versioned release note documents to filter and merge.
+///
+/// # Returns
+///
+/// Merged [`ReleaseNotes`] for releases newer than `current` up to and including `latest`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let notes = aggregate_notes(&current, &latest, &entries);
+/// ```
 pub fn aggregate_notes(
     current: &Version,
     latest: &Version,

@@ -12,6 +12,22 @@ use crate::state::{JavaDownloadJob, LessState, ToastKind};
 
 impl LessState {
     /// Starts downloading and installing a JRE for `major` in a background thread.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Java major version to download and install, such as `21`.
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after starting the job.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; when no download is already active, a background worker is spawned
+    /// and its job handle is stored. Failures to resolve AppData are logged and toasted.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.download_jre(21, &mut tx);
+    /// ```
     pub fn download_jre(&mut self, major: u32, tx: &mut Tx) {
         if self.java_download.is_some() {
             return;
@@ -84,6 +100,25 @@ impl LessState {
         self.arm_timers(tx);
     }
 
+    /// Applies the outcome of a finished JRE download to the target Java profile.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - Zero-based index of the Java profile that requested the download.
+    /// * `major` - Java major version that was downloaded.
+    /// * `result` - Worker outcome containing the Java executable path on success or an error
+    ///   message on failure.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; on success the profile path and major version are updated and
+    /// persisted, while failures are logged and shown as a warning toast.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.finish_java_download(0, 21, Ok(PathBuf::from("/opt/java/bin/java")));
+    /// ```
     fn finish_java_download(
         &mut self,
         target: usize,
@@ -135,6 +170,23 @@ impl LessState {
     }
 
     /// Checks the background JRE download and applies its result when finished.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` when a completed download result was consumed and applied, or `false` when no
+    /// download is running or its worker has not finished yet.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// if state.poll_java_download() {
+    ///     // download finished and profile was updated
+    /// }
+    /// ```
     pub(crate) fn poll_java_download(&mut self) -> bool {
         let Some(job) = &self.java_download else {
             return false;

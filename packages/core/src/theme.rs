@@ -20,6 +20,20 @@ impl ThemeId {
     pub const ALL: [ThemeId; 3] = [ThemeId::Dark, ThemeId::Oled, ThemeId::Light];
 
     /// Stable code persisted in settings and used as select option values.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The lowercase code `dark`, `oled` or `light`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert_eq!(less_core::ThemeId::Oled.code(), "oled");
+    /// ```
     pub const fn code(self) -> &'static str {
         match self {
             ThemeId::Dark => "dark",
@@ -29,6 +43,20 @@ impl ThemeId {
     }
 
     /// Parses a persisted theme code; unknown values return `None`.
+    ///
+    /// # Arguments
+    ///
+    /// * `code` - Persisted theme code such as `dark`, `oled` or `light`.
+    ///
+    /// # Returns
+    ///
+    /// The matching [`ThemeId`], or `None` when the code is unknown.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert_eq!(less_core::ThemeId::from_code("light"), Some(less_core::ThemeId::Light));
+    /// ```
     pub const fn from_code(code: &str) -> Option<ThemeId> {
         match code.as_bytes() {
             b"dark" => Some(ThemeId::Dark),

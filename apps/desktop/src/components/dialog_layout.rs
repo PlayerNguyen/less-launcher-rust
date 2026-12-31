@@ -29,6 +29,23 @@ const COMPACT_MAX_WIDTH: f32 = 640.0;
 const COMPACT_MIN_WIDTH: f32 = 320.0;
 
 impl DialogLayout {
+    /// Computes responsive dialog dimensions for the given window viewport.
+    ///
+    /// # Arguments
+    ///
+    /// * `window_width` - Available window width in logical pixels.
+    /// * `window_height` - Available window height in logical pixels.
+    ///
+    /// # Returns
+    ///
+    /// A `DialogLayout` with constrained width, height limits, padding and rail sizing.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let layout = DialogLayout::for_viewport(1440.0, 900.0);
+    /// assert!(!layout.compact);
+    /// ```
     pub fn for_viewport(window_width: f32, window_height: f32) -> Self {
         let (compact, width, rail_width, outer_pad, main_pad, rail_pad) =
             if window_width >= WIDE_MIN {

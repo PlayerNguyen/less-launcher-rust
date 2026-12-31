@@ -13,6 +13,25 @@ use super::archive::NativeArchive;
 use super::entries::extract_archive;
 
 /// Extracts all native archives into `target`, staging under `<root>/cache/tmp`.
+///
+/// # Arguments
+///
+/// * `paths` - Application paths used for the scratch staging directory.
+/// * `archives` - Native archives to extract in order.
+/// * `target` - Destination natives directory installed atomically from staging.
+/// * `cancel` - Cancellation flag checked between archives and steps.
+/// * `reporter` - Reporter updated with extraction/installing stages and progress.
+///
+/// # Returns
+///
+/// `Ok(())` once the natives directory is installed, or an error if extraction or
+/// installation fails; nothing is returned on success.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// extract_natives(&paths, &archives, &target, &cancel, &mut reporter)?;
+/// ```
 pub fn extract_natives(
     paths: &AppPaths,
     archives: &[NativeArchive],

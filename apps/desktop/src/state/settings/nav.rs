@@ -27,6 +27,20 @@ pub enum InstanceSettingsSection {
 
 impl LessState {
     /// Opens the instance settings view and remembers where to return on Back.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Stores the current view as the return target, navigates to instance settings, and closes open instance/sidebar menus.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.open_instance_settings();
+    /// ```
     pub fn open_instance_settings(&mut self) {
         if self.nav != Nav::InstanceSettings {
             self.instance_settings_return = self.nav;
@@ -38,6 +52,20 @@ impl LessState {
     }
 
     /// Returns from instance settings to the previous view.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Restores the navigation target saved when instance settings were opened.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.back_from_instance_settings();
+    /// ```
     pub fn back_from_instance_settings(&mut self) {
         self.nav = self.instance_settings_return;
     }

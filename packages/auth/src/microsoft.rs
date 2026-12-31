@@ -29,14 +29,60 @@ pub struct MicrosoftAuthenticator {
 }
 
 impl MicrosoftAuthenticator {
+    /// Creates a Microsoft authenticator with the given HTTP client and auth config.
+    ///
+    /// # Arguments
+    ///
+    /// * `client` - HTTP client used for Microsoft/Xbox/Minecraft requests.
+    /// * `config` - OAuth endpoints and client id configuration.
+    ///
+    /// # Returns
+    ///
+    /// A `MicrosoftAuthenticator` ready to run the device-code flow.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let auth = MicrosoftAuthenticator::new(client, config);
+    /// ```
     pub fn new(client: HttpClient, config: MicrosoftAuthConfig) -> Self {
         MicrosoftAuthenticator { client, config }
     }
 
+    /// Returns the Microsoft auth configuration used by this authenticator.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A shared reference to the stored `MicrosoftAuthConfig`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let config = auth.config();
+    /// ```
     pub fn config(&self) -> &MicrosoftAuthConfig {
         &self.config
     }
 
+    /// Returns the trimmed Microsoft client id, failing when it is not configured.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The trimmed client id on success, or an invalid-input error when it is empty.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let client_id = auth.require_client_id()?;
+    /// ```
     fn require_client_id(&self) -> Result<&str> {
         let client_id = self.config.client_id.trim();
         if client_id.is_empty() {
@@ -48,6 +94,21 @@ impl MicrosoftAuthenticator {
     }
 }
 
+/// Checks a cancellation predicate and returns an error when it reports cancellation.
+///
+/// # Arguments
+///
+/// * `cancelled` - Predicate invoked once to test whether the launch was cancelled.
+///
+/// # Returns
+///
+/// `Ok(())` when not cancelled, or a cancellation error otherwise.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// check_cancelled(|| cancel.load(Ordering::Relaxed))?;
+/// ```
 pub(super) fn check_cancelled(cancelled: impl FnOnce() -> bool) -> Result<()> {
     if cancelled() {
         Err(Error::Other(CANCELLED_MESSAGE.to_string()))
@@ -57,6 +118,23 @@ pub(super) fn check_cancelled(cancelled: impl FnOnce() -> bool) -> Result<()> {
 }
 
 impl AccountAuthenticator for MicrosoftAuthenticator {
+    /// Runs the Microsoft device-code sign-in flow and returns Minecraft auth credentials.
+    ///
+    /// # Arguments
+    ///
+    /// * `cancel` - Atomic flag checked to abort the flow when the launch is cancelled.
+    /// * `observer` - Observer receiving progress log messages for the user.
+    ///
+    /// # Returns
+    ///
+    /// `Ok` Minecraft auth info with username, UUID, access token, xuid and client id, or an
+    /// error when configuration, network or sign-in steps fail.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let info = authenticator.authenticate(&cancel, &observer)?;
+    /// ```
     fn authenticate(
         &self,
         cancel: &AtomicBool,

@@ -28,6 +28,23 @@ pub struct LaunchUpdate {
 }
 
 impl LaunchUpdate {
+    /// Creates a log update for the given phase and level.
+    ///
+    /// # Arguments
+    ///
+    /// * `phase` - Launch phase associated with the message.
+    /// * `level` - Log severity for the message.
+    /// * `message` - Message text, any string-like value.
+    ///
+    /// # Returns
+    ///
+    /// A `LaunchUpdate` with kind `Log` and no progress snapshot.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = LaunchUpdate::log(LaunchPhase::Resources, LogLevel::Info, "loading");
+    /// ```
     pub fn log(phase: LaunchPhase, level: LogLevel, message: impl Into<String>) -> Self {
         LaunchUpdate {
             phase,
@@ -39,6 +56,21 @@ impl LaunchUpdate {
     }
 
     /// The one-time event emitted when the Java process was spawned successfully.
+    ///
+    /// # Arguments
+    ///
+    /// * `phase` - Launch phase at the time the process started.
+    /// * `message` - Message text, any string-like value.
+    ///
+    /// # Returns
+    ///
+    /// A `LaunchUpdate` with kind `Started` at info level.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = LaunchUpdate::started(LaunchPhase::Running, "Game started");
+    /// ```
     pub fn started(phase: LaunchPhase, message: impl Into<String>) -> Self {
         LaunchUpdate {
             phase,
@@ -49,6 +81,22 @@ impl LaunchUpdate {
         }
     }
 
+    /// Creates a progress update carrying a fresh snapshot.
+    ///
+    /// # Arguments
+    ///
+    /// * `phase` - Launch phase associated with the snapshot.
+    /// * `progress` - Progress snapshot to send.
+    ///
+    /// # Returns
+    ///
+    /// A `LaunchUpdate` with kind `Progress`, info level and an empty message.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = LaunchUpdate::progress(LaunchPhase::Resources, snapshot);
+    /// ```
     pub fn progress(phase: LaunchPhase, progress: ProgressSnapshot) -> Self {
         LaunchUpdate {
             phase,
@@ -59,6 +107,23 @@ impl LaunchUpdate {
         }
     }
 
+    /// Creates a terminal finished update for the given phase and level.
+    ///
+    /// # Arguments
+    ///
+    /// * `phase` - Launch phase to report.
+    /// * `level` - Log severity for the message.
+    /// * `message` - Message text, any string-like value.
+    ///
+    /// # Returns
+    ///
+    /// A `LaunchUpdate` with kind `Finished` and no progress snapshot.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = LaunchUpdate::finished(LaunchPhase::Idle, LogLevel::Info, "done");
+    /// ```
     pub fn finished(phase: LaunchPhase, level: LogLevel, message: impl Into<String>) -> Self {
         LaunchUpdate {
             phase,
@@ -69,6 +134,21 @@ impl LaunchUpdate {
         }
     }
 
+    /// Creates a terminal failure update in the idle phase at error level.
+    ///
+    /// # Arguments
+    ///
+    /// * `message` - Error message text, any string-like value.
+    ///
+    /// # Returns
+    ///
+    /// A `LaunchUpdate` with kind `Failed` and no progress snapshot.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = LaunchUpdate::failed("launch failed");
+    /// ```
     pub fn failed(message: impl Into<String>) -> Self {
         LaunchUpdate {
             phase: LaunchPhase::Idle,
@@ -79,6 +159,21 @@ impl LaunchUpdate {
         }
     }
 
+    /// Reports whether this update is a throttled progress sample.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the update kind is `Progress`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// assert!(update.is_progress());
+    /// ```
     pub fn is_progress(&self) -> bool {
         self.kind == LaunchUpdateKind::Progress
     }

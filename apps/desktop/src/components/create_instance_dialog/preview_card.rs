@@ -8,6 +8,23 @@ use super::super::meta_chip::muted_chip;
 use super::provider_catalog::provider_visual;
 use crate::state::LessState;
 
+/// Builds the live instance preview card with provider, version, name, and RAM.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used to derive the wizard preview values.
+/// * `p` - Theme palette used for card colors and provider hue.
+/// * `lang` - Active language used to localize provider and accessibility labels.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the preview card.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = preview_card(&state, &palette, lang);
+/// ```
 pub(super) fn preview_card(s: &LessState, p: &Palette, lang: Lang) -> El {
     let preview = s.wizard_preview();
     let visual = provider_visual(&preview.provider_id, p);

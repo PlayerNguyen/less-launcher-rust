@@ -4,6 +4,25 @@ use less_ui::text_style;
 use less_ui::{Palette, card, spacing};
 use rune::{El, col, row, text};
 
+/// Builds a horizontal settings card with a title/subtitle block and a trailing control.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `key` - Stable element key used for diffing and lookups.
+/// * `title` - Card title text.
+/// * `subtitle` - Supporting hint text shown under the title.
+/// * `control` - Control element rendered on the right side of the card.
+///
+/// # Returns
+///
+/// A full-width card element containing the text column and the control.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = setting_card(&p, "settings-theme", "Theme", "Pick a theme", control);
+/// ```
 pub(super) fn setting_card(
     p: &Palette,
     key: &'static str,
@@ -39,6 +58,23 @@ pub(super) fn setting_card(
     )
 }
 
+/// Builds a labeled group section with a muted heading above its content.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `title` - Group heading text.
+/// * `content` - Content element placed below the heading.
+///
+/// # Returns
+///
+/// A full-width column element containing the heading and content.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = group(&p, "Updates", content);
+/// ```
 pub(super) fn group(p: &Palette, title: &str, content: El) -> El {
     col()
         .w_full()
@@ -52,6 +88,23 @@ pub(super) fn group(p: &Palette, title: &str, content: El) -> El {
         .child(content)
 }
 
+/// Builds the title and hint text column shared by stacked settings cards.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `title` - Card heading text.
+/// * `hint` - Supporting description shown under the heading.
+///
+/// # Returns
+///
+/// A column element containing the styled title and hint texts.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let heading = card_heading(&p, "Memory", "Allocated to the game");
+/// ```
 pub(super) fn card_heading(p: &Palette, title: &str, hint: &str) -> El {
     col()
         .gap(spacing::S1)
@@ -67,6 +120,25 @@ pub(super) fn card_heading(p: &Palette, title: &str, hint: &str) -> El {
         )
 }
 
+/// Builds a vertical settings card with a heading and a control stacked below it.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `key` - Stable element key used for diffing and lookups.
+/// * `title` - Card heading text.
+/// * `hint` - Supporting description shown under the heading.
+/// * `control` - Control element rendered below the heading.
+///
+/// # Returns
+///
+/// A full-width card element containing the heading and control in a padded column.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = stacked_card(&p, "settings-ram", "Memory", "Allocated RAM", slider);
+/// ```
 pub(super) fn stacked_card(
     p: &Palette,
     key: &'static str,
@@ -84,6 +156,26 @@ pub(super) fn stacked_card(
             .child(control),
     )
 }
+/// Builds a labeled pixel-dimension text field with a trailing "px" unit label.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `edit` - Current text edit state for the field.
+/// * `key` - Stable element key used for diffing and lookups.
+/// * `label` - Field label and accessibility label.
+/// * `placeholder` - Placeholder text shown when the field is empty.
+/// * `lens` - Lens function selecting the matching text edit field on the state.
+///
+/// # Returns
+///
+/// A column element containing the label and a bordered input row with the "px" suffix.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let field = res_field::<LessState>(&p, &state.width, "width", "Width", "1280", |s| &mut s.width);
+/// ```
 pub(super) fn res_field<S: 'static>(
     p: &Palette,
     edit: &rune::TextEdit,

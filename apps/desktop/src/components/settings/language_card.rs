@@ -7,6 +7,25 @@ use rune::{El, Tx};
 use super::layout::setting_card;
 use crate::state::LessState;
 
+/// Builds the language selector settings card and registers its dropdown overlays.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the open state of the language select.
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize labels.
+/// * `overlays` - Mutable overlay list to which the language select popup elements are appended.
+///
+/// # Returns
+///
+/// A settings card element containing the language select trigger.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let mut overlays = Vec::new();
+/// let card = language_card(&state, &p, state.lang, &mut overlays);
+/// ```
 pub(super) fn language_card(
     s: &LessState,
     p: &Palette,

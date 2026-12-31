@@ -10,6 +10,23 @@ use rune::{El, Tx, col, row, text};
 
 use crate::state::{LessState, WizardErrorField};
 
+/// Builds the instance name field section with randomize button and validation error.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the draft name value and field errors.
+/// * `p` - Theme palette used for input and label styling.
+/// * `lang` - Active language used to localize labels, placeholder, and button text.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the name input section.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = name_section(&state, &palette, lang);
+/// ```
 pub(super) fn name_section(s: &LessState, p: &Palette, lang: Lang) -> El {
     let edit = s.wizard_values.get(ARG_INSTANCE_NAME);
     let label = i18n::tr(lang, Key::WizardNameLabel);

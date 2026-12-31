@@ -22,11 +22,40 @@ pub struct NeoForgeRelease {
 }
 
 /// NeoForge 1.20.1 still uses the legacy `net.neoforged:forge` artifact layout.
+///
+/// # Arguments
+///
+/// * `minecraft_version` - Minecraft version string, such as `1.20.1` or `1.21.4`.
+///
+/// # Returns
+///
+/// `true` when the version uses the legacy `net.neoforged:forge` layout, otherwise `false`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert!(is_legacy("1.20.1"));
+/// ```
 pub fn is_legacy(minecraft_version: &str) -> bool {
     minecraft_version == "1.20.1"
 }
 
 /// URL of the NeoForge Maven metadata XML for `minecraft_version`.
+///
+/// # Arguments
+///
+/// * `base_url` - Base Maven repository URL, with or without a trailing slash.
+/// * `minecraft_version` - Minecraft version used to choose the forge or neoforge artifact.
+///
+/// # Returns
+///
+/// The full URL of `maven-metadata.xml` for the selected NeoForge artifact.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let url = metadata_url(NEOFORGE_MAVEN_BASE_URL, "1.21.4");
+/// ```
 pub fn metadata_url(base_url: &str, minecraft_version: &str) -> String {
     let artifact = if is_legacy(minecraft_version) {
         "forge"
@@ -42,6 +71,23 @@ pub fn metadata_url(base_url: &str, minecraft_version: &str) -> String {
 pub use crate::neoforge_versions::{loader_prefix, parse_loader_versions};
 
 /// Selects an explicit NeoForge loader or the newest available one when omitted.
+///
+/// # Arguments
+///
+/// * `versions` - Available NeoForge versions sorted newest first.
+/// * `minecraft_version` - Minecraft version used to normalize legacy prefixed requests.
+/// * `requested` - Optional user-requested loader version, which may include a legacy prefix.
+///
+/// # Returns
+///
+/// The normalized requested loader version, the newest available version when omitted, or
+/// [`Error::NotFound`] when no versions are available.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let loader = select_loader(&versions, "1.21.4", None)?;
+/// ```
 pub fn select_loader(
     versions: &[String],
     minecraft_version: &str,
@@ -63,6 +109,22 @@ pub fn select_loader(
 }
 
 /// Builds the version id and installer URL for a NeoForge release.
+///
+/// # Arguments
+///
+/// * `base_url` - Base Maven repository URL used to construct the installer URL.
+/// * `minecraft_version` - Minecraft version that determines legacy versus modern layout.
+/// * `loader_version` - NeoForge loader version, optionally prefixed for legacy versions.
+///
+/// # Returns
+///
+/// A [`NeoForgeRelease`] with normalized loader version, version id, installer URL, and legacy flag.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let release = release(NEOFORGE_MAVEN_BASE_URL, "1.21.4", "21.4.161")?;
+/// ```
 pub fn release(
     base_url: &str,
     minecraft_version: &str,

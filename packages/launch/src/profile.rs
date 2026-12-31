@@ -8,6 +8,23 @@ use less_minecraft::{
 };
 
 /// Fetches one Minecraft version from the manifest and merges its inheritance chain.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used for verified JSON requests.
+/// * `manifest_url` - URL of the Minecraft version manifest.
+/// * `version_id` - Version identifier to fetch.
+///
+/// # Returns
+///
+/// The merged `VersionDetails` with parent inheritance resolved, or an error on lookup/request
+/// failure.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let details = fetch_vanilla_chain(&client, &manifest_url, "1.20.1")?;
+/// ```
 pub fn fetch_vanilla_chain(
     client: &HttpClient,
     manifest_url: &str,
@@ -32,6 +49,23 @@ pub fn fetch_vanilla_chain(
 }
 
 /// Merges a loader profile with its vanilla parent and resolves it for `platform`.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch missing vanilla parents.
+/// * `manifest_url` - URL of the Minecraft version manifest.
+/// * `profile` - Loader profile details to merge with its parent chain.
+/// * `platform` - Target platform used for rule evaluation.
+///
+/// # Returns
+///
+/// The resolved version for `platform`, or an error if fetching parents or resolving fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let resolved = resolve_profile_with_parent(&client, &manifest_url, profile, &platform)?;
+/// ```
 pub fn resolve_profile_with_parent(
     client: &HttpClient,
     manifest_url: &str,

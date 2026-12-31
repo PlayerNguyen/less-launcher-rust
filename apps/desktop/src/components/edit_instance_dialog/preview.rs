@@ -10,6 +10,24 @@ use super::super::loader_visual::loader_visual;
 use super::super::meta_chip::muted_chip;
 use crate::state::LessState;
 
+/// Builds the live instance preview content from the current edit draft.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the edit draft.
+/// * `p` - Palette used to theme the preview glyph, text and chip.
+/// * `lang` - Active language used for loader and provider labels.
+///
+/// # Returns
+///
+/// An `El` preview column showing the loader glyph, version, name, RAM chip and
+/// optional description, or an empty column when there is no edit draft.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let element = preview(&state, &palette, lang);
+/// ```
 fn preview(s: &LessState, p: &Palette, lang: Lang) -> El {
     let Some(draft) = &s.instance_edit else {
         return col();
@@ -101,10 +119,44 @@ fn preview(s: &LessState, p: &Palette, lang: Lang) -> El {
     content
 }
 
+/// Returns the live preview content used in the desktop aside pane.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the edit draft.
+/// * `p` - Palette used to theme the preview.
+/// * `lang` - Active language used for preview labels.
+///
+/// # Returns
+///
+/// An `El` with the live preview content rendered directly inside the aside rail.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let aside = preview_content(&state, &palette, lang);
+/// ```
 pub(super) fn preview_content(s: &LessState, p: &Palette, lang: Lang) -> El {
     preview(s, p, lang)
 }
 
+/// Wraps the live instance preview in a bordered panel for compact layouts.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the edit draft.
+/// * `p` - Palette used to theme the panel and preview.
+/// * `lang` - Active language used for preview labels.
+///
+/// # Returns
+///
+/// An `El` bordered card panel containing the live preview content.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let leading = preview_panel(&state, &palette, lang);
+/// ```
 pub(super) fn preview_panel(s: &LessState, p: &Palette, lang: Lang) -> El {
     col()
         .w_full()

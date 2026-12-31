@@ -6,6 +6,20 @@ use crate::fabric::validate_version_token;
 use crate::loader_meta::{ensure_versions, parse_maven_versions};
 
 /// Maps a Minecraft version to the NeoForge version prefix (`1.21.4` -> `21.4.`).
+///
+/// # Arguments
+///
+/// * `minecraft_version` - Minecraft version string to derive the NeoForge prefix from.
+///
+/// # Returns
+///
+/// The NeoForge version prefix, or `None` for legacy `1.20.1` or unrecognized versions.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(loader_prefix("1.21.4"), Some("21.4.".to_string()));
+/// ```
 pub fn loader_prefix(minecraft_version: &str) -> Option<String> {
     match minecraft_version {
         "1.20.1" => None,
@@ -26,6 +40,22 @@ pub fn loader_prefix(minecraft_version: &str) -> Option<String> {
 }
 
 /// Parses NeoForge versions for `minecraft_version`, newest stable releases first.
+///
+/// # Arguments
+///
+/// * `xml` - NeoForge Maven metadata XML document text.
+/// * `minecraft_version` - Minecraft version whose matching NeoForge versions are selected.
+///
+/// # Returns
+///
+/// Matching NeoForge loader versions sorted newest first, falling back to all matches when no
+/// stable versions exist, or an error when the version is invalid or no versions are found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let versions = parse_loader_versions(&xml, "1.21.4")?;
+/// ```
 pub fn parse_loader_versions(xml: &str, minecraft_version: &str) -> Result<Vec<String>> {
     validate_version_token(minecraft_version, "Minecraft version")?;
     let legacy = crate::neoforge_meta::is_legacy(minecraft_version);

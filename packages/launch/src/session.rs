@@ -46,6 +46,22 @@ pub struct LaunchSession {
 }
 
 impl Default for LaunchSession {
+    /// Creates an idle session configured for the legacy simulated flow.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`LaunchSession`] in [`LaunchPhase::Idle`] with empty steps and no active worker.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let session = LaunchSession::default();
+    /// assert_eq!(session.phase(), LaunchPhase::Idle);
+    /// ```
     fn default() -> Self {
         LaunchSession {
             phase: LaunchPhase::Idle,

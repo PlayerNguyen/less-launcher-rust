@@ -5,6 +5,21 @@ pub enum AccountKind {
 }
 
 impl AccountKind {
+    /// Returns the human-readable label for this account kind.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A static display string (`"Microsoft"` or `"Offline"`).
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let label = AccountKind::Offline.label();
+    /// ```
     pub const fn label(self) -> &'static str {
         match self {
             AccountKind::Microsoft => "Microsoft",
@@ -22,15 +37,64 @@ pub struct Account {
 }
 
 impl Account {
+    /// Returns the two-character avatar initials derived from the account username.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A two-character uppercase string computed from the username.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let account = Account::offline(1, "Steve");
+    /// assert_eq!(account.initials(), "ST");
+    /// ```
     pub fn initials(&self) -> String {
         initials_of(&self.username)
     }
 
+    /// Returns a shortened UUID preview suitable for compact UI labels.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The first at most 13 characters of the UUID followed by `...`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let account = Account::offline(1, "Steve");
+    /// assert!(account.short_uuid().ends_with("..."));
+    /// ```
     pub fn short_uuid(&self) -> String {
         let end = self.uuid.len().min(13);
         format!("{}...", &self.uuid[..end])
     }
 
+    /// Creates a deterministic offline account for the given numeric id and username.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Numeric offline account id used to generate the id and UUID.
+    /// * `username` - Requested display name; blank input falls back to `Player_<id>`.
+    ///
+    /// # Returns
+    ///
+    /// A new [`Account`] with kind [`AccountKind::Offline`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let account = Account::offline(7, "Steve");
+    /// let fallback = Account::offline(7, "   ");
+    /// ```
     pub fn offline(id: u32, username: &str) -> Account {
         let name = username.trim();
         let username = if name.is_empty() {
@@ -47,6 +111,22 @@ impl Account {
     }
 }
 
+/// Builds two-character uppercase initials from the first alphanumeric characters of a name.
+///
+/// # Arguments
+///
+/// * `name` - Display name to derive initials from; non-alphanumeric characters are skipped.
+///
+/// # Returns
+///
+/// A two-character uppercase string, using `?` when no alphanumeric characters exist.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(initials_of("Steve_VN"), "ST");
+/// assert_eq!(initials_of(""), "??");
+/// ```
 pub fn initials_of(name: &str) -> String {
     let mut chars = name.chars().filter(|c| c.is_alphanumeric());
     let first = chars.next().unwrap_or('?');
@@ -64,6 +144,21 @@ pub enum UsernameError {
 }
 
 impl UsernameError {
+    /// Returns the localized validation message shown for this username error.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A static user-facing error message string.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let message = UsernameError::Empty.message();
+    /// ```
     pub const fn message(self) -> &'static str {
         match self {
             UsernameError::Empty => "Vui lòng nhập username.",
@@ -74,6 +169,21 @@ impl UsernameError {
 }
 
 /// Minecraft-style offline username: 3-16 ASCII letters, digits or underscores.
+///
+/// # Arguments
+///
+/// * `name` - Candidate username; surrounding whitespace is trimmed before validation.
+///
+/// # Returns
+///
+/// `Ok(())` when valid, or a [`UsernameError`] describing the first violated rule.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(validate_username("Steve_VN"), Ok(()));
+/// assert_eq!(validate_username("ab"), Err(UsernameError::Length));
+/// ```
 pub fn validate_username(name: &str) -> Result<(), UsernameError> {
     let name = name.trim();
     if name.is_empty() {

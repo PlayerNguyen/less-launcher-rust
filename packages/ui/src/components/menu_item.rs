@@ -5,6 +5,25 @@ use rune::{Color, El, Tx, text};
 use crate::{Icon, Palette, icon, list_row, spacing, text_style};
 
 /// Clickable row used inside dropdown/popover menus.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying text, icon and hover colors.
+/// * `key` - Stable element key.
+/// * `label` - Menu item label and accessibility name.
+/// * `glyph` - Leading icon shown beside the label.
+/// * `danger` - Whether to render the destructive red styling.
+/// * `on_press` - Callback invoked when the item is chosen.
+///
+/// # Returns
+///
+/// A clickable row element with icon and text children.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = menu_item(&palette, "delete", "Delete", Icon::Trash, true, |s: &mut State, _tx| s.delete());
+/// ```
 pub fn menu_item<S: 'static>(
     p: &Palette,
     key: impl Into<String>,

@@ -6,6 +6,22 @@ use rune::{El, col, el, row, text};
 
 use super::super::logo_mark::logo_mark;
 
+/// Builds the left editorial brand panel shown during onboarding.
+///
+/// # Arguments
+///
+/// * `lang` - Active UI language for localized copy.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// A full-height column element with the brand header, intro copy and footer.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let panel = brand_panel(state.lang, &palette);
+/// ```
 pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
     let brand = row()
         .center_y()

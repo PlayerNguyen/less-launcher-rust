@@ -11,6 +11,34 @@
   whether `packages/<name>` already exists; if not, create the package and import it. Avoid circular
   dependencies between packages.
 
+## Rust documentation
+
+Every production Rust function (`fn`, including trait methods and impl methods) must have a
+[rustdoc](https://doc.rust-lang.org/rustdoc/what-is-rustdoc.html) comment in English. Test files
+(`test_*.rs` and files under `tests/`) and test items (`#[test]`, `#[cfg(test)]`) are excluded.
+
+Each function doc comment must contain:
+
+- a short summary describing what the function does;
+- an `# Arguments` section listing every input and its expected shape/semantics (write
+  `No arguments.` when there are none);
+- a `# Returns` section explaining the output and its meaning (for `()` functions, describe the
+  side effect and state that nothing is returned);
+- an `# Examples` section with a fenced Rust code block.
+
+Use ` ```rust,ignore ` for examples that need private/app/UI state, filesystem/network access, or
+would depend on the full launcher environment; use plain ` ```rust ` only for self-contained
+examples that compile.
+
+Check all Rust documentation with:
+
+```sh
+bun run check:rust-docs
+```
+
+During development you can scope the check to specific files or directories with
+`bun scripts/check-rust-docs.ts --path <file-or-dir>`.
+
 ## Build version and environment
 
 The version shown in onboarding is resolved at compile time by the `less-version` package:

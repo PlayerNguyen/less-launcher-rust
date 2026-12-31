@@ -11,6 +11,22 @@ use rune::{El, Tx, col, row, text};
 use super::dialog::{caption_label, dialog_shell, finish_dialog};
 use crate::state::LessState;
 
+/// Builds the add account dialog for configuring Offline or Microsoft accounts.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing draft username, account kind, and errors.
+/// * `p` - Theme palette used for form styling and kind colors.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the modal add account dialog.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = add_account_dialog(&state, &palette);
+/// ```
 pub(crate) fn add_account_dialog(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let username_input = text_field(

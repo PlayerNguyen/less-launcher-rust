@@ -5,6 +5,22 @@ use crate::tokens::Palette;
 use rune::Color;
 
 impl Palette {
+    /// Builds the bright light theme palette for daytime use.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`Palette`] with light surfaces and darker accent/status colors for contrast.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let palette = Palette::light();
+    /// assert!(!palette.is_dark);
+    /// ```
     pub fn light() -> Self {
         let accent = c("#3d508a");
         let accent_bright = c("#2c4180");

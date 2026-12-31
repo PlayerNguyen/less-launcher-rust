@@ -10,6 +10,21 @@ pub enum Nav {
 }
 
 impl Nav {
+    /// Returns the stable navigation key for this screen.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A lowercase identifier such as `home` or `instance-settings`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert_eq!(less_core::Nav::Console.key(), "console");
+    /// ```
     pub const fn key(self) -> &'static str {
         match self {
             Nav::Home => "home",

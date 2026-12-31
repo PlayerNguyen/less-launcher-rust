@@ -14,11 +14,39 @@ pub const SUPPORTED_LOADERS: &[Loader] =
     &[Loader::Vanilla, Loader::Fabric, Loader::Forge, Loader::NeoForge];
 
 /// Returns the loader options the launcher can offer right now.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A static slice of loaders with concrete implementations.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let loaders = available_loaders();
+/// ```
 pub fn available_loaders() -> &'static [Loader] {
     SUPPORTED_LOADERS
 }
 
 /// Returns `true` when `loader` has a concrete instance implementation.
+///
+/// # Arguments
+///
+/// * `loader` - Loader variant to check.
+///
+/// # Returns
+///
+/// `true` when the loader appears in the supported loader list.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert!(is_loader_supported(Loader::Fabric));
+/// ```
 pub fn is_loader_supported(loader: Loader) -> bool {
     available_loaders().contains(&loader)
 }
@@ -27,6 +55,20 @@ pub fn is_loader_supported(loader: Loader) -> bool {
 ///
 /// Returns [`Error::Unsupported`] when the loader is recognised by `less-core` but has no
 /// concrete implementation yet (Fabric, Quilt, Forge, NeoForge).
+///
+/// # Arguments
+///
+/// * `spec` - Instance specification selecting the loader implementation.
+///
+/// # Returns
+///
+/// A boxed [`LoaderInstance`] for the spec's loader, or an error when creation fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let instance = create_instance(InstanceSpec::vanilla("v1", "Vanilla", "1.21.4"))?;
+/// ```
 pub fn create_instance(spec: InstanceSpec) -> Result<Box<dyn LoaderInstance>> {
     match spec.loader {
         Loader::Vanilla => Ok(Box::new(VanillaInstance::from_spec(spec)?)),

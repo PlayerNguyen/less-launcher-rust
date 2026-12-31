@@ -9,6 +9,26 @@ use super::super::dialog::field_label;
 use super::super::jre_download_table::jre_download_table;
 use crate::state::LessState;
 
+/// Appends the Java major selector, auto-detect row and JRE download table for a missing profile.
+///
+/// # Arguments
+///
+/// * `shell` - Dialog shell element to append the form content to.
+/// * `s` - Current launcher state used to render installed and downloadable Java versions.
+/// * `p` - Resolved theme palette used for styling.
+/// * `lang` - Active UI language for localized labels.
+/// * `index` - Index of the Java profile being configured.
+/// * `profile_major` - Currently selected Java major version for the profile.
+///
+/// # Returns
+///
+/// The updated dialog shell element containing the missing-profile form.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let shell = add_missing_form(shell, &state, &palette, state.lang, 1, 21);
+/// ```
 pub(super) fn add_missing_form(
     mut shell: El,
     s: &LessState,

@@ -1,5 +1,20 @@
 use less_core::{Instance, Loader, Modpack, NewsItem};
 
+/// Returns the English sample instance records.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of English [`Instance`] seed data.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let instances = seed_en::instances();
+/// ```
 pub fn instances() -> Vec<Instance> {
     vec![
         Instance {
@@ -61,6 +76,21 @@ pub fn instances() -> Vec<Instance> {
     ]
 }
 
+/// Returns the English sample modpack records.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of English [`Modpack`] seed data.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let modpacks = seed_en::modpacks();
+/// ```
 pub fn modpacks() -> Vec<Modpack> {
     vec![
         Modpack {
@@ -114,6 +144,21 @@ pub fn modpacks() -> Vec<Modpack> {
     ]
 }
 
+/// Returns the English sample news items.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A new vector of English [`NewsItem`] seed data.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let news = seed_en::news();
+/// ```
 pub fn news() -> Vec<NewsItem> {
     vec![
         NewsItem {

@@ -16,6 +16,20 @@ use crate::state::{
 
 impl LessState {
     /// Starts an update check unless another update job is active.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Rune transaction used to arm timers after starting the check.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Starts a background check job when idle and arms timers.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.check_for_updates(&mut tx);
+    /// ```
     pub fn check_for_updates(&mut self, tx: &mut Tx) {
         if self.update_job.is_some() {
             return;
@@ -24,6 +38,21 @@ impl LessState {
         self.arm_timers(tx);
     }
 
+/// Starts a background GitHub Releases update-check job when none is active.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Sets the status to checking, spawns a worker thread, and stores the update job handle.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.start_update_check_job();
+    /// ```
     pub(crate) fn start_update_check_job(&mut self) {
         if self.update_job.is_some() {
             return;
@@ -52,6 +81,23 @@ impl LessState {
     }
 }
 
+/// Queries releases for the newest stable version and builds update-available metadata.
+    ///
+    /// # Arguments
+    ///
+    /// * `api_base` - Optional GitHub API base URL override; uses the default when absent.
+    /// * `current` - Current launcher version string to compare against releases.
+    /// * `target` - Optional update target for selecting the matching release asset.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(Some(info))` when a newer stable release with a matching asset and checksum exists, `Ok(None)` when already up to date, or an error on request/unsupported failures.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let result = run_check(None, "v0.1.0", Some(target));
+    /// ```
 fn run_check(
     api_base: Option<&str>,
     current: &str,
@@ -88,6 +134,24 @@ fn run_check(
     }))
 }
 
+/// Collects and aggregates release notes between the current and latest versions.
+    ///
+    /// # Arguments
+    ///
+    /// * `client` - GitHub releases client used to fetch release-note assets.
+    /// * `releases` - All fetched releases to filter for versions newer than `current` up to `latest`.
+    /// * `current` - Currently installed launcher version.
+    /// * `latest` - Latest available release whose version bounds the range.
+    ///
+    /// # Returns
+    ///
+    /// Aggregated [`less_update::ReleaseNotes`] for the version range.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let notes = collect_notes(&client, &releases, &current, &latest);
+    /// ```
 fn collect_notes(
     client: &GitHubReleases,
     releases: &[Release],

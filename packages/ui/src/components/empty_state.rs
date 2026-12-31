@@ -5,6 +5,21 @@ use rune::{El, col, el, row, text};
 use crate::{Icon, Palette, control, icon, radius, spacing, text_style};
 
 /// Dashed placeholder used by searchable/empty lists.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for surfaces, borders and text.
+/// * `message` - Short message displayed below the sparkle icon.
+///
+/// # Returns
+///
+/// A full-width dashed Rune placeholder element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = placeholder_text(&palette, "No results found");
+/// ```
 pub fn placeholder_text(p: &Palette, message: &str) -> El {
     el().key("empty-state")
         .w_full()
@@ -24,6 +39,25 @@ pub fn placeholder_text(p: &Palette, message: &str) -> El {
 }
 
 /// Full empty-state panel with icon, title, body copy and an optional action.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for surfaces, text and accent icon tint.
+/// * `key` - Stable element key for the panel.
+/// * `glyph` - Icon shown beside the title.
+/// * `title` - Short empty-state heading.
+/// * `body` - Explanation copy shown under the heading.
+/// * `action` - Optional call-to-action element rendered in the footer.
+///
+/// # Returns
+///
+/// A bordered panel element containing the empty-state content.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = empty_state(&palette, "empty", Icon::Box, "No instances", "Create one to start playing.", None);
+/// ```
 pub fn empty_state(
     p: &Palette,
     key: &'static str,

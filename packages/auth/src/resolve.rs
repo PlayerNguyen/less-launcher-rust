@@ -10,6 +10,24 @@ use crate::{
 };
 
 /// Selects the matching [`AccountAuthenticator`] strategy and resolves `auth` into launch fields.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used for network-based authentication.
+/// * `auth` - Requested launch auth mode and any stored credentials.
+/// * `microsoft` - Microsoft OAuth configuration for the device-code flow.
+/// * `cancel` - Atomic flag checked to abort authentication.
+/// * `observer` - Observer receiving authentication progress logs.
+///
+/// # Returns
+///
+/// `Ok` resolved Minecraft auth info, or an error from the selected authenticator.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let info = resolve_auth(&client, &auth, &microsoft, &cancel, &observer)?;
+/// ```
 pub fn resolve_auth(
     client: &HttpClient,
     auth: &LaunchAuth,

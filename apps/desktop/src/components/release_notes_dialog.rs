@@ -8,6 +8,22 @@ use rune::{El, ScrollSpec, Tx, col, row, text};
 use super::dialog::dialog_shell;
 use crate::state::LessState;
 
+/// Builds the post-update release notes modal dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the language and pending release notes.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// A modal backdrop element containing the release notes dialog.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let dialog = release_notes_dialog(&state, &palette);
+/// ```
 pub(crate) fn release_notes_dialog(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let notes = s

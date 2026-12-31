@@ -16,6 +16,21 @@ mod stream;
 use stream::{check_cancelled, stream_to_part};
 
 /// Verifies that `path` has the expected SHA-256 hex digest.
+///
+/// # Arguments
+///
+/// * `path` - File whose SHA-256 digest should be computed.
+/// * `expected` - Expected SHA-256 hex digest, compared case-insensitively.
+///
+/// # Returns
+///
+/// `Ok(())` when the digests match, otherwise an I/O or `Error::InvalidInput` mismatch error.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// verify_file_sha256(&archive_path, expected_digest)?;
+/// ```
 pub fn verify_file_sha256(path: &Path, expected: &str) -> Result<()> {
     let actual = hash_file_with(path, HashAlgorithm::Sha256, || Ok(()))?;
     if matches_hex(&actual, expected) {
@@ -33,6 +48,25 @@ pub fn verify_file_sha256(path: &Path, expected: &str) -> Result<()> {
 /// The file is written to a `.part` sibling, verified against the reported asset size and the
 /// optional `expected_sha256`, then renamed into place. Cancellation or any failure removes the
 /// partial file.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to request the asset.
+/// * `asset` - Release asset metadata and expected size.
+/// * `dest_dir` - Directory where the final asset file is written.
+/// * `expected_sha256` - Optional expected SHA-256 digest for verification.
+/// * `cancel` - Optional atomic flag used to abort the transfer.
+/// * `on_progress` - Callback receiving bytes written and optional total size.
+///
+/// # Returns
+///
+/// The final downloaded file path, or an HTTP/I/O/validation/cancellation error.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let path = download_asset(&client, &asset, &cache_dir, Some(digest), None, |_, _| {})?;
+/// ```
 pub fn download_asset<F>(
     client: &HttpClient,
     asset: &ReleaseAsset,

@@ -25,6 +25,21 @@ pub struct FabricLoaderInfo {
 }
 
 /// URL listing compatible loader builds for `mc_version`.
+///
+/// # Arguments
+///
+/// * `base_url` - Fabric Meta API base URL; trailing slashes are ignored.
+/// * `mc_version` - Minecraft version to list compatible loaders for.
+///
+/// # Returns
+///
+/// The full URL string for the loader list endpoint.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let url = loader_list_url(FABRIC_META_BASE_URL, "1.21.1");
+/// ```
 pub fn loader_list_url(base_url: &str, mc_version: &str) -> String {
     format!(
         "{}/v2/versions/loader/{mc_version}",
@@ -33,6 +48,22 @@ pub fn loader_list_url(base_url: &str, mc_version: &str) -> String {
 }
 
 /// URL of the Fabric profile JSON for a Minecraft and loader version.
+///
+/// # Arguments
+///
+/// * `base_url` - Fabric Meta API base URL; trailing slashes are ignored.
+/// * `mc_version` - Minecraft version of the profile.
+/// * `loader_version` - Fabric Loader version of the profile.
+///
+/// # Returns
+///
+/// The full URL string for the Fabric profile JSON endpoint.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let url = profile_url(FABRIC_META_BASE_URL, "1.21.1", "0.16.9");
+/// ```
 pub fn profile_url(base_url: &str, mc_version: &str, loader_version: &str) -> String {
     format!(
         "{}/v2/versions/loader/{mc_version}/{loader_version}/profile/json",
@@ -41,6 +72,21 @@ pub fn profile_url(base_url: &str, mc_version: &str, loader_version: &str) -> St
 }
 
 /// Selects `requested` when present, otherwise the first stable loader or the first entry.
+///
+/// # Arguments
+///
+/// * `entries` - Loader entries returned by the Fabric Meta API.
+/// * `requested` - Optional desired loader version; when present it must exist in `entries`.
+///
+/// # Returns
+///
+/// A `Result` containing the selected loader version string, or an error when none are available, the requested version is missing/invalid, or entries are empty.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let version = select_loader(&entries, Some("0.16.9"))?;
+/// ```
 pub fn select_loader(entries: &[FabricLoaderEntry], requested: Option<&str>) -> Result<String> {
     if entries.is_empty() {
         return Err(Error::NotFound(format!(
@@ -64,6 +110,21 @@ pub fn select_loader(entries: &[FabricLoaderEntry], requested: Option<&str>) -> 
 }
 
 /// Rejects version strings that are unsafe to splice into URLs or file paths.
+///
+/// # Arguments
+///
+/// * `value` - Version token to validate.
+/// * `what` - Human-readable label describing the token for error messages.
+///
+/// # Returns
+///
+/// A `Result` with `Ok(())` when the token is safe, or [`Error::InvalidInput`] describing the invalid value.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// validate_version_token("1.21.1", "Minecraft version")?;
+/// ```
 pub fn validate_version_token(value: &str, what: &str) -> Result<()> {
     if value.is_empty()
         || value.len() > 96

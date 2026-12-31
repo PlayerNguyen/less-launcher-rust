@@ -7,6 +7,24 @@ use rune::{El, Tx, col};
 use super::layout::setting_card;
 use crate::state::LessState;
 
+/// Builds the launch behavior preference cards for the General settings page.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state supplying the auto-console and verify-every-launch flags.
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize labels and hints.
+///
+/// # Returns
+///
+/// A column layout element containing the auto-console switch card and the verify-every-launch
+/// switch card.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let cards = launch_cards(&state, &p, state.lang);
+/// ```
 pub(super) fn launch_cards(s: &LessState, p: &Palette, lang: Lang) -> El {
     let auto_switch = switch(
         p,

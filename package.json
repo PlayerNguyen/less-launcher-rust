@@ -11,12 +11,14 @@
     "test:e2e": "cargo test -p less-launcher --test e2e -- --test-threads=1",
     "check:duplicates": "jscpd",
     "check:rust-rules": "bun scripts/check-rust-rules.ts",
+    "check:rust-docs": "bun scripts/check-rust-docs.ts",
     "gen:icons": "bun scripts/gen-lucide-icons.ts",
     "gen:notices": "bun scripts/gen-third-party-notices.ts",
     "gen:release-notes": "bun scripts/gen-release-notes.ts",
     "test:scripts": "bun test scripts"
   },
   "devDependencies": {
+    "@types/bun": "^1.5.0",
     "jscpd": "^5.4.4",
     "lucide-static": "1.96.0"
   }

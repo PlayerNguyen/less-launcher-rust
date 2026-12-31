@@ -22,6 +22,21 @@ pub struct FabricInstance {
 
 impl FabricInstance {
     /// Creates a Fabric instance from an existing spec.
+    ///
+    /// # Arguments
+    ///
+    /// * `spec` - Instance specification whose loader must be [`Loader::Fabric`].
+    ///
+    /// # Returns
+    ///
+    /// A validated [`FabricInstance`], or an error when the loader is not Fabric or the spec is
+    /// invalid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let instance = FabricInstance::from_spec(spec)?;
+    /// ```
     pub fn from_spec(spec: InstanceSpec) -> Result<Self> {
         if spec.loader != Loader::Fabric {
             return Err(Error::Unsupported(format!(
@@ -34,11 +49,39 @@ impl FabricInstance {
     }
 
     /// Instance specification.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A borrowed reference to the instance's [`InstanceSpec`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = instance.spec();
+    /// ```
     pub fn spec(&self) -> &InstanceSpec {
         &self.spec
     }
 
     /// Resolves an explicit loader version, or asks Fabric Meta for the newest stable build.
+    ///
+    /// # Arguments
+    ///
+    /// * `api` - Minecraft API client used to fetch Fabric Meta loader entries when needed.
+    ///
+    /// # Returns
+    ///
+    /// The resolved Fabric Loader version string, or an error when validation or fetching fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let loader = instance.resolve_loader_version(&api)?;
+    /// ```
     pub fn resolve_loader_version(&self, api: &MinecraftApi) -> Result<String> {
         if let Some(version) = self
             .spec
@@ -57,10 +100,41 @@ impl FabricInstance {
 }
 
 impl LoaderInstance for FabricInstance {
+    /// Returns the instance specification.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A borrowed reference to the instance's [`InstanceSpec`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = instance.spec();
+    /// ```
     fn spec(&self) -> &InstanceSpec {
         &self.spec
     }
 
+    /// Resolves the Minecraft version details for this instance's target version.
+    ///
+    /// # Arguments
+    ///
+    /// * `details` - Minecraft version details matching the instance version.
+    /// * `platform` - Target platform used to select rules and natives.
+    ///
+    /// # Returns
+    ///
+    /// The resolved version, or an error when the details version does not match the instance.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let resolved = instance.resolve_from_details(&details, &platform)?;
+    /// ```
     fn resolve_from_details(
         &self,
         details: &VersionDetails,
@@ -75,6 +149,22 @@ impl LoaderInstance for FabricInstance {
         resolve_version(details, platform)
     }
 
+    /// Resolves the Fabric profile chain and returns the final version.
+    ///
+    /// # Arguments
+    ///
+    /// * `api` - Minecraft API client used to fetch loader and version data.
+    /// * `platform` - Target platform used to select rules and natives.
+    ///
+    /// # Returns
+    ///
+    /// The fully resolved version including inherited Minecraft data, or an error on failure.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let resolved = instance.resolve(&api, &platform)?;
+    /// ```
     fn resolve(&self, api: &MinecraftApi, platform: &Platform) -> Result<ResolvedVersion> {
         let loader = self.resolve_loader_version(api)?;
         let url = profile_url(FABRIC_META_BASE_URL, self.minecraft_version(), &loader);

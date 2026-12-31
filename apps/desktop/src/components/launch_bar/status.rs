@@ -7,6 +7,25 @@ use less_ui::Palette;
 
 use crate::state::LessState;
 
+/// Resolves the launch status label and detail text for the current instance and phase.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used for language and launch progress snapshots.
+/// * `p` - Resolved theme palette; currently unused by the text computation.
+/// * `inst` - Selected instance, if any, used to render RAM details.
+/// * `has_instance` - Whether an instance is currently selected.
+/// * `phase` - Current launch phase used for status text.
+///
+/// # Returns
+///
+/// A `(label, detail)` pair of localized strings for the launch bar.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let (label, detail) = launch_status(&state, &palette, inst, true, phase);
+/// ```
 pub(super) fn launch_status(
     s: &LessState,
     p: &Palette,

@@ -10,6 +10,23 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::model::ReleaseAsset;
 
+/// Checks an optional cancellation flag and fails when a download has been cancelled.
+///
+/// # Arguments
+///
+/// * `cancel` - Optional atomic cancellation flag shared with the download controller.
+///
+/// # Returns
+///
+/// `Ok(())` when no cancellation was requested, otherwise an `Error::Other` indicating
+/// cancellation.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let cancel = AtomicBool::new(false);
+/// check_cancelled(Some(&cancel)).unwrap();
+/// ```
 pub(super) fn check_cancelled(cancel: Option<&AtomicBool>) -> Result<()> {
     if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
         Err(Error::Other("download cancelled".into()))
@@ -18,6 +35,28 @@ pub(super) fn check_cancelled(cancel: Option<&AtomicBool>) -> Result<()> {
     }
 }
 
+/// Streams an update asset into a partial file while hashing, validating and reporting progress.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to open the download request.
+/// * `asset` - Release asset metadata including download URL, name and expected size.
+/// * `part_path` - Destination path for the temporary `.part` file.
+/// * `expected_sha256` - Optional expected SHA-256 hex digest to verify after download.
+/// * `cancel` - Optional atomic flag checked between chunks and after completion.
+/// * `on_progress` - Callback receiving bytes written and the optional total size in bytes.
+///
+/// # Returns
+///
+/// `Ok(())` when the body was written and validated, otherwise an HTTP, I/O, size, checksum or
+/// cancellation error.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let mut progress = |written: u64, total: Option<u64>| println!("{written}/{total:?}");
+/// stream_to_part(&client, &asset, part_path, Some(sha256), Some(&cancel), &mut progress)?;
+/// ```
 pub(super) fn stream_to_part<F>(
     client: &HttpClient,
     asset: &ReleaseAsset,

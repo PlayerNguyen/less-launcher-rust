@@ -32,6 +32,21 @@ pub struct WizardOption {
 
 impl WizardOption {
     /// Creates a wizard option.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - Stable value stored in [`WizardValues`] when this option is selected.
+    /// * `label` - Human-readable label shown for the option.
+    ///
+    /// # Returns
+    ///
+    /// A new [`WizardOption`] containing the converted value and label.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let option = WizardOption::new("1.21.4", "1.21.4");
+    /// ```
     pub fn new(value: impl Into<String>, label: impl Into<String>) -> Self {
         WizardOption {
             value: value.into(),
@@ -69,6 +84,20 @@ pub struct WizardArgument {
 
 impl WizardArgument {
     /// Creates a required text argument.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Stable argument id used as the key in [`WizardValues`].
+    ///
+    /// # Returns
+    ///
+    /// A new required [`WizardArgument`] using a free-form text input.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let argument = WizardArgument::text("name");
+    /// ```
     pub fn text(id: &'static str) -> Self {
         WizardArgument {
             id,
@@ -79,6 +108,24 @@ impl WizardArgument {
     }
 
     /// Creates a required select argument.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Stable argument id used as the key in [`WizardValues`].
+    /// * `options` - Selectable options rendered for the argument.
+    ///
+    /// # Returns
+    ///
+    /// A new required [`WizardArgument`] using a select input over `options`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let argument = WizardArgument::select(
+    ///     "minecraft_version",
+    ///     vec![WizardOption::new("1.21.4", "1.21.4")],
+    /// );
+    /// ```
     pub fn select(id: &'static str, options: Vec<WizardOption>) -> Self {
         WizardArgument {
             id,
@@ -89,12 +136,40 @@ impl WizardArgument {
     }
 
     /// Marks the argument as required or optional.
+    ///
+    /// # Arguments
+    ///
+    /// * `required` - Whether the argument must have a non-empty value.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`WizardArgument`] with the new required flag.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let argument = WizardArgument::text("name").required(false);
+    /// ```
     pub fn required(mut self, required: bool) -> Self {
         self.required = required;
         self
     }
 
     /// Sets the initial value populated when the wizard opens.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - Initial argument value stored as a string.
+    ///
+    /// # Returns
+    ///
+    /// The updated [`WizardArgument`] with the default value set.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let argument = WizardArgument::text("name").default_value("Survival");
+    /// ```
     pub fn default_value(mut self, value: impl Into<String>) -> Self {
         self.default_value = Some(value.into());
         self
@@ -110,16 +185,59 @@ pub struct InstanceWizard {
 
 impl InstanceWizard {
     /// Creates a wizard for a provider.
+    ///
+    /// # Arguments
+    ///
+    /// * `arguments` - Ordered argument inputs rendered by the launcher.
+    ///
+    /// # Returns
+    ///
+    /// A new [`InstanceWizard`] containing the given arguments.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let wizard = InstanceWizard::new(vec![WizardArgument::text("name")]);
+    /// ```
     pub fn new(arguments: Vec<WizardArgument>) -> Self {
         InstanceWizard { arguments }
     }
 
     /// Finds an argument by its stable id.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Stable argument id to look up.
+    ///
+    /// # Returns
+    ///
+    /// A reference to the matching [`WizardArgument`], or `None` when no argument has that id.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let wizard = InstanceWizard::new(vec![WizardArgument::text("name")]);
+    /// assert!(wizard.argument("name").is_some());
+    /// ```
     pub fn argument(&self, id: &str) -> Option<&WizardArgument> {
         self.arguments.iter().find(|argument| argument.id == id)
     }
 
     /// Returns initial values for every argument that declares a default.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`WizardValues`] map containing only arguments with a default value.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let defaults = wizard.defaults();
+    /// ```
     pub fn defaults(&self) -> WizardValues {
         self.arguments
             .iter()
@@ -140,15 +258,73 @@ impl InstanceWizard {
 /// descriptions and argument copy are localized by `less-i18n` using these stable ids.
 pub trait InstanceProvider: Send + Sync {
     /// Stable provider identifier persisted with created instances.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The provider's stable identifier string.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let id = provider.id();
+    /// ```
     fn id(&self) -> &'static str;
 
     /// Wizard definition, including the argument inputs for this provider.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`InstanceWizard`] describing the provider's arguments.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let wizard = provider.wizard();
+    /// ```
     fn wizard(&self) -> InstanceWizard;
 
     /// Validates wizard values and builds the instance spec for `instance_id`.
+    ///
+    /// # Arguments
+    ///
+    /// * `instance_id` - Stable id that the created instance will use.
+    /// * `values` - Wizard answers collected from the user.
+    ///
+    /// # Returns
+    ///
+    /// The validated [`InstanceSpec`] on success, or an error when answers are invalid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = provider.create_spec("vanilla-1", &values)?;
+    /// ```
     fn create_spec(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec>;
 
     /// Convenience alias for [`InstanceProvider::create_spec`].
+    ///
+    /// # Arguments
+    ///
+    /// * `instance_id` - Stable id that the created instance will use.
+    /// * `values` - Wizard answers collected from the user.
+    ///
+    /// # Returns
+    ///
+    /// The validated [`InstanceSpec`] on success, or an error when answers are invalid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let spec = provider.create_instance("vanilla-1", &values)?;
+    /// ```
     fn create_instance(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec> {
         self.create_spec(instance_id, values)
     }
@@ -167,11 +343,39 @@ static PROVIDERS: LazyLock<Vec<&'static dyn InstanceProvider>> = LazyLock::new(|
 });
 
 /// Returns every instance provider the launcher can offer right now.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A static slice of all registered [`InstanceProvider`] implementations.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let providers = available_providers();
+/// ```
 pub fn available_providers() -> &'static [&'static dyn InstanceProvider] {
     PROVIDERS.as_slice()
 }
 
 /// Finds a registered instance provider by its stable id.
+///
+/// # Arguments
+///
+/// * `id` - Stable provider identifier such as `vanilla`, `fabric`, `forge` or `neoforge`.
+///
+/// # Returns
+///
+/// The matching provider, or `None` when no provider is registered with that id.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let provider = find_provider("vanilla");
+/// ```
 pub fn find_provider(id: &str) -> Option<&'static dyn InstanceProvider> {
     PROVIDERS
         .iter()
@@ -182,6 +386,23 @@ pub fn find_provider(id: &str) -> Option<&'static dyn InstanceProvider> {
 /// Creates an [`InstanceSpec`] through a registered provider.
 ///
 /// Returns [`Error::Unsupported`] when `provider_id` is not registered.
+///
+/// # Arguments
+///
+/// * `provider_id` - Stable id of the provider to create the instance with.
+/// * `instance_id` - Stable id that the created instance will use.
+/// * `values` - Wizard answers collected from the user.
+///
+/// # Returns
+///
+/// The validated [`InstanceSpec`] on success, or an error when the provider is unknown or answers
+/// are invalid.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let spec = create_instance_spec("vanilla", "vanilla-1", &values)?;
+/// ```
 pub fn create_instance_spec(
     provider_id: &str,
     instance_id: &str,

@@ -7,6 +7,23 @@ use rune::{El, Tx, col, row, text};
 
 use crate::state::LessState;
 
+/// Builds the Java profiles settings card wrapping the profile list and add action.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for styling.
+/// * `lang` - Active UI language for localized labels.
+/// * `java_list` - Prebuilt Java profile list element to embed in the card.
+///
+/// # Returns
+///
+/// A card element containing the header row and Java profile list.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = java_card(&palette, state.lang, java_list);
+/// ```
 pub(super) fn java_card(p: &Palette, lang: Lang, java_list: El) -> El {
     let java_card = card(p).key("settings-java").w_full().child(
         col()

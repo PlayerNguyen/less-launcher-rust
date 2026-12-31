@@ -14,6 +14,22 @@ pub use crate::types::{DownloadTask, LibraryKind, ResolvedLibrary, ResolvedVersi
 
 impl ResolvedVersion {
     /// Libraries that belong on the Java classpath (native jars excluded).
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An iterator over resolved libraries whose kind is [`LibraryKind::Artifact`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// for library in resolved.artifact_libraries() {
+    ///     println!("{}", library.relative_path);
+    /// }
+    /// ```
     pub fn artifact_libraries(&self) -> impl Iterator<Item = &ResolvedLibrary> {
         self.libraries
             .iter()
@@ -21,6 +37,22 @@ impl ResolvedVersion {
     }
 
     /// Native library jars that need to be extracted into the natives directory.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An iterator over resolved libraries whose kind is [`LibraryKind::Native`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// for library in resolved.native_libraries() {
+    ///     println!("{}", library.relative_path);
+    /// }
+    /// ```
     pub fn native_libraries(&self) -> impl Iterator<Item = &ResolvedLibrary> {
         self.libraries
             .iter()
@@ -28,6 +60,20 @@ impl ResolvedVersion {
     }
 
     /// Asset index id used for `--assetIndex` (falls back to `assets`).
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The asset index id, or [`ResolvedVersion::assets`] when no asset index metadata exists.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let asset_index = resolved.asset_index_id();
+    /// ```
     pub fn asset_index_id(&self) -> &str {
         self.asset_index
             .as_ref()
@@ -39,6 +85,21 @@ impl ResolvedVersion {
     ///
     /// Asset objects are not included; fetch the index and call [`crate::assets::asset_tasks`]
     /// for those.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A vector of [`DownloadTask`] entries for the client jar, every resolved library, the asset
+    /// index file when present and the log configuration file when present.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let tasks = resolved.download_tasks();
+    /// ```
     pub fn download_tasks(&self) -> Vec<DownloadTask> {
         let mut tasks = Vec::new();
         if let Some(client) = &self.client {
@@ -74,6 +135,21 @@ impl ResolvedVersion {
 ///   remaining parent libraries are appended.
 /// - Arguments are concatenated parent-first then child.
 /// - `inherits_from` is cleared and the inherited client jar id is recorded.
+///
+/// # Arguments
+///
+/// * `parent` - Base version details inherited by the child.
+/// * `child` - Child version details, such as a loader profile, whose fields take precedence.
+///
+/// # Returns
+///
+/// The merged [`VersionDetails`] with `inherits_from` cleared and `client_jar_id` resolved.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let merged = merge_child_with_parent(&parent, &child);
+/// ```
 pub fn merge_child_with_parent(parent: &VersionDetails, child: &VersionDetails) -> VersionDetails {
     let mut libraries = child.libraries.clone();
     for parent_lib in &parent.libraries {
@@ -139,6 +215,22 @@ pub fn merge_child_with_parent(parent: &VersionDetails, child: &VersionDetails) 
     }
 }
 
+/// Merges client and server download metadata, preferring child entries over parent entries.
+///
+/// # Arguments
+///
+/// * `parent` - Base version download metadata.
+/// * `child` - Child version download metadata whose present entries take precedence.
+///
+/// # Returns
+///
+/// A combined [`VersionDownloads`] with each field taken from the child when present.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let downloads = merge_downloads(&parent.downloads, &child.downloads);
+/// ```
 fn merge_downloads(parent: &VersionDownloads, child: &VersionDownloads) -> VersionDownloads {
     VersionDownloads {
         client: child.client.clone().or_else(|| parent.client.clone()),
@@ -148,6 +240,22 @@ fn merge_downloads(parent: &VersionDownloads, child: &VersionDownloads) -> Versi
     }
 }
 
+/// Builds the identity key used to deduplicate libraries between parent and child versions.
+///
+/// # Arguments
+///
+/// * `lib` - Library whose Maven coordinate is used to derive the key.
+///
+/// # Returns
+///
+/// A `group:artifact:classifier` key when the name parses as a Maven coordinate, otherwise the
+/// original library name.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let key = library_key(&library);
+/// ```
 fn library_key(lib: &Library) -> String {
     match MavenCoordinate::parse(&lib.name) {
         Ok(coord) => format!(
@@ -162,6 +270,22 @@ fn library_key(lib: &Library) -> String {
 
 /// Follows `inheritsFrom` starting from `root`, fetching parents through `fetch_parent`, and
 /// returns the merged version with `inherits_from` cleared.
+///
+/// # Arguments
+///
+/// * `root` - Starting version details, typically a loader profile or vanilla version.
+/// * `fetch_parent` - Callback that loads a version's details by its parent id.
+///
+/// # Returns
+///
+/// The fully merged [`VersionDetails`] with inheritance resolved, or an error when a parent cannot
+/// be fetched or the inheritance chain contains a cycle.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let merged = resolve_inheritance(child, |id| api.fetch_version_details(id))?;
+/// ```
 pub fn resolve_inheritance<F>(root: VersionDetails, mut fetch_parent: F) -> Result<VersionDetails>
 where
     F: FnMut(&str) -> Result<VersionDetails>,
@@ -200,6 +324,22 @@ where
 /// Libraries failing [`crate::rules::allows`] are skipped. Native classifier templates replace
 /// `${arch}` with the platform bit width (`32` or `64`) and each resolved jar path is deduplicated.
 /// Client jar and asset index download tasks are also prepared here.
+///
+/// # Arguments
+///
+/// * `details` - Version details whose libraries and launch metadata are resolved.
+/// * `platform` - Target platform used to evaluate rules and select native classifiers.
+///
+/// # Returns
+///
+/// A [`ResolvedVersion`] containing filtered and deduplicated libraries, launch metadata and
+/// download tasks, or an error if resolution fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let resolved = resolve_version(&details, &platform)?;
+/// ```
 pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<ResolvedVersion> {
     let mut libraries = Vec::new();
     let mut seen = HashSet::new();
@@ -321,11 +461,50 @@ pub fn resolve_version(details: &VersionDetails, platform: &Platform) -> Result<
     })
 }
 
+/// Resolves the native classifier for a library on the target platform.
+///
+/// # Arguments
+///
+/// * `lib` - Library whose `natives` map is inspected.
+/// * `platform` - Target platform providing the OS rule name and architecture bits.
+///
+/// # Returns
+///
+/// The classifier template with `${arch}` replaced by the platform bit width, or `None` when the
+/// library has no native classifier for this OS.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let classifier = native_classifier(&library, &platform);
+/// ```
 fn native_classifier(lib: &Library, platform: &Platform) -> Option<String> {
     let template = lib.natives.get(platform.os.rule_name())?;
     Some(template.replace("${arch}", platform.arch.bits()))
 }
 
+/// Adds a resolved library entry unless its relative path has already been recorded.
+///
+/// # Arguments
+///
+/// * `libraries` - Output list that receives the new resolved library.
+/// * `seen` - Set of relative paths already added, used for deduplication.
+/// * `lib` - Source library from the version JSON.
+/// * `maven_path` - Maven repository path appended under `libraries/`.
+/// * `url` - Download URL for the library file.
+/// * `info` - Optional download metadata providing checksum and size.
+/// * `kind` - Whether the library is a classpath artifact or a native jar.
+///
+/// # Returns
+///
+/// Nothing is returned; the entry is pushed onto `libraries` and its path recorded in `seen` when
+/// it is not already present.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// push_library(&mut libraries, &mut seen, lib, path, url, info, kind);
+/// ```
 fn push_library(
     libraries: &mut Vec<ResolvedLibrary>,
     seen: &mut HashSet<String>,

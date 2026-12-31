@@ -16,6 +16,21 @@ impl ModpackFilter {
         ModpackFilter::Performance,
     ];
 
+    /// Returns the display label for this modpack filter.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A localized label such as `Tất cả`, `Fabric` or `Tối ưu FPS`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert_eq!(less_core::ModpackFilter::All.label(), "Tất cả");
+    /// ```
     pub const fn label(self) -> &'static str {
         match self {
             ModpackFilter::All => "Tất cả",
@@ -39,6 +54,21 @@ pub struct Modpack {
 }
 
 impl Modpack {
+    /// Checks whether this modpack satisfies the given filter.
+    ///
+    /// # Arguments
+    ///
+    /// * `filter` - Modpack filter to test against.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the pack matches the filter's loader or performance flag.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let visible = pack.matches(ModpackFilter::Loader(Loader::Fabric));
+    /// ```
     pub fn matches(&self, filter: ModpackFilter) -> bool {
         match filter {
             ModpackFilter::All => true,
@@ -47,6 +77,22 @@ impl Modpack {
         }
     }
 
+    /// Checks whether this modpack matches a case-insensitive search query.
+    ///
+    /// # Arguments
+    ///
+    /// * `query` - Search text matched against name, loader label and description; empty queries
+    ///   match everything.
+    ///
+    /// # Returns
+    ///
+    /// `true` when any searchable field contains the trimmed lowercase query.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// assert!(pack.matches_query("fps"));
+    /// ```
     pub fn matches_query(&self, query: &str) -> bool {
         let needle = query.trim().to_lowercase();
         if needle.is_empty() {

@@ -25,6 +25,24 @@ pub struct XboxAuthResponse {
 }
 
 impl XboxAuthResponse {
+    /// Extracts the Xbox user hash (`uhs`) from the first display claim.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The user hash string when display claims are present and non-empty, otherwise `None`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let response: XboxAuthResponse = serde_json::from_str(body)?;
+    /// if let Some(uhs) = response.user_hash() {
+    ///     println!("uhs = {uhs}");
+    /// }
+    /// ```
     pub fn user_hash(&self) -> Option<&str> {
         self.display_claims
             .as_ref()?

@@ -6,6 +6,43 @@ use rune::{El, TextEdit, row};
 
 use super::layout::{res_field, stacked_card};
 
+/// Builds a resolution settings card with width and height text fields.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize field labels.
+/// * `card_key` - Stable element key for the card container.
+/// * `title` - Card heading text.
+/// * `hint` - Supporting description shown under the heading.
+/// * `width` - Current text edit state for the width field.
+/// * `height` - Current text edit state for the height field.
+/// * `width_key` - Stable element key for the width input.
+/// * `height_key` - Stable element key for the height input.
+/// * `width_lens` - Lens function selecting the width field on the state.
+/// * `height_lens` - Lens function selecting the height field on the state.
+///
+/// # Returns
+///
+/// A stacked card element containing the width and height fields side by side.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = resolution_card::<LessState>(
+///     &p,
+///     state.lang,
+///     "instance-resolution",
+///     "Resolution",
+///     "Game window size",
+///     &width,
+///     &height,
+///     "width",
+///     "height",
+///     |s| &mut s.width,
+///     |s| &mut s.height,
+/// );
+/// ```
 pub(super) fn resolution_card<S: 'static>(
     p: &Palette,
     lang: Lang,

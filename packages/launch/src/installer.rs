@@ -26,6 +26,38 @@ pub struct InstallerSpec {
     pub cache_name: String,
 }
 
+/// Ensures a loader installer is downloaded and run, then resolves its version profile.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to download the installer and resolve parent metadata.
+/// * `paths` - Application paths used for version metadata, installer cache and logs.
+/// * `spec` - Installer description identifying loader, version id, URL and cache name.
+/// * `java` - Java executable used to run the installer.
+/// * `manifest_url` - URL of the vanilla Minecraft version manifest.
+/// * `platform` - Target operating system and CPU architecture for rule evaluation.
+/// * `cancel` - Atomic cancellation flag polled while downloading and running the installer.
+/// * `reporter` - Progress reporter updated with download and installation progress.
+///
+/// # Returns
+///
+/// The resolved launch metadata for the installed loader profile, or an error when download,
+/// execution, metadata reading or profile resolution fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let resolved = install_and_resolve(
+///     client,
+///     paths,
+///     &spec,
+///     java,
+///     manifest_url,
+///     platform,
+///     &cancel,
+///     reporter,
+/// )?;
+/// ```
 pub fn install_and_resolve(
     client: &HttpClient,
     paths: &AppPaths,
@@ -61,6 +93,21 @@ pub fn install_and_resolve(
     resolve_profile_with_parent(client, manifest_url, profile, platform)
 }
 
+/// Ensures the launcher profiles file exists in the game root.
+///
+/// # Arguments
+///
+/// * `root` - Game directory where `launcher_profiles.json` should exist.
+///
+/// # Returns
+///
+/// `Ok(())` when the directory and profile file exist, otherwise an I/O error.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// ensure_launcher_profiles(paths.root())?;
+/// ```
 fn ensure_launcher_profiles(root: &Path) -> Result<()> {
     fs::create_dir_all(root)?;
     let path = root.join("launcher_profiles.json");
@@ -70,6 +117,26 @@ fn ensure_launcher_profiles(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Downloads the loader installer after validating its SHA-1 sidecar checksum.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch the checksum sidecar and installer archive.
+/// * `paths` - Application paths used to resolve the cache destination.
+/// * `spec` - Installer description identifying the installer URL and cache file name.
+/// * `cancel` - Atomic cancellation flag polled during the download.
+/// * `reporter` - Progress reporter updated with download progress.
+///
+/// # Returns
+///
+/// The path to the downloaded installer file, or an error when checksum validation or download
+/// fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installer = download_installer(client, paths, &spec, &cancel, reporter)?;
+/// ```
 fn download_installer(
     client: &HttpClient,
     paths: &AppPaths,
@@ -97,6 +164,26 @@ fn download_installer(
     safe_join(paths.root(), &relative)
 }
 
+/// Runs the loader installer headlessly against the game root and waits for completion.
+///
+/// # Arguments
+///
+/// * `java` - Java executable used to launch the installer jar.
+/// * `installer` - Path to the downloaded installer jar.
+/// * `paths` - Application paths providing the game root and logs directory.
+/// * `spec` - Installer description whose version id names the log file.
+/// * `cancel` - Atomic cancellation flag polled while the installer runs.
+///
+/// # Returns
+///
+/// `Ok(())` when the installer exits successfully, otherwise an error when cancelled, fails to
+/// start or exits with a non-zero status.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// run_installer(java, &installer, paths, &spec, &cancel)?;
+/// ```
 fn run_installer(
     java: &Path,
     installer: &Path,

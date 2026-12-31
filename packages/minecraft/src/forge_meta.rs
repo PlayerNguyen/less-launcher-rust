@@ -21,11 +21,40 @@ pub struct ForgeRelease {
 }
 
 /// URL of the Forge Maven metadata XML.
+///
+/// # Arguments
+///
+/// * `base_url` - Forge Maven repository base URL; trailing slashes are ignored.
+///
+/// # Returns
+///
+/// The full URL string of the Forge Maven metadata XML document.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let url = metadata_url(FORGE_MAVEN_BASE_URL);
+/// ```
 pub fn metadata_url(base_url: &str) -> String {
     format!("{}{FORGE_METADATA_PATH}", base_url.trim_end_matches('/'))
 }
 
 /// Parses Forge loader versions for `minecraft_version`, newest first.
+///
+/// # Arguments
+///
+/// * `xml` - Forge Maven `maven-metadata.xml` contents.
+/// * `minecraft_version` - Minecraft version whose loader versions should be extracted.
+///
+/// # Returns
+///
+/// A `Result` containing the matching loader versions newest first, or an error when the version token is invalid or no versions are found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let versions = parse_loader_versions(&xml, "1.21.1")?;
+/// ```
 pub fn parse_loader_versions(xml: &str, minecraft_version: &str) -> Result<Vec<String>> {
     validate_version_token(minecraft_version, "Minecraft version")?;
     let prefix = format!("{minecraft_version}-");
@@ -38,6 +67,22 @@ pub fn parse_loader_versions(xml: &str, minecraft_version: &str) -> Result<Vec<S
 }
 
 /// Selects an explicit Forge loader or the newest available one when omitted.
+///
+/// # Arguments
+///
+/// * `versions` - Available loader versions ordered newest first.
+/// * `minecraft_version` - Minecraft version used to normalize an explicit loader version.
+/// * `requested` - Optional requested loader version; falls back to the first available entry when absent or blank.
+///
+/// # Returns
+///
+/// A `Result` containing the selected normalized loader version, or an error when no version is available or the requested one is invalid.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let version = select_loader(&versions, "1.21.1", Some("47.2.0"))?;
+/// ```
 pub fn select_loader(
     versions: &[String],
     minecraft_version: &str,
@@ -54,6 +99,22 @@ pub fn select_loader(
 }
 
 /// Builds the version id and installer URL for a Forge release.
+///
+/// # Arguments
+///
+/// * `base_url` - Forge Maven repository base URL; trailing slashes are ignored.
+/// * `minecraft_version` - Minecraft version of the release.
+/// * `loader_version` - Forge loader version, optionally including the Minecraft version prefix.
+///
+/// # Returns
+///
+/// A `Result` containing the resolved [`ForgeRelease`], or an error when the versions are invalid.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let release = release(FORGE_MAVEN_BASE_URL, "1.21.1", "47.2.0")?;
+/// ```
 pub fn release(
     base_url: &str,
     minecraft_version: &str,

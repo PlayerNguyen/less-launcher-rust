@@ -8,6 +8,23 @@ use super::ram_card::ram_slider_card;
 use super::resolution_card::resolution_card;
 use crate::state::LessState;
 
+/// Builds the Instances settings section with default RAM slider and default resolution card.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the default RAM and resolution values.
+/// * `p` - Resolved theme palette used for styling.
+/// * `lang` - Active UI language for localized labels.
+///
+/// # Returns
+///
+/// A column element containing the default instances settings cards.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = instances_section(&state, &palette, state.lang);
+/// ```
 pub(super) fn instances_section(s: &LessState, p: &Palette, lang: Lang) -> El {
     let ram_card = ram_slider_card(
         p,

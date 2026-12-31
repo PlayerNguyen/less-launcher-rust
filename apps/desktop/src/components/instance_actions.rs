@@ -8,6 +8,25 @@ use rune::{Align, El, Side, Tx};
 
 use crate::state::{Dialog, LessState};
 
+/// Renders the "More" icon button that opens an instance's action menu.
+///
+/// # Arguments
+///
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for the button label.
+/// * `key` - Stable element key for the button.
+/// * `id` - Instance id the menu actions apply to.
+/// * `anchor` - Element key of the anchor the popover attaches to.
+///
+/// # Returns
+///
+/// An icon button element that toggles the instance actions menu.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let button = more_button(&palette, lang, "hero-more".into(), id, "hero-more".into());
+/// ```
 pub(super) fn more_button(p: &Palette, lang: Lang, key: String, id: String, anchor: String) -> El {
     icon_button(
         p,
@@ -23,6 +42,23 @@ pub(super) fn more_button(p: &Palette, lang: Lang, key: String, id: String, anch
     )
 }
 
+/// Builds the overlay elements for the open instance actions menu.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state holding the menu target and anchor.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// A vector containing the dismiss scrim and popover menu, or an empty vector when the menu is
+/// closed or its instance no longer exists.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let overlays = instance_actions_menu(&state, &palette);
+/// ```
 pub(crate) fn instance_actions_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let Some(id) = s.instance_actions_menu.clone() else {
         return Vec::new();

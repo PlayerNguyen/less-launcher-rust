@@ -7,6 +7,21 @@ use less_minecraft::AuthInfo;
 /// Receives auth progress messages so the launcher can display them in Console/Logs.
 pub trait AuthObserver {
     /// Records one authentication log line.
+    ///
+    /// # Arguments
+    ///
+    /// * `level` - Severity level of the log message.
+    /// * `message` - Log line text to record.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the observer records or forwards the message.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// observer.log(LogLevel::Info, "[Auth] Signed in");
+    /// ```
     fn log(&self, level: LogLevel, message: &str);
 }
 
@@ -15,12 +30,45 @@ pub trait AuthObserver {
 pub struct NoopAuthObserver;
 
 impl AuthObserver for NoopAuthObserver {
+    /// Discards an authentication log line.
+    ///
+    /// # Arguments
+    ///
+    /// * `_level` - Severity level of the ignored message.
+    /// * `_message` - Log line text that is discarded.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; this observer has no side effects.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_auth::{AuthObserver, NoopAuthObserver};
+    /// # use less_core::LogLevel;
+    /// NoopAuthObserver.log(LogLevel::Info, "ignored");
+    /// ```
     fn log(&self, _level: LogLevel, _message: &str) {}
 }
 
 /// Strategy trait implemented by every account authenticator.
 pub trait AccountAuthenticator {
     /// Resolves this account into Minecraft launch credentials.
+    ///
+    /// # Arguments
+    ///
+    /// * `cancel` - Atomic flag checked to abort authentication.
+    /// * `observer` - Observer receiving authentication progress logs.
+    ///
+    /// # Returns
+    ///
+    /// `Ok` Minecraft auth info for launching, or an error when authentication fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let info = authenticator.authenticate(&cancel, &observer)?;
+    /// ```
     fn authenticate(
         &self,
         cancel: &AtomicBool,
@@ -37,6 +85,22 @@ pub struct OfflineAuthenticator {
 
 impl OfflineAuthenticator {
     /// Creates an offline authenticator for a username and player UUID.
+    ///
+    /// # Arguments
+    ///
+    /// * `username` - Offline player username.
+    /// * `uuid` - Offline player UUID string.
+    ///
+    /// # Returns
+    ///
+    /// An `OfflineAuthenticator` storing the converted credentials.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_auth::OfflineAuthenticator;
+    /// let auth = OfflineAuthenticator::new("Steve", "00000000-0000-0000-0000-000000000000");
+    /// ```
     pub fn new(username: impl Into<String>, uuid: impl Into<String>) -> Self {
         OfflineAuthenticator {
             username: username.into(),
@@ -46,6 +110,22 @@ impl OfflineAuthenticator {
 }
 
 impl AccountAuthenticator for OfflineAuthenticator {
+    /// Returns offline Minecraft credentials for the stored username and UUID.
+    ///
+    /// # Arguments
+    ///
+    /// * `_cancel` - Cancellation flag, ignored for offline authentication.
+    /// * `_observer` - Progress observer, ignored because offline auth is immediate.
+    ///
+    /// # Returns
+    ///
+    /// Always `Ok` with offline auth info for the stored username and UUID.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let info = auth.authenticate(&cancel, &observer)?;
+    /// ```
     fn authenticate(
         &self,
         _cancel: &AtomicBool,
@@ -67,6 +147,25 @@ pub struct MicrosoftAccountAuthenticator {
 
 impl MicrosoftAccountAuthenticator {
     /// Creates an authenticator from persisted Microsoft account fields.
+    ///
+    /// # Arguments
+    ///
+    /// * `username` - Minecraft username for the account.
+    /// * `uuid` - Minecraft player UUID string.
+    /// * `access_token` - Already-issued Minecraft access token.
+    /// * `xuid` - Xbox user id associated with the account.
+    /// * `client_id` - Microsoft OAuth client id used for the token.
+    ///
+    /// # Returns
+    ///
+    /// A `MicrosoftAccountAuthenticator` storing the converted fields.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_auth::MicrosoftAccountAuthenticator;
+    /// let auth = MicrosoftAccountAuthenticator::new("Steve", "uuid", "token", "xuid", "client");
+    /// ```
     pub fn new(
         username: impl Into<String>,
         uuid: impl Into<String>,
@@ -85,6 +184,22 @@ impl MicrosoftAccountAuthenticator {
 }
 
 impl AccountAuthenticator for MicrosoftAccountAuthenticator {
+    /// Returns Minecraft auth info built from the stored Microsoft access token.
+    ///
+    /// # Arguments
+    ///
+    /// * `_cancel` - Cancellation flag, ignored for token reuse.
+    /// * `_observer` - Progress observer, ignored because no network calls are made.
+    ///
+    /// # Returns
+    ///
+    /// Always `Ok` with Microsoft auth info carrying username, UUID, token, xuid and client id.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let info = auth.authenticate(&cancel, &observer)?;
+    /// ```
     fn authenticate(
         &self,
         _cancel: &AtomicBool,

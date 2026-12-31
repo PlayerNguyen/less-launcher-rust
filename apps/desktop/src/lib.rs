@@ -17,6 +17,21 @@ const MAC_TRAFFIC_LIGHTS: (f32, f32) = (16.0, 14.0);
 pub const MAC_TRAFFIC_LIGHTS_INSET: f32 = 76.0;
 
 /// The app's window chrome: native traffic lights on macOS, custom caption buttons elsewhere.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A `rune::Titlebar` configured with the title bar height, traffic light position, platform
+/// control style and an owned frame.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let titlebar = titlebar();
+/// ```
 pub fn titlebar() -> rune::Titlebar {
     rune::Titlebar::new(TITLEBAR_HEIGHT)
         .traffic_lights(MAC_TRAFFIC_LIGHTS.0, MAC_TRAFFIC_LIGHTS.1)
@@ -24,6 +39,22 @@ pub fn titlebar() -> rune::Titlebar {
         .own_frame(true)
 }
 
+/// Renders the root application view for the current state.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state.
+/// * `cx` - Rune context used for callbacks, timers and effects.
+///
+/// # Returns
+///
+/// The root UI element for the entire launcher window.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let element = view(&state, &mut cx);
+/// ```
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     components::view(s, cx)
 }
@@ -106,6 +137,22 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     }),
 ];
 
+/// Builds the Rune application specification for the launcher.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// An `AppSpec<LessState>` with the minimum size, snapshot scenes, state poller, default state
+/// loader and root view configured.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let spec = app_spec();
+/// ```
 pub fn app_spec() -> AppSpec<LessState> {
     AppSpec {
         min_size: Some((1040.0, 700.0)),
@@ -115,6 +162,21 @@ pub fn app_spec() -> AppSpec<LessState> {
     }
 }
 
+/// Ensures app data directories exist and launches the desktop application event loop.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// Nothing is returned; the function runs the Rune application until the window exits.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// run();
+/// ```
 pub fn run() {
     if let Err(err) = less_config::ensure_app_config() {
         eprintln!("[LessLauncher] Could not ensure app config: {err}");

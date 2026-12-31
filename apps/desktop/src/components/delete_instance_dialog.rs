@@ -11,6 +11,23 @@ use super::dialog::{dialog_footer_with, dialog_shell};
 use super::instance_summary::instance_summary;
 use crate::state::{Dialog, LessState};
 
+/// Renders the delete-instance confirmation dialog when it is open.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state containing the dialog and selected instance data.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// The modal backdrop element for the dialog, or an empty element when the dialog is not open
+/// or the target instance is missing.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let element = delete_instance_dialog(&state, &palette);
+/// ```
 pub(crate) fn delete_instance_dialog(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let Dialog::DeleteInstance(id) = &s.dialog else {

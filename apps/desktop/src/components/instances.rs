@@ -17,6 +17,22 @@ use less_ui::section_header;
 
 const WIDE_GRID_BREAKPOINT: f32 = 1240.0;
 
+/// Chooses the number of instance grid columns for a window width.
+///
+/// # Arguments
+///
+/// * `window_width` - Available window width in logical pixels.
+///
+/// # Returns
+///
+/// `4` for wide windows and `3` otherwise.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let columns = grid_columns(1440.0);
+/// assert_eq!(columns, 4);
+/// ```
 fn grid_columns(window_width: f32) -> usize {
     if window_width < WIDE_GRID_BREAKPOINT {
         3
@@ -25,6 +41,23 @@ fn grid_columns(window_width: f32) -> usize {
     }
 }
 
+/// Renders the searchable instances grid view.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state with instances, filter query and active account.
+/// * `p` - Active UI palette.
+/// * `window_width` - Available window width used for responsive column count.
+///
+/// # Returns
+///
+/// The root column element for the instances view.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let view = view(&state, &palette, 1440.0);
+/// ```
 pub fn view(s: &LessState, p: &Palette, window_width: f32) -> El {
     let lang = s.lang;
     let filtered = s.filtered_instances();
@@ -90,6 +123,23 @@ pub fn view(s: &LessState, p: &Palette, window_width: f32) -> El {
         .child(body)
 }
 
+/// Renders one selectable instance card in the instances grid.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used for language and selection.
+/// * `p` - Active UI palette.
+/// * `inst` - Borrowed reference to the instance to render.
+///
+/// # Returns
+///
+/// A card element showing loader, version, name, RAM, playtime and actions.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = instance_card(&state, &palette, &&instance);
+/// ```
 fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
     let lang = s.lang;
     let selected = inst.id == s.selected_instance;

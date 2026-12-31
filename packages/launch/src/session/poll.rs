@@ -9,6 +9,20 @@ impl LaunchSession {
     ///
     /// In real mode this only calls `try_recv()` and never blocks; `now` is used by the legacy
     /// simulated flow.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - Current clock time in seconds, used only by the simulated flow.
+    ///
+    /// # Returns
+    ///
+    /// All [`LaunchUpdate`] events drained during this poll, in order.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let updates = session.poll(1.5);
+    /// ```
     pub fn poll(&mut self, now: f64) -> Vec<LaunchUpdate> {
         if self.simulated {
             return self.poll_simulated(now);
@@ -48,6 +62,21 @@ impl LaunchSession {
         updates
     }
 
+    /// Fires every simulated step whose scheduled time has been reached.
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - Current clock time in seconds compared against scheduled step times.
+    ///
+    /// # Returns
+    ///
+    /// The simulated [`LaunchUpdate`] events emitted during this poll.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let updates = session.poll_simulated(2.0);
+    /// ```
     fn poll_simulated(&mut self, now: f64) -> Vec<LaunchUpdate> {
         let mut updates = Vec::new();
         if !self.phase.is_busy() {
@@ -66,6 +95,21 @@ impl LaunchSession {
         updates
     }
 
+    /// Applies a worker event to the session state.
+    ///
+    /// # Arguments
+    ///
+    /// * `update` - Worker [`LaunchUpdate`] carrying the new phase, optional progress and kind.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the session phase, progress and worker handles are updated in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// session.apply_event(&update);
+    /// ```
     fn apply_event(&mut self, update: &LaunchUpdate) {
         self.phase = update.phase;
         if let Some(snapshot) = &update.progress {

@@ -3,6 +3,24 @@ use std::path::{Component, Path, PathBuf};
 
 use less_error::{Error, Result};
 
+/// Validates that a runtime symlink target stays within the runtime directory root.
+///
+/// # Arguments
+///
+/// * `base_rel` - Relative base directory that the resolved target must remain under.
+/// * `link_rel` - Relative path of the symlink being validated.
+/// * `target` - Raw relative symlink target from the runtime manifest.
+///
+/// # Returns
+///
+/// `Ok(())` when the target is safe and contained, otherwise an `InvalidInput` error describing
+/// the unsafe target or escape attempt. Nothing is returned on success.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// resolve_link_target(Path::new("runtime/jre"), "runtime/jre/bin/java", "../lib/libjvm.so")?;
+/// ```
 pub(super) fn resolve_link_target(base_rel: &Path, link_rel: &str, target: &str) -> Result<()> {
     if target.is_empty()
         || target.starts_with('/')
@@ -42,6 +60,25 @@ pub(super) fn resolve_link_target(base_rel: &Path, link_rel: &str, target: &str)
     Ok(())
 }
 
+/// Creates a runtime symlink at the given path, replacing any existing entry first.
+///
+/// On Windows, falls back to copying the target file when symlink creation is not permitted.
+///
+/// # Arguments
+///
+/// * `link_path` - Destination path where the link should be created.
+/// * `target` - Relative target the link should point to.
+///
+/// # Returns
+///
+/// `Ok(())` when the link (or Windows file copy) is created, otherwise an I/O error. Nothing is
+/// returned on success.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// create_runtime_link(link_path, "bin/java")?;
+/// ```
 pub(super) fn create_runtime_link(link_path: &Path, target: &str) -> Result<()> {
     if let Some(parent) = link_path.parent() {
         fs::create_dir_all(parent)?;

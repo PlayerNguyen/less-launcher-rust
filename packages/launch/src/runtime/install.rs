@@ -17,6 +17,26 @@ use super::java::find_java_in_dir;
 use super::links::create_runtime_link;
 use super::manifest::PreparedManifest;
 
+/// Downloads and installs a prepared runtime manifest into its target directory.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to download runtime files.
+/// * `paths` - Application paths used by the download helpers.
+/// * `prepared` - Prepared manifest listing files, executables, links and install directory.
+/// * `verify_every_launch` - Whether existing files should be re-hashed during download.
+/// * `cancel` - Cancellation flag checked between file downloads.
+/// * `reporter` - Reporter receiving totals, stage updates and log lines.
+///
+/// # Returns
+///
+/// The path to the installed Java executable, or an error if downloads, links or lookup fail.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = install_prepared_manifest(&client, &paths, prepared, false, &cancel, &mut reporter)?;
+/// ```
 pub(super) fn install_prepared_manifest(
     client: &HttpClient,
     paths: &AppPaths,

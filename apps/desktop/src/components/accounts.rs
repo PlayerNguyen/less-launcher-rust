@@ -12,6 +12,23 @@ use super::account_bits::{account_meta, account_tile};
 use crate::state::{Dialog, LessState};
 use less_ui::section_header;
 
+/// Builds the accounts view listing stored accounts and an add-account action.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state containing accounts and the active account index.
+/// * `p` - Theme palette used for styling cards, rows, and buttons.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the full accounts view.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// // Inside the main view renderer for the Accounts tab.
+/// let el = view(&state, &palette);
+/// ```
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let mut list = card(p)
@@ -66,6 +83,24 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .child(list)
 }
 
+/// Builds a single selectable account row with an active-state indicator.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing language and active account index.
+/// * `p` - Theme palette used for row colors and avatar styling.
+/// * `idx` - Index of the account within `s.accounts`.
+/// * `acc` - Account represented by this row.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the account row and its trailing state label.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let row = account_row(&state, &palette, 0, &state.accounts[0]);
+/// ```
 fn account_row(s: &LessState, p: &Palette, idx: usize, acc: &less_core::Account) -> El {
     let lang = s.lang;
     let active = idx == s.active_account;

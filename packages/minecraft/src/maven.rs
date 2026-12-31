@@ -11,6 +11,20 @@ impl MavenCoordinate {
     ///
     /// Returns [`Error::InvalidInput`] when the string has fewer than 3 or more than 4
     /// colon-separated non-empty parts.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - Maven coordinate string such as `org.lwjgl:lwjgl:3.3.3:natives-windows`.
+    ///
+    /// # Returns
+    ///
+    /// The parsed [`MavenCoordinate`] or [`Error::InvalidInput`] for malformed input.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let coord = MavenCoordinate::parse("com.example:lib:1.0@zip")?;
+    /// ```
     pub fn parse(value: &str) -> Result<Self> {
         let (coords, extension) = match value.split_once('@') {
             Some((coords, ext)) => (coords, ext.to_string()),
@@ -31,6 +45,20 @@ impl MavenCoordinate {
 
     /// Relative path under a Maven repository / `libraries/` directory, e.g.
     /// `org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows.jar`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The relative repository path for this coordinate, including classifier and extension.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let path = coord.path();
+    /// ```
     pub fn path(&self) -> String {
         let group_path = self.group.replace('.', "/");
         let file = match &self.classifier {
@@ -44,12 +72,42 @@ impl MavenCoordinate {
 impl FromStr for MavenCoordinate {
     type Err = Error;
 
+    /// Parses a Maven coordinate string into a [`MavenCoordinate`].
+    ///
+    /// # Arguments
+    ///
+    /// * `s` - Maven coordinate string in `group:artifact:version[:classifier][@extension]` form.
+    ///
+    /// # Returns
+    ///
+    /// The parsed [`MavenCoordinate`], or [`Error::InvalidInput`] when the format is invalid.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let coord: MavenCoordinate = "org.lwjgl:lwjgl:3.3.3".parse()?;
+    /// ```
     fn from_str(s: &str) -> Result<Self> {
         Self::parse(s)
     }
 }
 
 impl fmt::Display for MavenCoordinate {
+    /// Formats the coordinate as `group:artifact:version[:classifier][@extension]`.
+    ///
+    /// # Arguments
+    ///
+    /// * `f` - Destination formatter that receives the Maven coordinate text.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` when formatting succeeds, or a formatter error if writing fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let text = format!("{coord}");
+    /// ```
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}:{}:{}", self.group, self.artifact, self.version)?;
         if let Some(classifier) = &self.classifier {

@@ -15,6 +15,31 @@ use super::candidates::find_preferred_java;
 use super::official::install_official_runtime;
 
 /// Resolves the Java executable to use for a launch requiring `required_major`.
+///
+/// Prefers an existing local runtime, then the official Mojang runtime, and falls back to an
+/// Adoptium download when needed.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used for runtime catalog and download requests.
+/// * `paths` - Application paths used to locate runtime installations.
+/// * `request` - Launch request containing endpoints and launch settings.
+/// * `required_major` - Required Java major version.
+/// * `java_component` - Optional preferred runtime component name.
+/// * `cancel` - Cancellation flag checked between runtime preparation steps.
+/// * `reporter` - Reporter used to update the launch stage and emit progress logs.
+///
+/// # Returns
+///
+/// The path to the resolved Java executable, or an error when no runtime could be prepared.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = resolve_java_runtime(
+///     &client, &paths, &request, 21, None, &cancel, &mut reporter,
+/// )?;
+/// ```
 pub fn resolve_java_runtime(
     client: &HttpClient,
     paths: &AppPaths,

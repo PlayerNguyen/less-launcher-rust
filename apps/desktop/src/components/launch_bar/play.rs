@@ -16,6 +16,24 @@ use rune::El;
 
 use crate::state::LessState;
 
+/// Builds the play/stop button for the current launch state.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used for the active language.
+/// * `p` - Resolved theme palette used for styling.
+/// * `has_instance` - Whether an instance is currently selected.
+/// * `phase` - Current launch phase controlling the button tone and label.
+///
+/// # Returns
+///
+/// The framed play button element with its icon and label content.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let button = play_button(&state, &palette, true, LaunchPhase::Idle);
+/// ```
 pub(super) fn play_button(
     s: &LessState,
     p: &Palette,

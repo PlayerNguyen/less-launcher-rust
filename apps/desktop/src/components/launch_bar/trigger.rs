@@ -7,6 +7,22 @@ use rune::{El, Tx, col, el, row, text};
 
 use crate::state::LessState;
 
+/// Builds the selected-instance trigger button shown on the left of the launch bar.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the language and selected instance.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// A focusable row element that toggles the instance selection menu when pressed.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let trigger = instance_trigger(&state, &palette);
+/// ```
 pub(super) fn instance_trigger(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let inst = s.selected_instance();

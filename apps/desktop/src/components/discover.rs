@@ -14,6 +14,23 @@ use crate::state::LessState;
 use less_ui::search_field;
 use less_ui::section_header;
 
+/// Renders the Discover view with modpack search, filter segments and a card grid.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the query, active filter and installed packs.
+/// * `p` - Palette used to theme the view and its cards.
+///
+/// # Returns
+///
+/// An `El` root for the Discover view containing the search header, filter bar and
+/// either the filtered modpack grid or an empty-state placeholder.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let element = discover::view(&state, &palette);
+/// ```
 pub fn view(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let filtered = s.filtered_modpacks();
@@ -76,6 +93,25 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         .child(body)
 }
 
+/// Builds a single modpack catalogue card with loader badge, metadata and install action.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used to check whether the modpack is installed.
+/// * `p` - Palette used to theme the card, loader hue and footer action.
+/// * `idx` - Index of the modpack in the filtered list, passed to the install action.
+/// * `pack` - Modpack metadata rendered in the card.
+///
+/// # Returns
+///
+/// An `El` card showing the loader, download count, name, description, Minecraft
+/// version and either an installed badge or an install button.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = modpack_card(&state, &palette, 0, &filtered[0].1);
+/// ```
 fn modpack_card(s: &LessState, p: &Palette, idx: usize, pack: &less_core::Modpack) -> El {
     let lang = s.lang;
     let hue = p.loader_color(pack.loader);

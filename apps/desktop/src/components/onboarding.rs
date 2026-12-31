@@ -13,6 +13,22 @@ use super::delete_profile_dialog::delete_profile_dialog;
 use super::toasts::toasts;
 use crate::state::{Dialog, LessState};
 
+/// Builds the onboarding screen with the brand panel, profile picker and create-profile form.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing accounts, draft input and overlay state.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// The onboarding screen element, wrapped with any active overlays such as menus or dialogs.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let screen = view(&state, &palette);
+/// ```
 pub fn view(s: &LessState, p: &Palette) -> El {
     let left = brand_panel::brand_panel(s.lang, p);
     let content = col()
