@@ -50,18 +50,14 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingIntro => {
             "Chọn username để tạo hồ sơ người chơi. Bạn có thể thêm tài khoản Microsoft hoặc đổi phiên bản bất cứ lúc nào."
         }
-        Key::OnboardingFooter => "Viết bằng Rust · Rune UI",
         Key::OnboardingProfileMeta => "Hồ sơ Offline  ·  Lưu trên máy này",
         Key::OnboardingUsernameLabel => "Username",
         Key::OnboardingUsernamePlaceholder => "Ví dụ: Steve_VN",
         Key::OnboardingUsernameHint => "3–16 ký tự, chỉ gồm chữ cái, chữ số và dấu gạch dưới.",
         Key::OnboardingSubmitLabel => "Tạo hồ sơ và bắt đầu",
-        Key::OnboardingSubmitText => "Tạo hồ sơ & bắt đầu",
+        Key::OnboardingSubmitText => "Tạo",
         Key::OnboardingTitle => "Tạo hồ sơ",
         Key::OnboardingSubtitle => "Nhập username của bạn để bắt đầu.",
-        Key::OnboardingFootnote => {
-            "Bạn có thể thêm tài khoản Microsoft trong mục Tài khoản sau khi vào ứng dụng."
-        }
         Key::OnboardingProfilesTitle => "Hồ sơ đã lưu",
         Key::OnboardingProfilesEmpty => "Chưa có hồ sơ nào. Tạo hồ sơ mới bên dưới.",
         Key::OnboardingProfileOpenLabel => "Mở hồ sơ {name}",

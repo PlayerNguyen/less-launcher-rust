@@ -136,6 +136,8 @@ pub struct LessState {
     pub theme_select_open: bool,
     pub onboarded: bool,
     pub onboarding_error: Option<String>,
+    /// Whether the onboarding username field currently has focus.
+    pub onboarding_username_focused: bool,
     pub nav: Nav,
     pub sidebar_compact: bool,
     /// Instances owned by the active profile.
@@ -306,6 +308,7 @@ impl Default for LessState {
             theme_select_open: false,
             onboarded: false,
             onboarding_error: None,
+            onboarding_username_focused: false,
             nav: Nav::Home,
             sidebar_compact: false,
             instances: Vec::new(),

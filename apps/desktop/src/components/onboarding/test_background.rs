@@ -16,6 +16,8 @@ fn shader_spec_is_a_procedural_animated_fragment() {
     assert!(source.contains("fn fs_main(in: RuneShaderIn)"));
     assert!(source.contains("u_rune.time"));
     assert!(source.contains("u_rune.params[9]"));
+    assert!(source.contains("u_rune.params[10]"));
+    assert!(source.contains("fn tree_mask("));
 }
 
 #[test]
@@ -28,6 +30,7 @@ fn every_theme_derives_readable_backdrop_colours() {
         assert!(c.cloud.a > 0.0, "{theme:?} clouds must be visible");
         assert!(c.rim.a > 0.0, "{theme:?} terrain rim must be visible");
         assert_eq!(c.sparkle.a > 0.0, p.is_dark, "{theme:?} star visibility");
+        assert_eq!(c.night, if p.is_dark { 1.0 } else { 0.0 }, "{theme:?} day/night lighting");
     }
 }
 

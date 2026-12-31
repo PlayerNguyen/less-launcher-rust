@@ -34,6 +34,7 @@ mod meta_chip;
 mod nav_item;
 mod onboarding;
 mod onboarding_chrome;
+mod onboarding_header_selects;
 mod read_only_row;
 mod release_notes_dialog;
 mod selectable_title;
@@ -78,7 +79,8 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
                 s,
                 &p,
                 cx.is_maximized(),
-            ));
+            ))
+            .children(onboarding_header_selects::header_select_overlays(s, &p));
     }
     let mut overlays = Vec::new();
     let content = match s.nav {

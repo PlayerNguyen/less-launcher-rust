@@ -1,7 +1,7 @@
 //! Left editorial panel shared by the onboarding states.
 
 use less_i18n::{self as i18n, Key, Lang};
-use less_ui::{Palette, control, dot, radius, spacing, text_style};
+use less_ui::{Palette, control, radius, spacing, text_style};
 use rune::{El, col, el, row, text};
 
 use super::super::logo_mark::logo_mark;
@@ -73,12 +73,6 @@ pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
         .gap(spacing::S2_5)
         .child(
             text("Less Launcher")
-                .font(text_style::CAPTION)
-                .color(p.faint),
-        )
-        .child(dot(p.dim, 3.0))
-        .child(
-            text(i18n::tr(lang, Key::OnboardingFooter))
                 .font(text_style::CAPTION)
                 .color(p.faint),
         );

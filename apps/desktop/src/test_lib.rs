@@ -303,6 +303,40 @@ fn onboarding_window_has_drag_region_and_caption_controls() {
 }
 
 #[test]
+fn onboarding_header_selects_switch_language_and_theme() {
+    let mut rt = onboarding_runtime();
+    assert!(rt.find("onboarding-language-select-trigger").is_some());
+    assert!(rt.find("onboarding-theme-select-trigger").is_some());
+    let (_, y) = rt.find("onboarding-language-select-trigger").unwrap();
+    assert!(
+        y > TITLEBAR_HEIGHT,
+        "header selects sit below the window titlebar"
+    );
+
+    click(&mut rt, "onboarding-theme-select-trigger");
+    assert!(rt.state.theme_select_open);
+    click(&mut rt, "onboarding-theme-select-option-light");
+    assert_eq!(rt.state.theme, ThemeId::Light);
+    assert!(!rt.state.theme_select_open);
+    assert_eq!(rt.state.app_config.theme, ThemeId::Light);
+
+    click(&mut rt, "onboarding-language-select-trigger");
+    assert!(rt.state.lang_select_open);
+    click(&mut rt, "onboarding-language-select-option-vi");
+    assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+    assert!(!rt.state.lang_select_open);
+    assert_eq!(rt.state.app_config.language, "vi");
+
+    submit_onboarding(&mut rt, "Miner_01");
+    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.theme, ThemeId::Light);
+    assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
+    let active_id = rt.state.active_account().id.clone();
+    assert_eq!(rt.state.settings_for(&active_id).theme, ThemeId::Light);
+    assert_eq!(rt.state.settings_for(&active_id).language, "vi");
+}
+
+#[test]
 fn onboarding_rejects_invalid_usernames() {
     let mut rt = onboarding_runtime();
     submit_onboarding(&mut rt, "ab");

@@ -82,6 +82,8 @@ impl LessState {
         }
         self.theme = theme;
         self.theme_select_open = false;
+        self.app_config.theme = theme;
+        self.save_app_config();
         self.sync_active_settings();
         self.persist_profiles();
     }

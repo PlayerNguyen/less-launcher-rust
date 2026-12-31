@@ -6,6 +6,7 @@ use less_ui::spacing;
 use rune::{Color, El, col, el, row};
 
 use super::BackdropColors;
+use super::background_trees::trees;
 
 const CLOUD_BLOCK: f32 = 18.0;
 
@@ -47,6 +48,9 @@ const NEAR: &[(f32, f32)] = &[
     (0.9, 0.10), (0.7, 0.14), (0.8, 0.09), (0.6, 0.06), (0.9, 0.11), (0.7, 0.13),
     (0.6, 0.07), (0.8, 0.04), (0.7, 0.08),
 ];
+/// `(terrain column index, tree height in blocks)` for each tree layer.
+const MID_TREES: &[(usize, f32)] = &[(1, 5.0), (4, 4.0), (8, 5.0), (11, 6.0)];
+const NEAR_TREES: &[(usize, f32)] = &[(3, 6.0), (7, 5.0), (11, 6.0)];
 
 pub(super) fn fallback(c: &BackdropColors) -> El {
     let mut root = el()
@@ -82,7 +86,9 @@ pub(super) fn fallback(c: &BackdropColors) -> El {
     }
     root.child(terrain(c, FAR, c.terrain_far))
         .child(terrain(c, MID, c.terrain_mid))
+        .child(trees(c, MID, MID_TREES, c.terrain_mid))
         .child(terrain(c, NEAR, c.terrain_near))
+        .child(trees(c, NEAR, NEAR_TREES, c.terrain_near))
 }
 
 fn glow(c: &BackdropColors) -> El {
@@ -125,6 +131,7 @@ fn terrain(c: &BackdropColors, cols: &[(f32, f32)], base: Color) -> El {
             col().grow(weight)
                 .h_frac(height)
                 .fill(fill)
+                .gradient(fill.mix(c.rim, 0.10), fill.mix(Color::BLACK, 0.22))
                 .a11y_hidden()
                 .child(
                     el().w_full()

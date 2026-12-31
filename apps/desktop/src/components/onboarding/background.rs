@@ -6,6 +6,7 @@
 
 mod background_fallback;
 mod background_shader;
+mod background_trees;
 mod blur_overlay;
 
 use less_ui::Palette;
@@ -24,41 +25,45 @@ pub(super) struct BackdropColors {
     pub cloud_shade: Color,
     pub rim: Color,
     pub sparkle: Color,
+    /// `1.0` for night (dark/OLED) palettes, `0.0` for the daytime light palette.
+    pub night: f32,
 }
 
 impl BackdropColors {
     pub(super) fn for_palette(p: &Palette) -> Self {
         if p.is_dark {
-            let sky_top = p.bg.mix(p.bg_deep, 0.5).mix(p.accent, 0.08);
-            let sky_horizon = p.bg.mix(p.accent_bright, 0.26);
-            let glow = p.amber.mix(p.accent_bright, 0.45);
+            let sky_top = p.bg.mix(p.bg_deep, 0.55).mix(p.accent, 0.12);
+            let sky_horizon = p.bg.mix(p.accent_bright, 0.30);
+            let glow = p.amber.mix(p.accent_bright, 0.35);
             Self {
                 sky_top,
                 sky_horizon,
                 glow,
-                terrain_far: sky_horizon.mix(p.accent_bright, 0.22).mix(p.accent, 0.24),
-                terrain_mid: sky_horizon.mix(p.accent, 0.50).mix(p.bg_deep, 0.15),
-                terrain_near: p.bg_deep.mix(p.accent, 0.22),
-                cloud: p.text_strong.alpha(0.13),
-                cloud_shade: p.accent_bright.alpha(0.08),
-                rim: p.accent_bright.mix(p.text_strong, 0.15),
-                sparkle: p.text_strong.alpha(0.34),
+                terrain_far: sky_horizon.mix(p.accent_bright, 0.20).mix(p.accent, 0.30),
+                terrain_mid: sky_horizon.mix(p.accent, 0.55).mix(p.bg_deep, 0.30),
+                terrain_near: p.bg_deep.mix(p.accent, 0.18),
+                cloud: p.text_strong.alpha(0.16),
+                cloud_shade: p.accent_bright.alpha(0.10),
+                rim: p.accent_bright.mix(p.text_strong, 0.22),
+                sparkle: p.text_strong.alpha(0.46),
+                night: 1.0,
             }
         } else {
-            let sky_top = p.bg.mix(p.accent_bright, 0.10);
-            let sky_horizon = p.bg.mix(p.accent_bright, 0.24);
-            let glow = p.amber.mix(p.bg, 0.30);
+            let sky_top = p.bg.mix(p.accent_bright, 0.08);
+            let sky_horizon = p.bg.mix(p.accent_bright, 0.22).mix(p.amber, 0.08);
+            let glow = p.amber.mix(p.bg, 0.22);
             Self {
                 sky_top,
                 sky_horizon,
                 glow,
-                terrain_far: sky_horizon.mix(p.accent, 0.34),
-                terrain_mid: sky_horizon.mix(p.accent, 0.54).mix(p.bg_deep, 0.18),
-                terrain_near: p.bg_deep.mix(p.accent, 0.48),
-                cloud: p.panel.alpha(0.58),
-                cloud_shade: p.accent_bright.alpha(0.18),
-                rim: p.accent_bright.mix(p.panel, 0.15),
+                terrain_far: sky_horizon.mix(p.accent, 0.32),
+                terrain_mid: sky_horizon.mix(p.accent, 0.55).mix(p.bg_deep, 0.22),
+                terrain_near: p.bg_deep.mix(p.accent, 0.45),
+                cloud: p.panel.alpha(0.62),
+                cloud_shade: p.accent_bright.alpha(0.20),
+                rim: p.accent_bright.mix(p.panel, 0.10),
                 sparkle: Color::TRANSPARENT,
+                night: 0.0,
             }
         }
     }
@@ -76,6 +81,7 @@ impl BackdropColors {
             .uniform_color(self.cloud_shade)
             .uniform_color(self.rim)
             .uniform_color(self.sparkle)
+            .uniform_f32(self.night)
     }
 }
 

@@ -3,7 +3,7 @@
 use less_core::initials_of;
 use less_i18n::{self as i18n, Key};
 use less_ui::{Icon, Palette, control, icon, radius, spacing, text_style};
-use rune::{Align, El, Tx, col, el, row, text, text_input};
+use rune::{Align, El, Tx, col, row, text, text_input};
 
 use super::profile_preview::profile_preview;
 use crate::state::LessState;
@@ -44,7 +44,10 @@ pub(super) fn create_profile(s: &LessState, p: &Palette) -> El {
                 s.onboarding_error = None;
             }
         })
-        .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx));
+        .on_submit(|s: &mut LessState, tx: &mut Tx| s.submit_onboarding(tx))
+        .on_focus_change(|s: &mut LessState, focused: bool, _| {
+            s.onboarding_username_focused = focused;
+        });
     if has_error {
         input = input.invalid(true).described_by("onboarding-error");
     }
@@ -57,12 +60,14 @@ pub(super) fn create_profile(s: &LessState, p: &Palette) -> El {
                 .font(text_style::SM_MED)
                 .color(p.text),
         )
-        .child(input)
-        .child(
+        .child(input);
+    if s.onboarding_username_focused {
+        fields = fields.child(
             text(i18n::tr(lang, Key::OnboardingUsernameHint))
                 .font(text_style::CAPTION)
                 .color(p.faint),
         );
+    }
     if let Some(error) = &s.onboarding_error {
         fields = fields.child(
             text(error.clone())
@@ -77,9 +82,9 @@ pub(super) fn create_profile(s: &LessState, p: &Palette) -> El {
         .role("button")
         .label(i18n::tr(lang, Key::OnboardingSubmitLabel))
         .focusable(true)
-        .w_full()
         .h(control::FIELD_LG)
-        .center()
+        .px(spacing::S5)
+        .center_y()
         .gap(spacing::S2)
         .radius(radius::XL)
         .fill(p.accent)
@@ -115,18 +120,5 @@ pub(super) fn create_profile(s: &LessState, p: &Palette) -> El {
         )
         .child(preview)
         .child(fields)
-        .child(submit)
-        .child(
-            el().w_full()
-                .h(control::BORDER)
-                .fill(p.line_soft)
-                .a11y_hidden(),
-        )
-        .child(
-            text(i18n::tr(lang, Key::OnboardingFootnote))
-                .w_full()
-                .wrap()
-                .font(text_style::CAPTION.lh(18.0))
-                .color(p.faint),
-        )
+        .child(row().w_full().justify_end().child(submit))
 }
