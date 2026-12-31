@@ -6,6 +6,7 @@
 
 mod background_fallback;
 mod background_shader;
+mod blur_overlay;
 
 use less_ui::Palette;
 use rune::{Color, El, ElementShader};
@@ -77,6 +78,8 @@ impl BackdropColors {
             .uniform_color(self.sparkle)
     }
 }
+
+pub(super) use blur_overlay::blur_overlay;
 
 /// Builds the decorative backdrop element. It is `a11y_hidden`/`inert` and sits behind content.
 pub(super) fn onboarding_background(p: &Palette) -> El {

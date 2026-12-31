@@ -2,6 +2,7 @@ use less_core::ThemeId;
 use less_ui::Palette;
 use rune::{AppSpec, Env};
 
+use super::blur_overlay::BLUR_SIGMA;
 use super::{BackdropColors, background_shader};
 use crate::state::LessState;
 
@@ -45,7 +46,15 @@ fn onboarding_scenes_include_the_decorative_backdrop() {
         .filter_map(|e| e.key)
         .collect();
     assert!(keys.iter().any(|k| k == "onboarding-backdrop"));
+    assert!(keys.iter().any(|k| k == "onboarding-backdrop-blur"));
     assert!(keys.iter().any(|k| k == "onboarding-backdrop-scrim"));
+    let blur = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("onboarding-backdrop-blur"))
+        .expect("blur overlay exists");
+    assert_eq!(blur.backdrop_blur, BLUR_SIGMA);
+    assert!(blur.inert, "blur overlay stays non-interactive");
     assert!(keys.iter().any(|k| k == "onboarding-panel"));
     assert!(keys.iter().any(|k| k == "onboarding-submit"));
 }

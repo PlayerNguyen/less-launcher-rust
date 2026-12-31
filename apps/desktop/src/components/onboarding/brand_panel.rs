@@ -5,6 +5,7 @@ use less_ui::{Palette, control, dot, radius, spacing, text_style};
 use rune::{El, col, el, row, text};
 
 use super::super::logo_mark::logo_mark;
+use super::background::blur_overlay;
 use super::background::onboarding_background;
 
 pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
@@ -89,6 +90,7 @@ pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
         .fill(p.bg)
         .clip_rounded(radius::NONE)
         .child(onboarding_background(p))
+        .child(blur_overlay())
         .child(readability_scrim(p))
         .child(
             col()
