@@ -388,6 +388,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-discovery"
+version = "0.0.1"
+dependencies = [
+ "less-core",
+ "less-error",
+ "less-hasher",
+ "less-http-client",
+ "less-update",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "less-error"
 version = "0.0.1"
 dependencies = [
@@ -468,6 +481,7 @@ version = "0.0.1"
 dependencies = [
  "less-config",
  "less-core",
+ "less-discovery",
  "less-error",
  "less-hasher",
  "less-http-client",
@@ -475,6 +489,7 @@ dependencies = [
  "less-instance",
  "less-jre",
  "less-launch",
+ "less-paths",
  "less-profile",
  "less-ui",
  "less-update",

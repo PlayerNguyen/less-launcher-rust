@@ -1054,29 +1054,266 @@ fn new_profile_without_instances_renders_empty_states_safely() {
 }
 
 #[test]
-fn discover_filters_and_install_marks_modpack() {
+fn discover_adapts_to_instance_content_and_shows_compatibility() {
     let mut rt = runtime();
     rt.update(|s, _| s.nav = Nav::Discover);
     rt.frame(0.0);
-    assert!(rt.find("modpack-Fabulously Optimized").is_some());
-    let (x, y) = rt.find("filter-Performance boost").unwrap();
-    rt.pointer_down(x, y);
-    rt.pointer_up(x, y);
-    rt.frame(0.0);
-    assert!(rt.find("modpack-Fabulously Optimized").is_some());
-    assert!(rt.find("modpack-All the Mods 10").is_none());
+    assert_eq!(
+        rt.state.discovery_type,
+        less_discovery::ResourceType::Resourcepack
+    );
+    assert!(rt.find("resource-fresh-animations").is_some());
 
-    let (x, y) = rt.find("install-Fabulously Optimized").unwrap();
-    rt.pointer_down(x, y);
-    rt.pointer_up(x, y);
+    click(&mut rt, "discover-type-mod");
+    assert_eq!(rt.state.discovery_type, less_discovery::ResourceType::Mod);
+    assert!(rt.find("resource-sodium").is_some());
+    assert!(rt.find("resource-fabric-api").is_some());
+    assert!(rt.find("compat-fabric-api").is_some());
+    assert!(rt.find("loader-fabric-fabric-api").is_some());
+    assert!(
+        !rt.state
+            .discovery_results
+            .iter()
+            .find(|project| project.id == "fabric-api")
+            .unwrap()
+            .is_compatible(Loader::Vanilla)
+    );
+    assert!(rt.find("install-fabric-api").is_none());
+
+    rt.update(|s, _| s.selected_instance = "atm10".into());
     rt.frame(0.0);
-    assert!(rt.state.installed("Fabulously Optimized"));
+    assert_eq!(rt.state.discovery_type, less_discovery::ResourceType::Mod);
+    let sodium = rt
+        .state
+        .discovery_results
+        .iter()
+        .find(|project| project.id == "sodium")
+        .unwrap();
+    assert!(sodium.is_compatible(Loader::NeoForge));
+    let fabric_api = rt
+        .state
+        .discovery_results
+        .iter()
+        .find(|project| project.id == "fabric-api")
+        .unwrap();
+    assert!(!fabric_api.is_compatible(Loader::NeoForge));
+    assert!(rt.find("install-sodium").is_some());
+    assert!(rt.find("install-fabric-api").is_none());
+}
+
+#[test]
+fn discover_filters_sorts_searches_paginates_and_switches_provider() {
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.nav = Nav::Discover;
+        s.selected_instance = "fabric-cobblemon".into();
+    });
+    rt.frame(0.0);
+    assert_eq!(rt.state.discovery_type, less_discovery::ResourceType::Mod);
+    assert_eq!(rt.state.discovery_total_hits, 12);
+    assert_eq!(rt.state.discovery_results.len(), 6);
+    click(&mut rt, "discover-next");
+    assert_eq!(rt.state.discovery_page, 2);
+    assert_eq!(rt.state.discovery_results.len(), 6);
+
+    click(&mut rt, "discover-type-shader");
+    assert_eq!(
+        rt.state.discovery_type,
+        less_discovery::ResourceType::Shader
+    );
+    assert_eq!(rt.state.discovery_page, 1);
+    assert_eq!(rt.state.discovery_total_hits, 6);
+    assert!(rt.find("resource-complementary").is_some());
+
+    click(&mut rt, "discover-sort-trigger");
+    assert!(rt.state.discovery_sort_open);
+    click(&mut rt, "discover-sort-option-downloads");
+    assert_eq!(rt.state.discovery_sort, less_discovery::ResourceSort::Downloads);
+    assert_eq!(rt.state.discovery_results[0].id, "complementary");
+
+    rt.update(|s, _| s.discovery_query.replace_text("photon"));
+    rt.frame(0.0);
+    assert_eq!(rt.state.discovery_total_hits, 1);
+    assert_eq!(rt.state.discovery_results[0].id, "photon");
+    assert!(rt.find("resource-photon").is_some());
+
+    click(&mut rt, "discover-provider-trigger");
+    assert!(rt.state.discovery_provider_open);
+    click(&mut rt, "discover-provider-option-curseforge");
+    assert_eq!(
+        rt.state.discovery_provider,
+        less_discovery::ResourceProvider::CurseForge
+    );
+    assert!(rt.state.discovery_results.is_empty());
+    assert!(rt.find("empty-state").is_some());
+
+    click(&mut rt, "discover-provider-trigger");
+    click(&mut rt, "discover-provider-option-modrinth");
+    assert_eq!(
+        rt.state.discovery_provider,
+        less_discovery::ResourceProvider::Modrinth
+    );
+    assert_eq!(rt.state.discovery_total_hits, 1);
+    assert!(rt.find("resource-photon").is_some());
+}
+
+#[test]
+fn discover_install_marks_resource_installed_per_instance() {
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.nav = Nav::Discover;
+        s.selected_instance = "fabric-cobblemon".into();
+    });
+    rt.frame(0.0);
+    click(&mut rt, "install-sodium");
+    assert!(rt.state.discovery_is_installed("sodium"));
+    assert!(rt.find("resource-sodium").is_some());
     assert!(
         rt.state
             .logs
             .iter()
-            .any(|l| l.message.contains("Queued Fabulously Optimized"))
+            .any(|entry| entry.message.contains("Installed Sodium"))
     );
+    rt.update(|s, _| s.selected_instance = "atm10".into());
+    rt.frame(0.0);
+    assert!(!rt.state.discovery_is_installed("sodium"));
+}
+
+#[test]
+fn discover_real_search_uses_modrinth_and_marks_unsupported_cards() {
+    let mut query = less_discovery::ResourceQuery::new(less_discovery::ResourceType::Mod);
+    query.loader = Some(Loader::Fabric);
+    query.game_version = Some("1.20.1".into());
+    query.page = 1;
+    query.page_size = less_discovery::DEFAULT_PAGE_SIZE;
+    let path = less_discovery::modrinth_search_url("", &query);
+    let server = less_update::test_support::MockServer::start(move |_| {
+        let body = serde_json::json!({
+            "hits": [
+                {
+                    "project_id": "AANobbMI",
+                    "slug": "sodium",
+                    "title": "Sodium",
+                    "author": "jellysquid3",
+                    "description": "Fast renderer",
+                    "categories": ["fabric", "neoforge"],
+                    "versions": ["1.20.1"],
+                    "downloads": 1234,
+                    "follows": 56,
+                    "date_created": "2021-01-03T00:53:34Z",
+                    "date_modified": "2026-12-08T17:00:43Z"
+                },
+                {
+                    "project_id": "forgeonly",
+                    "slug": "forge-only",
+                    "title": "Forge Only",
+                    "author": "someone",
+                    "description": "Forge only mod",
+                    "categories": ["forge"],
+                    "versions": ["1.20.1"],
+                    "downloads": 100,
+                    "follows": 1,
+                    "date_created": "2024-01-03T00:53:34Z",
+                    "date_modified": "2026-01-08T17:00:43Z"
+                }
+            ],
+            "offset": 0,
+            "limit": 9,
+            "total_hits": 2
+        })
+        .to_string();
+        let mut routes = std::collections::HashMap::new();
+        routes.insert(
+            path.clone(),
+            less_update::test_support::MockRoute::ok(body.into_bytes()),
+        );
+        routes
+    });
+    let mut rt = runtime();
+    let base = server.base_url().to_string();
+    rt.update(|s, _| {
+        s.real_discovery = true;
+        s.discovery_api_base = Some(base.clone());
+        s.selected_instance = "fabric-cobblemon".into();
+        s.nav = Nav::Discover;
+    });
+    rt.frame(0.0);
+    wait_for(&mut rt, |s| {
+        s.discovery_loaded && s.discovery_job.is_none() && !s.discovery_results.is_empty()
+    });
+    assert_eq!(rt.state.discovery_total_hits, 2);
+    assert_eq!(rt.state.discovery_results[0].title, "Sodium");
+    assert!(rt.find("resource-AANobbMI").is_some());
+    assert!(rt.find("install-AANobbMI").is_some());
+    assert!(rt.find("resource-forgeonly").is_some());
+    assert!(rt.find("install-forgeonly").is_none());
+    let requests = server.requests();
+    assert!(requests.iter().any(|request| request.contains("/search?")));
+}
+
+#[test]
+fn discover_real_install_downloads_file_into_instance_mods_folder() {
+    let root = temp_dir("less-launcher-discovery-install");
+    let payload = b"sodium jar bytes";
+    let digest = less_hasher::sha1_bytes(payload);
+    let server = less_update::test_support::MockServer::start(move |base| {
+        let versions = serde_json::json!([{
+            "id": "v1",
+            "name": "Sodium 1",
+            "version_number": "1.0.0",
+            "game_versions": ["1.20.1"],
+            "loaders": ["fabric"],
+            "date_published": "2026-01-01T00:00:00Z",
+            "files": [{
+                "filename": "sodium.jar",
+                "url": format!("{base}/files/sodium.jar"),
+                "primary": true,
+                "size": payload.len(),
+                "hashes": {"sha1": digest}
+            }]
+        }])
+        .to_string();
+        let mut routes = std::collections::HashMap::new();
+        routes.insert(
+            "/project/sodium/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.20.1%22%5D".into(),
+            less_update::test_support::MockRoute::ok(versions.into_bytes()),
+        );
+        routes.insert(
+            "/files/sodium.jar".into(),
+            less_update::test_support::MockRoute::ok(payload.to_vec()),
+        );
+        routes
+    });
+    let mut rt = runtime();
+    let base = server.base_url().to_string();
+    rt.update(|s, _| {
+        s.selected_instance = "fabric-cobblemon".into();
+        s.nav = Nav::Discover;
+    });
+    rt.frame(0.0);
+    rt.update(|s, _| {
+        s.real_discovery = true;
+        s.discovery_api_base = Some(base);
+        s.launch_data_root = Some(root.clone());
+    });
+    click(&mut rt, "install-sodium");
+    assert!(rt.find("resource-sodium").is_some());
+    wait_for(&mut rt, |s| {
+        s.discovery_is_installed("sodium") && s.discovery_install_jobs.is_empty()
+    });
+    let target = root
+        .join("instances")
+        .join("fabric-cobblemon")
+        .join("mods")
+        .join("sodium.jar");
+    assert_eq!(std::fs::read(&target).unwrap(), payload);
+    assert!(
+        rt.state
+            .logs
+            .iter()
+            .any(|entry| entry.message.contains("Installed Sodium"))
+    );
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -1125,13 +1362,24 @@ fn switching_language_updates_ui_and_seed_content() {
 
     rt.update(|s, _| s.nav = Nav::Discover);
     rt.frame(0.0);
-    assert!(rt.find("filter-Tối ưu FPS").is_some());
-    assert!(rt.find("filter-Performance boost").is_none());
+    assert_eq!(
+        less_i18n::tr(less_i18n::Lang::Vi, less_i18n::Key::DiscoverTitle),
+        "Khám phá"
+    );
+    assert_eq!(
+        less_i18n::tr(less_i18n::Lang::Vi, less_i18n::Key::DiscoverTypeMod),
+        "Mod"
+    );
+    assert!(rt.find("discover-type-mod").is_some());
 
     // Switching back restores the English labels.
     rt.update(|s, tx| s.set_lang(less_i18n::Lang::En, tx));
     rt.frame(0.0);
-    assert!(rt.find("filter-Performance boost").is_some());
+    assert_eq!(
+        less_i18n::tr(less_i18n::Lang::En, less_i18n::Key::DiscoverTitle),
+        "Discover"
+    );
+    assert!(rt.find("discover-type-mod").is_some());
 }
 
 #[test]

@@ -20,6 +20,7 @@ const SCENES: &[&str] = &[
     "onboarding-error",
     "instances",
     "discover",
+    "discover-mods",
     "accounts",
     "console",
     "settings",

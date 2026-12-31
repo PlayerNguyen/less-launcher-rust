@@ -100,7 +100,7 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let content = match s.nav {
         Nav::Home => home::view(s, &p),
         Nav::Instances => instances::view(s, &p, cx.window_width()),
-        Nav::Discover => discover::view(s, &p),
+        Nav::Discover => discover::view(s, &p, &mut overlays),
         Nav::Accounts => accounts::view(s, &p),
         Nav::Console => console::view(s, &p),
         Nav::Settings => settings::general_view(s, &p, &mut overlays),

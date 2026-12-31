@@ -109,7 +109,6 @@ impl LessState {
             super::super::refresh_seed_instances(instances, &localized);
         }
         super::super::refresh_seed_instances(&mut self.instances, &localized);
-        self.modpacks = i18n::seed_modpacks(lang);
     }
 
     /// Switches the interface language and refreshes localized seed content.

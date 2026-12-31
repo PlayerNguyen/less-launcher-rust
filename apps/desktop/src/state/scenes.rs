@@ -55,6 +55,19 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
         Scene::Discover => {
             s.ensure_demo_profile();
             s.nav = Nav::Discover;
+            s.real_discovery = false;
+            s.discovery_loaded = false;
+            s.discovery_error = None;
+            s.discovery_context = None;
+        }
+        Scene::DiscoverMods => {
+            s.ensure_demo_profile();
+            s.selected_instance = "atm10".into();
+            s.nav = Nav::Discover;
+            s.real_discovery = false;
+            s.discovery_loaded = false;
+            s.discovery_error = None;
+            s.discovery_context = None;
         }
         Scene::Accounts => {
             s.ensure_demo_profile();

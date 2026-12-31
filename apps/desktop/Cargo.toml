@@ -13,12 +13,14 @@ rune = { workspace = true }
 rune-kit = { workspace = true }
 less-config = { workspace = true }
 less-core = { workspace = true }
+less-discovery = { workspace = true }
 less-error = { workspace = true }
 less-i18n = { workspace = true }
 less-http-client = { workspace = true }
 less-instance = { workspace = true }
 less-jre = { workspace = true }
 less-launch = { workspace = true }
+less-paths = { workspace = true }
 less-profile = { workspace = true }
 less-ui = { workspace = true }
 less-update = { workspace = true }

@@ -70,6 +70,7 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("home-empty", |s| apply_scene(s, Scene::EmptyHome)),
     ("instances", |s| apply_scene(s, Scene::Instances)),
     ("discover", |s| apply_scene(s, Scene::Discover)),
+    ("discover-mods", |s| apply_scene(s, Scene::DiscoverMods)),
     ("accounts", |s| apply_scene(s, Scene::Accounts)),
     ("console", |s| apply_scene(s, Scene::Console)),
     ("settings", |s| apply_scene(s, Scene::Settings)),

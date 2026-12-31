@@ -1,6 +1,7 @@
 //! Application state, actions and timer polling.
 
 mod account_menu;
+mod discovery;
 mod instance_actions;
 mod instance_delete;
 mod instance_edit;
@@ -14,6 +15,7 @@ mod settings;
 mod update;
 mod wizard;
 
+pub use discovery::{DiscoveryInstallJob, DiscoverySearchJob};
 pub use instance_edit::{EditErrorField, InstanceEditDraft};
 #[cfg(test)]
 pub(crate) use scene_update::sample_release_notes;
@@ -29,9 +31,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use less_core::{
-    Account, AccountKind, AppSettings, Instance, JavaProfile, LogEntry, LogFilter, LogLevel,
-    Modpack, ModpackFilter, Nav, ThemeId,
+    Account, AccountKind, AppSettings, Instance, JavaProfile, LogEntry, LogFilter, LogLevel, Nav,
+    ThemeId,
 };
+use less_discovery::{ResourceProject, ResourceProvider, ResourceSort, ResourceType};
 use less_i18n::{self as i18n, Lang};
 use less_launch::{LaunchEndpoints, LaunchSession, MicrosoftAuthConfig};
 use rune::{TextEdit, Tx};
@@ -74,6 +77,7 @@ pub enum Scene {
     EmptyHome,
     Instances,
     Discover,
+    DiscoverMods,
     Accounts,
     Console,
     Settings,
@@ -108,6 +112,9 @@ pub enum Scene {
     AboutDialog,
     LogoutDialog,
 }
+
+/// Number of resources shown on each Discovery page.
+pub const DISCOVERY_PAGE_SIZE: u32 = less_discovery::DEFAULT_PAGE_SIZE;
 
 /// Background Minecraft version manifest fetch tracked by the UI state.
 pub struct ManifestJob {
@@ -146,10 +153,28 @@ pub struct LessState {
     pub profile_instances: HashMap<String, Vec<Instance>>,
     /// Selected instance id for each profile/account, keyed by account id.
     pub profile_selected_instances: HashMap<String, String>,
-    pub modpacks: Vec<Modpack>,
-    pub installed_packs: Vec<String>,
-    pub modpack_filter: ModpackFilter,
-    pub modpack_query: TextEdit,
+    /// Whether Discovery uses the real Modrinth API instead of the demo catalogue.
+    pub real_discovery: bool,
+    /// Optional Modrinth API base override for tests and mirrors.
+    pub discovery_api_base: Option<String>,
+    pub discovery_provider: ResourceProvider,
+    pub discovery_type: ResourceType,
+    pub discovery_sort: ResourceSort,
+    pub discovery_query: TextEdit,
+    pub discovery_page: u32,
+    pub discovery_total_hits: u32,
+    pub discovery_results: Vec<ResourceProject>,
+    pub discovery_loaded: bool,
+    pub discovery_error: Option<String>,
+    pub discovery_provider_open: bool,
+    pub discovery_sort_open: bool,
+    pub discovery_job: Option<DiscoverySearchJob>,
+    pub discovery_install_jobs: Vec<DiscoveryInstallJob>,
+    /// `instance_id:project_id` keys installed during this session.
+    pub discovery_installed: Vec<String>,
+    pub(crate) discovery_applied_query: String,
+    pub(crate) discovery_query_pending_since: Option<f64>,
+    pub(crate) discovery_context: Option<discovery::DiscoveryContext>,
     pub accounts: Vec<Account>,
     pub active_account: usize,
     /// Settings owned by each profile/account, keyed by account id.
@@ -264,22 +289,6 @@ pub struct LessState {
 }
 
 impl Default for LessState {
-    /// Creates a default state initialized from default app settings and seed data.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A new `LessState` populated with default settings, Java profiles, seeded logs and modpacks, and the Home view selected.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let state = LessState::default();
-    /// assert_eq!(state.nav, less_core::Nav::Home);
-    /// ```
     fn default() -> Self {
         let defaults = AppSettings::default();
         let mut java_name = TextEdit::default();
@@ -328,10 +337,25 @@ impl Default for LessState {
             selected_instance: String::new(),
             profile_instances: HashMap::new(),
             profile_selected_instances: HashMap::new(),
-            modpacks: i18n::seed_modpacks(lang),
-            installed_packs: Vec::new(),
-            modpack_filter: ModpackFilter::All,
-            modpack_query: TextEdit::default(),
+            real_discovery: false,
+            discovery_api_base: None,
+            discovery_provider: ResourceProvider::Modrinth,
+            discovery_type: ResourceType::Mod,
+            discovery_sort: ResourceSort::Relevance,
+            discovery_query: TextEdit::default(),
+            discovery_page: 1,
+            discovery_total_hits: 0,
+            discovery_results: Vec::new(),
+            discovery_loaded: false,
+            discovery_error: None,
+            discovery_provider_open: false,
+            discovery_sort_open: false,
+            discovery_job: None,
+            discovery_install_jobs: Vec::new(),
+            discovery_installed: Vec::new(),
+            discovery_applied_query: String::new(),
+            discovery_query_pending_since: None,
+            discovery_context: None,
             accounts: Vec::new(),
             active_account: 0,
             profile_settings: HashMap::new(),
@@ -403,21 +427,6 @@ impl Default for LessState {
 }
 
 /// State used by demo scenes and tests: already onboarded with the sample accounts.
-///
-/// # Arguments
-///
-/// No arguments.
-///
-/// # Returns
-///
-/// A `LessState` with demo profiles, accounts, instances and settings seeded for scenes and tests.
-///
-/// # Examples
-///
-/// ```rust,ignore
-/// let state = demo_state();
-/// assert!(!state.accounts.is_empty());
-/// ```
 pub fn demo_state() -> LessState {
     let mut state = LessState::default();
     state.ensure_demo_profile();
@@ -425,21 +434,6 @@ pub fn demo_state() -> LessState {
 }
 
 /// Builds state from persisted profile data; existing profiles skip onboarding.
-///
-/// # Arguments
-///
-/// * `data` - Persisted profile data containing accounts, profiles, settings and instances.
-///
-/// # Returns
-///
-/// A `LessState` populated from `data` with the real launch flow enabled.
-///
-/// # Examples
-///
-/// ```rust,ignore
-/// let state = state_from_profile_data(&profile_data);
-/// assert!(state.onboarded || state.accounts.is_empty());
-/// ```
 pub fn state_from_profile_data(data: &less_profile::ProfileData) -> LessState {
     let mut state = LessState::default();
     state.apply_profile_data(data);
@@ -451,21 +445,6 @@ pub fn state_from_profile_data(data: &less_profile::ProfileData) -> LessState {
 ///
 /// When saved profiles exist the app starts onboarded on the main screen; otherwise the
 /// onboarding flow is shown. The returned state keeps the store so later profile changes persist.
-///
-/// # Arguments
-///
-/// No arguments.
-///
-/// # Returns
-///
-/// A `LessState` loaded from the app data directory with profile/config stores attached, or a default onboarding state with an error message when loading fails.
-///
-/// # Examples
-///
-/// ```rust,ignore
-/// let state = load_persisted_state();
-/// assert!(state.real_launch);
-/// ```
 pub fn load_persisted_state() -> LessState {
     match less_profile::ensure_app_profile() {
         Ok((store, data)) => {
@@ -474,6 +453,7 @@ pub fn load_persisted_state() -> LessState {
             state.auto_fetch_manifest = true;
             state.real_launch = true;
             state.real_update = true;
+            state.real_discovery = true;
             state.update_production = less_version::build_env() == "production";
             state.app_version = less_version::version().to_string();
             match less_config::ensure_app_config() {
@@ -500,109 +480,28 @@ pub fn load_persisted_state() -> LessState {
 }
 
 impl LessState {
-    /// Finds the index of the currently selected instance in the active instance list.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// `Some(index)` when `selected_instance` matches an instance id, otherwise `None`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// if let Some(index) = state.selected_index() {
-    ///     println!("selected: {}", state.instances[index].name);
-    /// }
-    /// ```
     pub fn selected_index(&self) -> Option<usize> {
         self.instances
             .iter()
             .position(|instance| instance.id == self.selected_instance)
     }
 
-    /// Returns a shared reference to the currently selected instance, if any.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// `Some(&Instance)` for the selected instance, or `None` when no instance is selected or it is missing.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let name = state.selected_instance().map(|instance| instance.name.clone());
-    /// ```
     pub fn selected_instance(&self) -> Option<&Instance> {
         self.selected_index()
             .and_then(|index| self.instances.get(index))
     }
 
-    /// Returns a mutable reference to the currently selected instance, if any.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// `Some(&mut Instance)` for the selected instance, or `None` when no instance is selected or it is missing.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// if let Some(instance) = state.selected_instance_mut() {
-    ///     instance.name = "Renamed".to_string();
-    /// }
-    /// ```
     pub fn selected_instance_mut(&mut self) -> Option<&mut Instance> {
         let index = self.selected_index()?;
         self.instances.get_mut(index)
     }
 
-    /// Returns the active account, clamping the active index to the available accounts.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A shared reference to the active `Account`; panics if the account list is empty.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let account = state.active_account();
-    /// println!("Active profile: {}", account.username);
-    /// ```
     pub fn active_account(&self) -> &Account {
         &self.accounts[self
             .active_account
             .min(self.accounts.len().saturating_sub(1))]
     }
 
-    /// Formats the simulated launcher clock as `HH:MM:SS`.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A string containing the current simulated time starting at 17:01:02 plus elapsed `clock` seconds.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let label = state.clock_label();
-    /// assert_eq!(label.len(), 8);
-    /// ```
     pub fn clock_label(&self) -> String {
         let base = 17 * 3600 + 1 * 60 + 2;
         let total = base + self.clock.max(0.0) as u64;
@@ -614,22 +513,6 @@ impl LessState {
         )
     }
 
-    /// Appends a log entry stamped with the current simulated clock label.
-    ///
-    /// # Arguments
-    ///
-    /// * `level` - Severity of the log entry.
-    /// * `message` - Log message text, converted into a `String`.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; the entry is pushed to `self.logs`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.add_log(LogLevel::Info, "Launcher started");
-    /// ```
     pub fn add_log(&mut self, level: LogLevel, message: impl Into<String>) {
         let time = self.clock_label();
         self.logs.push(LogEntry {
@@ -639,22 +522,6 @@ impl LessState {
         });
     }
 
-    /// Shows a transient toast notification and trims the queue to the five newest toasts.
-    ///
-    /// # Arguments
-    ///
-    /// * `message` - Toast message text, converted into a `String`.
-    /// * `kind` - Visual style of the toast (`Info`, `Success`, or `Warning`).
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; the toast is added to `self.toasts` with an expiry of 2.6 simulated seconds.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.toast("Instance saved", ToastKind::Success);
-    /// ```
     pub fn toast(&mut self, message: impl Into<String>, kind: ToastKind) {
         self.toast_seq = self.toast_seq.wrapping_add(1);
         let id = self.toast_seq;
@@ -671,21 +538,6 @@ impl LessState {
         }
     }
 
-    /// Registers wake-up times on the rune transaction for active launcher work and toasts.
-    ///
-    /// # Arguments
-    ///
-    /// * `tx` - Rune transaction used to schedule timer wake-ups.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; wake-up requests are recorded on `tx` for launch steps, toast expiry, background jobs, and update checks.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.arm_timers(&mut tx);
-    /// ```
     pub fn arm_timers(&self, tx: &mut Tx) {
         if let Some(due) = self.launch.next_due() {
             tx.wake_at(due);
@@ -698,6 +550,9 @@ impl LessState {
             || self.java_download.is_some()
             || self.wizard_manifest_job.is_some()
             || self.update_job.is_some()
+            || self.discovery_job.is_some()
+            || !self.discovery_install_jobs.is_empty()
+            || self.discovery_query_pending_since.is_some()
         {
             let delay = if self.launch.is_active() && !self.launch.phase().is_running() {
                 Duration::from_millis(80)
@@ -711,22 +566,6 @@ impl LessState {
         }
     }
 
-    /// Switches the active navigation view and closes any open dropdown menus.
-    ///
-    /// # Arguments
-    ///
-    /// * `nav` - Destination navigation destination to show.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; `nav` and the dropdown/menu flags are updated.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.switch_view(Nav::Settings);
-    /// assert_eq!(state.nav, Nav::Settings);
-    /// ```
     pub fn switch_view(&mut self, nav: Nav) {
         self.nav = nav;
         self.instance_menu_open = false;
@@ -734,22 +573,6 @@ impl LessState {
         self.sidebar_account_menu_open = false;
     }
 
-    /// Selects the instance with `id`, closing open menus and re-arming timers.
-    ///
-    /// # Arguments
-    ///
-    /// * `id` - Instance id to select; ignored when no matching instance exists.
-    /// * `tx` - Rune transaction used to schedule timer wake-ups after selection changes.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; `selected_instance` is updated and menu state is cleared when the instance exists.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.select_instance("instance-1", &mut tx);
-    /// ```
     pub fn select_instance(&mut self, id: &str, tx: &mut Tx) {
         let Some(inst) = self.instances.iter().find(|i| i.id == id) else {
             return;
@@ -761,83 +584,22 @@ impl LessState {
         self.arm_timers(tx);
     }
 
-    /// Toggles the instance dropdown menu flag.
-    ///
-    /// # Arguments
-    ///
-    /// * `tx` - Rune transaction reserved for future timer updates; currently unused.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; `instance_menu_open` is inverted.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.toggle_instance_menu(&mut tx);
-    /// ```
     pub fn toggle_instance_menu(&mut self, tx: &mut Tx) {
         self.instance_menu_open = !self.instance_menu_open;
         let _ = tx;
     }
 
-    /// Clears the log buffer and bumps the log epoch so virtualized rows rekey.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// Nothing is returned; `logs` is emptied and `log_epoch` is incremented with wrapping.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// state.clear_logs();
-    /// assert!(state.logs.is_empty());
-    /// ```
     pub fn clear_logs(&mut self) {
         self.logs.clear();
         self.log_epoch = self.log_epoch.wrapping_add(1);
     }
 
-    /// Iterates over log entries accepted by the active log filter.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A lazy iterator yielding references to log entries whose level matches `self.log_filter`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let count = state.visible_logs().count();
-    /// ```
     pub fn visible_logs(&self) -> impl Iterator<Item = &LogEntry> {
         self.logs
             .iter()
             .filter(|l| self.log_filter.accepts(l.level))
     }
 
-    /// Filters active instances by the current search query across name, loader, and version.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A vector of references to instances matching `instance_query` (case-insensitive); all instances are returned when the query is blank.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let matches = state.filtered_instances();
-    /// ```
     pub fn filtered_instances(&self) -> Vec<&Instance> {
         let needle = self.instance_query.text.trim().to_lowercase();
         self.instances
@@ -851,90 +613,11 @@ impl LessState {
             .collect()
     }
 
-    /// Filters modpacks by the active filter and search query while keeping original indices.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A vector of `(index, &Modpack)` pairs for modpacks matching `modpack_filter` and `modpack_query`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// for (index, pack) in state.filtered_modpacks() {
-    ///     println!("{index}: {}", pack.name);
-    /// }
-    /// ```
-    pub fn filtered_modpacks(&self) -> Vec<(usize, &Modpack)> {
-        self.modpacks
-            .iter()
-            .enumerate()
-            .filter(|(_, m)| {
-                m.matches(self.modpack_filter) && m.matches_query(&self.modpack_query.text)
-            })
-            .collect()
-    }
-
-    /// Returns localized seed news items for the current language.
-    ///
-    /// # Arguments
-    ///
-    /// No arguments.
-    ///
-    /// # Returns
-    ///
-    /// A vector of `NewsItem` entries generated from the seed data for `self.lang`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// let items = state.news();
-    /// ```
     pub fn news(&self) -> Vec<less_core::NewsItem> {
         i18n::seed_news(self.lang)
     }
-
-    /// Checks whether a modpack is recorded as installed.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - Modpack name to look up in `installed_packs`.
-    ///
-    /// # Returns
-    ///
-    /// `true` when an entry equals `name`, otherwise `false`.
-    ///
-    /// # Examples
-    ///
-    /// ```rust,ignore
-    /// if state.installed("Example Pack") {
-    ///     println!("Installed");
-    /// }
-    /// ```
-    pub fn installed(&self, name: &str) -> bool {
-        self.installed_packs.iter().any(|n| n == name)
-    }
 }
 
-/// Refreshes localized display fields of instances from matching localized seed instances.
-///
-/// # Arguments
-///
-/// * `instances` - Mutable instances whose name, description, and last-played fields are updated.
-/// * `localized` - Localized seed instances matched by id.
-///
-/// # Returns
-///
-/// Nothing is returned; matching entries in `instances` are updated in place.
-///
-/// # Examples
-///
-/// ```rust,ignore
-/// refresh_seed_instances(&mut state.instances, &seed_instances);
-/// ```
 fn refresh_seed_instances(instances: &mut [Instance], localized: &[Instance]) {
     for instance in instances {
         if let Some(seed) = localized.iter().find(|seed| seed.id == instance.id) {
@@ -946,21 +629,6 @@ fn refresh_seed_instances(instances: &mut [Instance], localized: &[Instance]) {
 }
 
 /// Takes a completed background job result from its shared slot, if any.
-///
-/// # Arguments
-///
-/// * `slot` - Shared mutex-protected result slot filled by a background worker thread.
-///
-/// # Returns
-///
-/// `Some(result)` with the worker's `Result<T, String>` when present, or `None` when no result has been stored.
-///
-/// # Examples
-///
-/// ```rust,ignore
-/// let slot = Arc::new(Mutex::new(Some(Ok(42))));
-/// assert_eq!(take_worker_result(&slot), Some(Ok(42)));
-/// ```
 pub(super) fn take_worker_result<T>(
     slot: &Arc<Mutex<Option<std::result::Result<T, String>>>>,
 ) -> Option<std::result::Result<T, String>> {
@@ -972,25 +640,6 @@ pub(super) fn take_worker_result<T>(
 }
 
 /// Called at the start of every frame. Returns true only when visible state changed.
-///
-/// # Arguments
-///
-/// * `s` - Mutable application state to update for the current frame.
-/// * `t` - Current frame time in seconds used for the clock and launch polling.
-/// * `tx` - Rune transaction used to schedule wake-ups for timers and background work.
-///
-/// # Returns
-///
-/// `true` when background job completions, launch updates, or expiring toasts changed visible state, otherwise `false`.
-///
-/// # Examples
-///
-/// ```rust,ignore
-/// let changed = poll(&mut state, 12.5, &mut tx);
-/// if changed {
-///     render(&state);
-/// }
-/// ```
 pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
     s.clock = t;
     s.sync_general_config();
@@ -1002,6 +651,9 @@ pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
         dirty = true;
     }
     if s.poll_update(tx) {
+        dirty = true;
+    }
+    if s.poll_discovery(tx) {
         dirty = true;
     }
     let updates = s.launch.poll(t);
