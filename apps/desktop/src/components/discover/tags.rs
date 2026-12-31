@@ -7,6 +7,18 @@ use less_i18n::{self as i18n, Key, Lang};
 use less_ui::{Palette, badge, spacing};
 use rune::{Color, El, row};
 
+/// Builds loader compatibility pills and category tags for a resource.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `lang` - Active interface language.
+/// * `project` - Resource project being rendered.
+/// * `compatible` - Input value.
+/// # Returns
+/// A wrapping row of small badge elements.
+/// # Examples
+/// ```rust,ignore
+/// let _ = tags_row(p, lang, project, compatible);
+/// ```
 pub(super) fn tags_row(
     p: &Palette,
     lang: Lang,
@@ -65,6 +77,16 @@ pub(super) fn tags_row(
     tags
 }
 
+/// Returns foreground, background and border colors for a loader pill.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `id` - Resource identifier.
+/// # Returns
+/// A tuple of colors derived from the loader or a fallback accent.
+/// # Examples
+/// ```rust,ignore
+/// let _ = loader_colors(p, id);
+/// ```
 fn loader_colors(p: &Palette, id: &str) -> (Color, Color, Color) {
     match loader_from_id(id) {
         Some(loader) => {

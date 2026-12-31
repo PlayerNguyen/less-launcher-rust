@@ -9,6 +9,16 @@ use rune::{El, Tx, el, row, text};
 
 use crate::state::{DISCOVERY_PAGE_SIZE, LessState};
 
+/// Renders the result range label and previous/next page controls.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// # Returns
+/// A pagination row element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = pagination(s, p);
+/// ```
 pub(super) fn pagination(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let total = s.discovery_total_hits;
@@ -80,6 +90,20 @@ pub(super) fn pagination(s: &LessState, p: &Palette) -> El {
         )
 }
 
+/// Renders an enabled or disabled pagination arrow button.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `key` - Stable element key.
+/// * `label` - Visible label text.
+/// * `glyph` - Input value.
+/// * `enabled` - Input value.
+/// * `on_press` - Press callback invoked with the launcher state and transaction.
+/// # Returns
+/// A clickable action button or a muted disabled element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = page_button(p, key, label, glyph, enabled, on_press);
+/// ```
 fn page_button(
     p: &Palette,
     key: &'static str,

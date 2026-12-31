@@ -16,7 +16,16 @@ pub struct ResourcePage {
 }
 
 impl ResourcePage {
-    /// Empty page used before results load or when nothing matches.
+/// Creates an empty resource search page.
+/// # Arguments
+/// * `page` - One-based page number.
+/// * `page_size` - Input value.
+/// # Returns
+/// An empty `ResourcePage` with normalized page values.
+/// # Examples
+/// ```rust,ignore
+/// let _ = empty(page, page_size);
+/// ```
     pub fn empty(page: u32, page_size: u32) -> Self {
         ResourcePage {
             projects: Vec::new(),
@@ -26,7 +35,15 @@ impl ResourcePage {
         }
     }
 
-    /// Total number of result pages (at least 1).
+/// Returns the total number of result pages.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// At least one page for any result count.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.total_pages();
+/// ```
     pub fn total_pages(&self) -> u32 {
         self.total_hits.div_ceil(self.page_size.max(1)).max(1)
     }

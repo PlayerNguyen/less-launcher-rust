@@ -1,10 +1,11 @@
 //! Discovery search actions and request launching.
 
+mod actions;
 mod poll;
 
 use std::sync::{Arc, Mutex};
 
-use less_discovery::{MODRINTH_API_BASE, ModrinthClient, ResourcePage, ResourceProvider};
+use less_discovery::{MODRINTH_API_BASE, ModrinthClient, ResourcePage};
 use rune::Tx;
 
 use super::DiscoverySearchJob;
@@ -14,46 +15,16 @@ use crate::state::LessState;
 const QUERY_DEBOUNCE_SECS: f64 = 0.35;
 
 impl LessState {
-    pub fn set_discovery_provider(&mut self, provider: ResourceProvider, tx: &mut Tx) {
-        self.discovery_provider_open = false;
-        self.discovery_sort_open = false;
-        if self.discovery_provider == provider {
-            return;
-        }
-        self.discovery_provider = provider;
-        self.reload_discovery(true, tx);
-    }
-
-    pub fn set_discovery_type(&mut self, resource_type: less_discovery::ResourceType, tx: &mut Tx) {
-        if self.discovery_type == resource_type {
-            return;
-        }
-        self.discovery_type = resource_type;
-        self.reload_discovery(true, tx);
-    }
-
-    pub fn set_discovery_sort(&mut self, sort: less_discovery::ResourceSort, tx: &mut Tx) {
-        self.discovery_sort_open = false;
-        if self.discovery_sort == sort {
-            return;
-        }
-        self.discovery_sort = sort;
-        self.reload_discovery(true, tx);
-    }
-
-    pub fn set_discovery_page(&mut self, page: u32, tx: &mut Tx) {
-        let page = page.clamp(1, self.discovery_total_pages());
-        if page == self.discovery_page && self.discovery_loaded {
-            return;
-        }
-        self.discovery_page = page;
-        self.reload_discovery(false, tx);
-    }
-
-    pub fn retry_discovery(&mut self, tx: &mut Tx) {
-        self.reload_discovery(false, tx);
-    }
-
+/// Clears current results and starts a fresh Discovery search.
+/// # Arguments
+/// * `reset_page` - Whether navigation returns to the first page.
+/// * `x` - Input value.
+/// # Returns
+/// Nothing is returned; search state, job and timers are updated.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.reload_discovery(/* value */, /* value */);
+/// ```
     pub(crate) fn reload_discovery(&mut self, reset_page: bool, tx: &mut Tx) {
         if reset_page {
             self.discovery_page = 1;
@@ -68,6 +39,15 @@ impl LessState {
         self.arm_timers(tx);
     }
 
+/// Starts a demo or background Modrinth search for the current query.
+/// # Arguments
+/// * `_tx` - Input value.
+/// # Returns
+/// Nothing is returned; results or a worker job are stored.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.start_discovery_search(/* value */);
+/// ```
     fn start_discovery_search(&mut self, _tx: &mut Tx) {
         let query = self.discovery_query();
         self.discovery_applied_query = query.query.clone();
@@ -102,6 +82,15 @@ impl LessState {
         self.discovery_job = Some(DiscoverySearchJob { result: slot });
     }
 
+/// Stores a completed resource page in state.
+/// # Arguments
+/// * `page` - One-based page number.
+/// # Returns
+/// Nothing is returned; results, totals, page and loading flags are updated.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.apply_discovery_page(/* value */);
+/// ```
     pub(super) fn apply_discovery_page(&mut self, page: ResourcePage) {
         self.discovery_results = page.projects;
         self.discovery_total_hits = page.total_hits;

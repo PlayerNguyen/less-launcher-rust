@@ -10,7 +10,17 @@ use less_http_client::HttpClient;
 
 use crate::ResourceFile;
 
-/// Downloads `file` into `dest_dir`, verifying size and SHA-1 before renaming it into place.
+/// Downloads and verifies a resource file into a destination directory.
+/// # Arguments
+/// * `client` - Shared HTTP client.
+/// * `file` - Resource file metadata.
+/// * `dest_dir` - Destination directory for the downloaded file.
+/// # Returns
+/// The path of the verified file written into the destination.
+/// # Examples
+/// ```rust,ignore
+/// let _ = download_resource_file(client, file, dest_dir);
+/// ```
 pub fn download_resource_file(
     client: &HttpClient,
     file: &ResourceFile,
@@ -85,6 +95,15 @@ pub fn download_resource_file(
     }
 }
 
+/// Checks that a resource filename cannot escape the target directory.
+/// # Arguments
+/// * `name` - Resource name.
+/// # Returns
+/// `true` for a simple non-empty filename without path separators.
+/// # Examples
+/// ```rust,ignore
+/// let _ = is_safe_filename(name);
+/// ```
 fn is_safe_filename(name: &str) -> bool {
     !name.is_empty()
         && name != "."

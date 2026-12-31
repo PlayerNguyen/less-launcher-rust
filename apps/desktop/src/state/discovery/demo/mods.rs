@@ -4,6 +4,15 @@ use less_discovery::ResourceProject;
 
 use super::support::{VERSIONS, project};
 
+/// Returns the demo mod projects covering loader compatibility.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A vector of demo mod projects.
+/// # Examples
+/// ```rust,ignore
+/// let _ = projects();
+/// ```
 pub(super) fn projects() -> Vec<ResourceProject> {
     vec![
         project("sodium", "Sodium", "CaffeineMC", "A high-performance rendering engine replacement for Minecraft.", &["fabric", "neoforge", "quilt", "optimization"], VERSIONS, 272_412_627, 44_240, "2026-12-08"),

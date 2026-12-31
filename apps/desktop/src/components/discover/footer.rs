@@ -10,6 +10,18 @@ use rune::{El, Tx, row, text};
 
 use crate::state::LessState;
 
+/// Renders the card footer action for install state or availability.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// * `compatible` - Input value.
+/// # Returns
+/// An installed badge, installing indicator, install button or empty spacer.
+/// # Examples
+/// ```rust,ignore
+/// let _ = footer_action(s, p, project, compatible);
+/// ```
 pub(super) fn footer_action(
     s: &LessState,
     p: &Palette,
@@ -52,6 +64,20 @@ pub(super) fn footer_action(
     .shrink()
 }
 
+/// Renders a compact status pill with an icon and label.
+/// # Arguments
+/// * `glyph` - Input value.
+/// * `label` - Visible label text.
+/// * `fill` - Input value.
+/// * `border` - Input value.
+/// * `fg` - Input value.
+/// * `style` - Input value.
+/// # Returns
+/// A styled pill row element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = status_pill(glyph, label, fill, border, fg, style);
+/// ```
 fn status_pill(
     glyph: Icon,
     label: &str,

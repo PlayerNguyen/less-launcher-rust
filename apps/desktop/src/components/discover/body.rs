@@ -5,11 +5,22 @@ use less_ui::{ButtonKind, ButtonSize, Icon, Palette, action_button, placeholder_
 use rune::{El, Tx, col, row};
 
 use super::super::grid_rows::grid_rows_stretch;
-use super::{cards, list, pagination, skeleton};
-use crate::state::{DISCOVERY_PAGE_SIZE, DiscoveryViewMode, LessState};
+mod skeletons;
+
+use super::{cards, list, pagination};
+use crate::state::{DiscoveryViewMode, LessState};
 
 const WIDE_GRID_BREAKPOINT: f32 = 1320.0;
 
+/// Chooses the responsive grid column count for a window width.
+/// # Arguments
+/// * `window_width` - Window width in points.
+/// # Returns
+/// Three columns below the breakpoint, otherwise four.
+/// # Examples
+/// ```rust,ignore
+/// let _ = grid_columns(window_width);
+/// ```
 fn grid_columns(window_width: f32) -> usize {
     if window_width < WIDE_GRID_BREAKPOINT {
         3
@@ -18,6 +29,17 @@ fn grid_columns(window_width: f32) -> usize {
     }
 }
 
+/// Renders the Discovery body for the current loading and result state.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `window_width` - Window width in points.
+/// # Returns
+/// An empty state, skeleton, error panel, or resource grid/list.
+/// # Examples
+/// ```rust,ignore
+/// let _ = body(s, p, window_width);
+/// ```
 pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
     let lang = s.lang;
     if s.selected_instance().is_none() {
@@ -44,7 +66,7 @@ pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
             )));
     }
     if s.discovery_job.is_some() || !s.discovery_loaded {
-        return skeleton_body(s, p, window_width);
+        return skeletons::skeleton_body(s, p, window_width);
     }
     if s.discovery_results.is_empty() {
         return placeholder_text(p, i18n::tr(lang, Key::DiscoverEmpty));
@@ -60,6 +82,17 @@ pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
     }
 }
 
+/// Renders resource cards in the responsive grid layout with pagination.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `window_width` - Window width in points.
+/// # Returns
+/// A grid column element containing all rows and pagination.
+/// # Examples
+/// ```rust,ignore
+/// let _ = grid_results(s, p, window_width);
+/// ```
 fn grid_results(s: &LessState, p: &Palette, window_width: f32) -> El {
     let items: Vec<&less_discovery::ResourceProject> = s.discovery_results.iter().collect();
     let cells = grid_rows_stretch(
@@ -74,49 +107,4 @@ fn grid_results(s: &LessState, p: &Palette, window_width: f32) -> El {
         .gap(spacing::S4)
         .child(col().w_full().gap(spacing::S4).children(cells))
         .child(pagination::pagination(s, p))
-}
-
-fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El {
-    let label = i18n::tr(s.lang, Key::DiscoverLoading);
-    match s.discovery_view {
-        DiscoveryViewMode::Grid => {
-            let indices: Vec<usize> = (0..DISCOVERY_PAGE_SIZE as usize).collect();
-            let cells = grid_rows_stretch(
-                &indices,
-                grid_columns(window_width),
-                spacing::S4,
-                |_, index| skeleton::grid_card(p, *index),
-            );
-            col()
-                .key("discover-skeleton")
-                .role("status")
-                .label(label)
-                .w_full()
-                .child(
-                    col()
-                        .w_full()
-                        .gap(spacing::S4)
-                        .children(cells),
-                )
-                .child(skeleton::shimmer_sweep(p))
-        }
-        DiscoveryViewMode::List => {
-            let count = (DISCOVERY_PAGE_SIZE as usize).min(8);
-            let rows: Vec<El> = (0..count)
-                .map(|index| skeleton::list_row(p, index))
-                .collect();
-            col()
-                .key("discover-skeleton")
-                .role("status")
-                .label(label)
-                .w_full()
-                .child(
-                    col()
-                        .w_full()
-                        .gap(spacing::S2)
-                        .children(rows),
-                )
-                .child(skeleton::shimmer_sweep(p))
-        }
-    }
 }

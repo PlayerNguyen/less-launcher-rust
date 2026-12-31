@@ -16,7 +16,15 @@ pub struct ResourceFile {
 }
 
 impl ResourceFile {
-    /// Picks the primary file or falls back to the first available file.
+/// Picks the primary file or the first available file.
+/// # Arguments
+/// * `files` - Input value.
+/// # Returns
+/// A reference to the best file, if any.
+/// # Examples
+/// ```rust,ignore
+/// let _ = best_file(files);
+/// ```
     pub fn best_file(files: &[ResourceFile]) -> Option<&ResourceFile> {
         files
             .iter()
@@ -45,7 +53,15 @@ pub struct ProjectVersion {
 }
 
 impl ProjectVersion {
-    /// Primary file of this version, if any.
+/// Returns the primary file of this version.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A reference to the primary download file, if present.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.best_file();
+/// ```
     pub fn best_file(&self) -> Option<&ResourceFile> {
         ResourceFile::best_file(&self.files)
     }

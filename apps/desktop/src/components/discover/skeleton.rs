@@ -8,6 +8,16 @@ use parts::{bar, bar_full, block};
 use less_ui::{Palette, card, radius, spacing};
 use rune::{El, col, el, row};
 
+/// Builds the static base layout for one skeleton grid card.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `index` - Zero-based item index.
+/// # Returns
+/// A card element matching the resource card geometry.
+/// # Examples
+/// ```rust,ignore
+/// let _ = grid_card(p, index);
+/// ```
 pub(super) fn grid_card(p: &Palette, index: usize) -> El {
     let content = col()
         .w_full()
@@ -60,6 +70,16 @@ pub(super) fn grid_card(p: &Palette, index: usize) -> El {
         .child(content)
 }
 
+/// Builds the static base layout for one skeleton list row.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `index` - Zero-based item index.
+/// # Returns
+/// A card element matching the resource list row geometry.
+/// # Examples
+/// ```rust,ignore
+/// let _ = list_row(p, index);
+/// ```
 pub(super) fn list_row(p: &Palette, index: usize) -> El {
     card(p)
         .key(format!("discover-skeleton-row-{index}"))

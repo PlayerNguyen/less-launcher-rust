@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use less_core::Loader;
-use less_discovery::{ResourcePage, ResourceQuery, ResourceType};
+use less_discovery::ResourcePage;
 
 use super::LessState;
 
@@ -23,7 +23,15 @@ pub enum DiscoveryViewMode {
 }
 
 impl DiscoveryViewMode {
-    /// Stable code used for toggle keys.
+/// Returns the stable code used for view mode toggle keys.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// Either `grid` or `list`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = code();
+/// ```
     pub const fn code(self) -> &'static str {
         match self {
             DiscoveryViewMode::Grid => "grid",
@@ -33,6 +41,15 @@ impl DiscoveryViewMode {
 }
 
 /// Creates the shared Rune image cache when the app runtime starts.
+/// # Arguments
+/// * `state` - Mutable launcher state.
+/// * `waker` - Input value.
+/// # Returns
+/// Nothing is returned; `state.image_cache` is initialized.
+/// # Examples
+/// ```rust,ignore
+/// let _ = setup_image_cache(state, waker);
+/// ```
 pub fn setup_image_cache(state: &mut LessState, waker: rune::Waker) {
     state.image_cache = Some(rune::ImageCache::new(waker));
 }
@@ -62,61 +79,4 @@ pub(crate) struct DiscoveryContext {
     pub version: String,
 }
 
-impl LessState {
-    pub(crate) fn discovery_query(&self) -> ResourceQuery {
-        let instance = self.selected_instance();
-        ResourceQuery {
-            query: self.discovery_query.text.trim().to_string(),
-            resource_type: self.discovery_type,
-            sort: self.discovery_sort,
-            loader: instance.map(|item| item.loader),
-            game_version: instance
-                .map(|item| item.version.clone())
-                .filter(|version| !version.trim().is_empty()),
-            page: self.discovery_page.max(1),
-            page_size: super::DISCOVERY_PAGE_SIZE,
-        }
-    }
-
-    pub fn set_discovery_view(&mut self, mode: DiscoveryViewMode) {
-        self.discovery_view = mode;
-    }
-
-    pub(crate) fn discovery_context_now(&self) -> Option<DiscoveryContext> {
-        self.selected_instance().map(|instance| DiscoveryContext {
-            instance_id: instance.id.clone(),
-            loader: instance.loader,
-            version: instance.version.clone(),
-        })
-    }
-
-    pub fn discovery_total_pages(&self) -> u32 {
-        self.discovery_total_hits
-            .div_ceil(super::DISCOVERY_PAGE_SIZE)
-            .max(1)
-    }
-
-    pub fn discovery_is_installed(&self, project_id: &str) -> bool {
-        let Some(instance) = self.selected_instance() else {
-            return false;
-        };
-        let key = format!("{}:{project_id}", instance.id);
-        self.discovery_installed.iter().any(|item| item == &key)
-    }
-
-    pub fn discovery_is_installing(&self, project_id: &str) -> bool {
-        let Some(instance) = self.selected_instance() else {
-            return false;
-        };
-        self.discovery_install_jobs
-            .iter()
-            .any(|job| job.project_id == project_id && job.instance_id == instance.id)
-    }
-
-    pub(crate) fn default_discovery_type(loader: Option<Loader>) -> ResourceType {
-        match loader {
-            Some(Loader::Vanilla) => ResourceType::Resourcepack,
-            _ => ResourceType::Mod,
-        }
-    }
-}
+mod access;

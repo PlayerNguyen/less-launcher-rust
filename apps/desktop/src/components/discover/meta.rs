@@ -1,7 +1,7 @@
 //! Shared metadata text helpers for Discovery grid cards and list rows.
 
 use less_core::Loader;
-use less_discovery::{ResourceProject, format_count};
+use less_discovery::ResourceProject;
 use less_i18n::{self as i18n, Key, Lang};
 use less_ui::text_style;
 use less_ui::{Palette, spacing};
@@ -10,6 +10,17 @@ use rune::{Color, El, col, row, text};
 use super::visual;
 use crate::state::LessState;
 
+/// Computes shared card display context for a project.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// The language, compatibility flag and accent hue.
+/// # Examples
+/// ```rust,ignore
+/// let _ = card_context(s, p, project);
+/// ```
 pub(super) fn card_context(
     s: &LessState,
     p: &Palette,
@@ -22,6 +33,20 @@ pub(super) fn card_context(
     )
 }
 
+/// Builds the icon and title/author header row for a card or list row.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// * `lang` - Active interface language.
+/// * `hue` - Accent hue derived from the project.
+/// * `icon_size` - Input value.
+/// # Returns
+/// A horizontal header element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = header(s, p, project, lang, hue, icon_size);
+/// ```
 pub(super) fn header(
     s: &LessState,
     p: &Palette,
@@ -38,6 +63,16 @@ pub(super) fn header(
         .child(title_author(p, lang, project))
 }
 
+/// Checks whether a project is compatible with the selected instance loader.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// `true` when the project can be installed for that loader.
+/// # Examples
+/// ```rust,ignore
+/// let _ = is_compatible(s, project);
+/// ```
 pub(super) fn is_compatible(s: &LessState, project: &ResourceProject) -> bool {
     let loader = s
         .selected_instance()
@@ -46,6 +81,17 @@ pub(super) fn is_compatible(s: &LessState, project: &ResourceProject) -> bool {
     project.is_compatible(loader)
 }
 
+/// Builds the title and author text column for a resource.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `lang` - Active interface language.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// A truncating column element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = title_author(p, lang, project);
+/// ```
 pub(super) fn title_author(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
     col()
         .grow(1.0)
@@ -69,44 +115,5 @@ pub(super) fn title_author(p: &Palette, lang: Lang, project: &ResourceProject) -
         )
 }
 
-pub(super) fn downloads(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
-    let count = format_count(project.downloads);
-    text(i18n::tf(lang, Key::DiscoverDownloads, &[("count", &count)]))
-        .font(text_style::CAPTION)
-        .color(p.muted)
-}
-
-pub(super) fn follows(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
-    let count = format_count(project.follows);
-    text(i18n::tf(lang, Key::DiscoverFollows, &[("count", &count)]))
-        .font(text_style::CAPTION)
-        .color(p.faint)
-}
-
-pub(super) fn updated(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
-    text(i18n::tf(
-        lang,
-        Key::DiscoverUpdated,
-        &[("date", project.updated_date())],
-    ))
-    .font(text_style::CAPTION)
-    .color(p.faint)
-}
-
-pub(super) fn stats_column(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
-    col()
-        .items_end()
-        .gap(spacing::PX)
-        .child(downloads(p, lang, project))
-        .child(follows(p, lang, project))
-        .child(updated(p, lang, project))
-}
-
-pub(super) fn compact_stats(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
-    col()
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(spacing::PX)
-        .child(downloads(p, lang, project).w_full().truncate())
-        .child(follows(p, lang, project).w_full().truncate())
-}
+mod stats;
+pub(super) use stats::{compact_stats, stats_column, updated};

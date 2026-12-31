@@ -16,14 +16,45 @@ const COVER_PT: f32 = 280.0;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 static HTTP: LazyLock<HttpClient> = LazyLock::new(HttpClient::new);
 
+/// Requests or returns the cached icon image for a URL.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `rl` - Input value.
+/// # Returns
+/// A cached `Image` handle, or `None` when no image cache exists.
+/// # Examples
+/// ```rust,ignore
+/// let _ = icon_image(s, rl);
+/// ```
 pub(super) fn icon_image(s: &LessState, url: &str) -> Option<Image> {
     image(s, url, ICON_PT)
 }
 
+/// Requests or returns the cached cover image for a URL.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `rl` - Input value.
+/// # Returns
+/// A cached `Image` handle, or `None` when no image cache exists.
+/// # Examples
+/// ```rust,ignore
+/// let _ = cover_image(s, rl);
+/// ```
 pub(super) fn cover_image(s: &LessState, url: &str) -> Option<Image> {
     image(s, url, COVER_PT)
 }
 
+/// Returns a cached image handle for a URL and target size.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `rl` - Input value.
+/// * `size_pt` - Input value.
+/// # Returns
+/// A handle that decodes asynchronously and updates in place.
+/// # Examples
+/// ```rust,ignore
+/// let _ = image(s, rl, size_pt);
+/// ```
 fn image(s: &LessState, url: &str, size_pt: f32) -> Option<Image> {
     let cache: &ImageCache = s.image_cache.as_ref()?;
     let key = image_key(url);
@@ -33,6 +64,16 @@ fn image(s: &LessState, url: &str, size_pt: f32) -> Option<Image> {
     }))
 }
 
+/// Fetches or generates image bytes for a URL within a size limit.
+/// # Arguments
+/// * `rl` - Input value.
+/// * `ax_bytes` - Input value.
+/// # Returns
+/// An `Arc` byte buffer ready for the image decoder.
+/// # Examples
+/// ```rust,ignore
+/// let _ = fetch_bytes(rl, ax_bytes);
+/// ```
 fn fetch_bytes(url: &str, max_bytes: usize) -> Result<Arc<[u8]>, ImageError> {
     if let Some(svg) = demo::svg_for(url) {
         if svg.len() > max_bytes {
@@ -65,6 +106,15 @@ fn fetch_bytes(url: &str, max_bytes: usize) -> Result<Arc<[u8]>, ImageError> {
     Ok(Arc::from(bytes))
 }
 
+/// Computes the cache key for an image URL.
+/// # Arguments
+/// * `rl` - Input value.
+/// # Returns
+/// A deterministic 32-byte image identifier.
+/// # Examples
+/// ```rust,ignore
+/// let _ = image_key(rl);
+/// ```
 fn image_key(url: &str) -> ImageId {
     let digest = less_hasher::digest(less_hasher::HashAlgorithm::Sha256, url.as_bytes());
     let mut key = [0u8; 32];

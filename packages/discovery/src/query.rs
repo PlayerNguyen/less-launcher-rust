@@ -28,7 +28,15 @@ pub struct ResourceQuery {
 }
 
 impl ResourceQuery {
-    /// Creates a one-page query for `resource_type`.
+/// Creates a one-page query for a resource type.
+/// # Arguments
+/// * `resource_type` - Selected resource type.
+/// # Returns
+/// A query using default sort, page size and empty text.
+/// # Examples
+/// ```rust,ignore
+/// let _ = new(resource_type);
+/// ```
     pub fn new(resource_type: ResourceType) -> Self {
         ResourceQuery {
             query: String::new(),
@@ -41,17 +49,30 @@ impl ResourceQuery {
         }
     }
 
-    /// Number of results to skip before this page.
+/// Computes the number of results to skip before this page.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// The zero-based result offset.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.offset();
+/// ```
     pub fn offset(&self) -> u32 {
         self.page
             .saturating_sub(1)
             .saturating_mul(self.page_size.max(1))
     }
 
-    /// Modrinth facets JSON: resource type AND Minecraft version (when set).
-    ///
-    /// The loader is intentionally not part of the facets so cross-loader mods stay visible
-    /// and the card can mark them as supported or not supported for the instance loader.
+/// Builds the Modrinth facets JSON for resource type and version filters.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A JSON array string suitable for the API facets parameter.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.facets_json();
+/// ```
     pub fn facets_json(&self) -> String {
         let mut facets = vec![vec![format!("project_type:{}", self.resource_type.code())]];
         if let Some(version) = self

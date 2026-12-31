@@ -23,7 +23,15 @@ impl ResourceSort {
         ResourceSort::DateUpdated,
     ];
 
-    /// Stable code used in select option values and tests.
+/// Returns the stable sort order code used in select options.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A lowercase sort code.
+/// # Examples
+/// ```rust,ignore
+/// let _ = code();
+/// ```
     pub const fn code(self) -> &'static str {
         match self {
             ResourceSort::Relevance => "relevance",
@@ -33,7 +41,15 @@ impl ResourceSort {
         }
     }
 
-    /// Modrinth API `index` query value for this sort order.
+/// Maps this sort order to the Modrinth API index parameter.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// The Modrinth index value such as `newest` or `updated`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = modrinth_index();
+/// ```
     pub const fn modrinth_index(self) -> &'static str {
         match self {
             ResourceSort::Relevance => "relevance",
@@ -43,7 +59,15 @@ impl ResourceSort {
         }
     }
 
-    /// Parses a sort order code.
+/// Parses a sort order code.
+/// # Arguments
+/// * `code` - Input value.
+/// # Returns
+/// The matching sort order, or `None` for unknown codes.
+/// # Examples
+/// ```rust,ignore
+/// let _ = from_code(code);
+/// ```
     pub fn from_code(code: &str) -> Option<ResourceSort> {
         match code {
             "relevance" => Some(ResourceSort::Relevance),

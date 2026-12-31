@@ -6,6 +6,15 @@ mod support;
 
 use less_discovery::{ResourcePage, ResourceQuery, ResourceSort, ResourceType};
 
+/// Runs an in-memory demo resource search for snapshots and tests.
+/// # Arguments
+/// * `query` - Resource search query.
+/// # Returns
+/// A filtered, sorted and paginated demo resource page.
+/// # Examples
+/// ```rust,ignore
+/// let _ = search(query);
+/// ```
 pub(super) fn search(query: &ResourceQuery) -> ResourcePage {
     let mut all = match query.resource_type {
         ResourceType::Mod => mods::projects(),

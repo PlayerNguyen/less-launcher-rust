@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-use crate::{ProjectVersion, ResourceFile, ResourceProject, ResourceType};
+use crate::{ResourceProject, ResourceType};
 
 #[derive(Deserialize)]
 pub(super) struct RawSearchResponse {
@@ -46,6 +46,16 @@ pub(super) struct RawHit {
     pub license: Option<String>,
 }
 
+/// Converts a raw Modrinth search hit into a resource project.
+/// # Arguments
+/// * `hit` - Input value.
+/// * `resource_type` - Selected resource type.
+/// # Returns
+/// A normalized `ResourceProject` with cover selection applied.
+/// # Examples
+/// ```rust,ignore
+/// let _ = parse_hit(hit, resource_type);
+/// ```
 pub(super) fn parse_hit(hit: RawHit, resource_type: ResourceType) -> ResourceProject {
     let cover_url = hit
         .featured_gallery
@@ -75,62 +85,5 @@ pub(super) fn parse_hit(hit: RawHit, resource_type: ResourceType) -> ResourcePro
     }
 }
 
-#[derive(Deserialize)]
-pub(super) struct RawVersion {
-    pub id: String,
-    #[serde(default)]
-    pub name: String,
-    pub version_number: String,
-    #[serde(default)]
-    pub game_versions: Vec<String>,
-    #[serde(default)]
-    pub loaders: Vec<String>,
-    #[serde(default)]
-    pub date_published: String,
-    #[serde(default)]
-    pub files: Vec<RawFile>,
-}
-
-#[derive(Deserialize)]
-pub(super) struct RawFile {
-    pub filename: String,
-    pub url: String,
-    #[serde(default)]
-    pub primary: bool,
-    #[serde(default)]
-    pub size: u64,
-    #[serde(default)]
-    pub hashes: RawHashes,
-}
-
-#[derive(Deserialize, Default)]
-pub(super) struct RawHashes {
-    #[serde(default)]
-    pub sha1: Option<String>,
-}
-
-impl From<RawVersion> for ProjectVersion {
-    fn from(raw: RawVersion) -> Self {
-        ProjectVersion {
-            id: raw.id,
-            name: raw.name,
-            version_number: raw.version_number,
-            game_versions: raw.game_versions,
-            loaders: raw.loaders,
-            date_published: raw.date_published,
-            files: raw.files.into_iter().map(Into::into).collect(),
-        }
-    }
-}
-
-impl From<RawFile> for ResourceFile {
-    fn from(raw: RawFile) -> Self {
-        ResourceFile {
-            filename: raw.filename,
-            url: raw.url,
-            primary: raw.primary,
-            size: raw.size,
-            sha1: raw.hashes.sha1,
-        }
-    }
-}
+mod version;
+pub(super) use version::RawVersion;

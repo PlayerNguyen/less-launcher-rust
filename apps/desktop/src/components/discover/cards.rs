@@ -8,6 +8,17 @@ use rune::{El, col, row, text};
 use super::{footer, meta, tags, visual};
 use crate::state::LessState;
 
+/// Renders one grid card for a discovered resource project.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// A complete card element with cover, icon, metadata and install action.
+/// # Examples
+/// ```rust,ignore
+/// let _ = resource_card(s, p, project);
+/// ```
 pub(super) fn resource_card(s: &LessState, p: &Palette, project: &ResourceProject) -> El {
     let (lang, compatible, hue) = meta::card_context(s, p, project);
     let header = meta::header(s, p, project, lang, hue, 38.0);

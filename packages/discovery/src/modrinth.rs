@@ -7,10 +7,11 @@ use crate::{ResourcePage, ResourceQuery};
 
 mod encode;
 mod raw;
+mod search_url;
 mod versions;
 
-use encode::encode_component;
 use raw::{RawSearchResponse, parse_hit};
+pub use search_url::modrinth_search_url;
 
 /// Base URL of Modrinth's public v2 API.
 pub const MODRINTH_API_BASE: &str = "https://api.modrinth.com/v2";
@@ -26,17 +27,42 @@ pub struct ModrinthClient {
 }
 
 impl ModrinthClient {
-    /// Creates a client pointing at Modrinth's public API.
+/// Creates a Modrinth client pointing at the public v2 API.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A configured `ModrinthClient`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = new();
+/// ```
     pub fn new() -> Self {
         Self::with_base_url(MODRINTH_API_BASE)
     }
 
-    /// Creates a client with a custom API base URL (tests and mirrors).
+/// Creates a Modrinth client with a custom API base URL.
+/// # Arguments
+/// * `base_url` - Base URL for the API endpoints.
+/// # Returns
+/// A configured `ModrinthClient`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = with_base_url(base_url);
+/// ```
     pub fn with_base_url(base_url: impl Into<String>) -> Self {
         Self::with_client(HttpClient::new(), base_url)
     }
 
-    /// Creates a client using an existing HTTP client and base URL.
+/// Creates a Modrinth client from an existing HTTP client and base URL.
+/// # Arguments
+/// * `client` - Shared HTTP client.
+/// * `base_url` - Base URL for the API endpoints.
+/// # Returns
+/// A configured `ModrinthClient`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = with_client(client, base_url);
+/// ```
     pub fn with_client(client: HttpClient, base_url: impl Into<String>) -> Self {
         ModrinthClient {
             client,
@@ -44,7 +70,15 @@ impl ModrinthClient {
         }
     }
 
-    /// Searches Modrinth projects for `query`.
+/// Searches Modrinth projects matching a resource query.
+/// # Arguments
+/// * `query` - Resource search query.
+/// # Returns
+/// A parsed page of resource projects or an API error.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.search(/* value */);
+/// ```
     pub fn search(&self, query: &ResourceQuery) -> Result<ResourcePage> {
         let url = modrinth_search_url(&self.base_url, query);
         let body = self.client.get_text_with_headers(
@@ -65,30 +99,44 @@ impl ModrinthClient {
         })
     }
 
+/// Returns the shared HTTP client used by this Modrinth client.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A reference to the underlying `HttpClient`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.client();
+/// ```
     pub(super) fn client(&self) -> &HttpClient {
         &self.client
     }
 
+/// Returns the configured Modrinth API base URL.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// The trimmed base URL string.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.base_url();
+/// ```
     pub(super) fn base_url(&self) -> &str {
         &self.base_url
     }
 }
 
 impl Default for ModrinthClient {
+/// Creates a default Modrinth client.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A client configured for the public API.
+/// # Examples
+/// ```rust,ignore
+/// let _ = default();
+/// ```
     fn default() -> Self {
         Self::new()
     }
-}
-
-/// Builds the full Modrinth `/search` URL for `query`.
-pub fn modrinth_search_url(base_url: &str, query: &ResourceQuery) -> String {
-    let base = base_url.trim_end_matches('/');
-    let text = encode_component(query.query.trim());
-    let facets = encode_component(&query.facets_json());
-    format!(
-        "{base}/search?query={text}&facets={facets}&index={}&offset={}&limit={}",
-        query.sort.modrinth_index(),
-        query.offset(),
-        query.page_size.max(1)
-    )
 }

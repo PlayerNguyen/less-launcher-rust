@@ -23,7 +23,15 @@ impl ResourceType {
         ResourceType::Shader,
     ];
 
-    /// Stable code used by Modrinth project_type facets and select/button keys.
+/// Returns the stable resource type code used in facets and keys.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A lowercase resource type code.
+/// # Examples
+/// ```rust,ignore
+/// let _ = code();
+/// ```
     pub const fn code(self) -> &'static str {
         match self {
             ResourceType::Mod => "mod",
@@ -33,7 +41,15 @@ impl ResourceType {
         }
     }
 
-    /// Folder inside an instance's game directory that receives installed files.
+/// Returns the instance folder name for installed files of this type.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// The folder name inside the instance game directory.
+/// # Examples
+/// ```rust,ignore
+/// let _ = folder_name();
+/// ```
     pub const fn folder_name(self) -> &'static str {
         match self {
             ResourceType::Mod => "mods",
@@ -43,7 +59,15 @@ impl ResourceType {
         }
     }
 
-    /// Parses a resource type code.
+/// Parses a resource type code.
+/// # Arguments
+/// * `code` - Input value.
+/// # Returns
+/// The matching resource type, or `None` for unknown codes.
+/// # Examples
+/// ```rust,ignore
+/// let _ = from_code(code);
+/// ```
     pub fn from_code(code: &str) -> Option<ResourceType> {
         match code {
             "mod" => Some(ResourceType::Mod),

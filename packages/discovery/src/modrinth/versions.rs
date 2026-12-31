@@ -11,9 +11,17 @@ use super::raw::RawVersion;
 use super::{ModrinthClient, USER_AGENT};
 
 impl ModrinthClient {
-    /// Fetches versions for `project_id`, optionally filtered by loader and Minecraft version.
-    ///
-    /// Results are returned newest-first by publish date.
+/// Fetches project versions optionally filtered by loader and game version.
+/// # Arguments
+/// * `project_id` - Resource project identifier.
+/// * `loader` - Mod loader filter, when applicable.
+/// * `game_version` - Minecraft version filter, when applicable.
+/// # Returns
+/// Versions sorted newest first by publish date.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.fetch_versions(/* value */, /* value */, /* value */);
+/// ```
     pub fn fetch_versions(
         &self,
         project_id: &str,
@@ -31,7 +39,17 @@ impl ModrinthClient {
         Ok(versions)
     }
 
-    /// Fetches the newest version matching the loader and game version filters.
+/// Fetches the newest version matching the loader and game version filters.
+/// # Arguments
+/// * `project_id` - Resource project identifier.
+/// * `loader` - Mod loader filter, when applicable.
+/// * `game_version` - Minecraft version filter, when applicable.
+/// # Returns
+/// A compatible `ProjectVersion` or a not-found error.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.latest_compatible_version(/* value */, /* value */, /* value */);
+/// ```
     pub fn latest_compatible_version(
         &self,
         project_id: &str,
@@ -47,7 +65,18 @@ impl ModrinthClient {
         Ok(versions.remove(0))
     }
 
-    /// Resolves the newest compatible version and downloads its primary file into `dest_dir`.
+/// Resolves the newest compatible version and downloads its primary file.
+/// # Arguments
+/// * `project_id` - Resource project identifier.
+/// * `loader` - Mod loader filter, when applicable.
+/// * `game_version` - Minecraft version filter, when applicable.
+/// * `dest_dir` - Destination directory for the downloaded file.
+/// # Returns
+/// The path of the verified downloaded file.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.install_latest(/* value */, /* value */, /* value */, /* value */);
+/// ```
     pub fn install_latest(
         &self,
         project_id: &str,
@@ -62,6 +91,17 @@ impl ModrinthClient {
         crate::download_resource_file(self.client(), file, dest_dir)
     }
 
+/// Builds the Modrinth project versions endpoint URL.
+/// # Arguments
+/// * `project_id` - Resource project identifier.
+/// * `loader` - Mod loader filter, when applicable.
+/// * `game_version` - Minecraft version filter, when applicable.
+/// # Returns
+/// A fully encoded versions endpoint URL.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.versions_url(/* value */, /* value */, /* value */);
+/// ```
     fn versions_url(
         &self,
         project_id: &str,

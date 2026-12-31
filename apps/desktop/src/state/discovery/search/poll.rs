@@ -5,7 +5,15 @@ use rune::Tx;
 use crate::state::LessState;
 
 impl LessState {
-    /// Polls background search work and keeps Discover adapted to the selected instance.
+/// Polls Discovery work and adapts results to the selected instance context.
+/// # Arguments
+/// * `x` - Input value.
+/// # Returns
+/// `true` when Discovery state changed visibly.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.poll_discovery(/* value */);
+/// ```
     pub(crate) fn poll_discovery(&mut self, tx: &mut Tx) -> bool {
         let mut dirty = false;
         if let Some(job) = &self.discovery_job

@@ -4,6 +4,15 @@ use less_discovery::{ResourceProject, ResourceType};
 
 use super::support::{VERSIONS, project, typed};
 
+/// Returns demo resource projects for a non-mod resource type.
+/// # Arguments
+/// * `resource_type` - Selected resource type.
+/// # Returns
+/// A vector of demo projects tagged with the requested type.
+/// # Examples
+/// ```rust,ignore
+/// let _ = projects(resource_type);
+/// ```
 pub(super) fn projects(resource_type: ResourceType) -> Vec<ResourceProject> {
     let items = match resource_type {
         ResourceType::Resourcepack => resourcepacks(),
@@ -17,6 +26,15 @@ pub(super) fn projects(resource_type: ResourceType) -> Vec<ResourceProject> {
         .collect()
 }
 
+/// Returns the demo resource pack projects.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A vector of resource pack projects.
+/// # Examples
+/// ```rust,ignore
+/// let _ = resourcepacks();
+/// ```
 fn resourcepacks() -> Vec<ResourceProject> {
     vec![
         project("fresh-animations", "Fresh Animations", "FreshLX", "Expressive animated mobs with vanilla-friendly models.", &["realistic", "16x"], VERSIONS, 48_200_000, 15_300, "2026-12-05"),
@@ -34,6 +52,15 @@ fn resourcepacks() -> Vec<ResourceProject> {
     ]
 }
 
+/// Returns the demo data pack projects.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A vector of data pack projects.
+/// # Examples
+/// ```rust,ignore
+/// let _ = datapacks();
+/// ```
 fn datapacks() -> Vec<ResourceProject> {
     vec![
         project("terralith-dp", "Terralith Data Pack", "Stardust Labs", "World generation overhaul for vanilla worlds.", &["worldgen"], VERSIONS, 18_200_000, 4_100, "2026-12-03"),
@@ -45,6 +72,15 @@ fn datapacks() -> Vec<ResourceProject> {
     ]
 }
 
+/// Returns the demo shader projects.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A vector of shader projects.
+/// # Examples
+/// ```rust,ignore
+/// let _ = shaders();
+/// ```
 fn shaders() -> Vec<ResourceProject> {
     vec![
         project("complementary", "Complementary Shaders", "EminGT", "Balanced shaders with performance and quality presets.", &["medium", "fantasy"], VERSIONS, 55_900_000, 19_800, "2026-12-07"),

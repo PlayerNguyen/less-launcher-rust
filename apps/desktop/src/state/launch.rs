@@ -10,6 +10,22 @@ use rune::Tx;
 use super::{LessState, ToastKind};
 
 impl LessState {
+    /// Logs a launch update and shows toast feedback for started or failed launches.
+    ///
+    /// # Arguments
+    ///
+    /// * `update` - Launch state update containing its kind, severity level and message.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; non-progress updates are appended to the log, and started or failed
+    /// launches emit a toast notification.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.apply_update(update);
+    /// ```
     pub(crate) fn apply_update(&mut self, update: less_launch::LaunchUpdate) {
         let progress_only = update.kind == LaunchUpdateKind::Progress;
         if !progress_only {
@@ -27,6 +43,23 @@ impl LessState {
     }
 
     /// Builds a real launch request from the active profile, instance and launch settings.
+    ///
+    /// # Arguments
+    ///
+    /// * `inst` - Instance being launched; supplies game/JVM arguments, RAM and the instance
+    ///   payload.
+    ///
+    /// # Returns
+    ///
+    /// A `LaunchRequest` populated with authentication for the active account, the active Java
+    /// profile's path and arguments, instance arguments, RAM, endpoints, Microsoft config,
+    /// optional data root and optional positive resolution.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let request = state.build_launch_request(&instance);
+    /// ```
     pub fn build_launch_request(&self, inst: &Instance) -> LaunchRequest {
         let account = self.accounts.get(self.active_account);
         let auth = account
@@ -77,6 +110,23 @@ impl LessState {
         request
     }
 
+    /// Starts or stops the selected instance launch depending on the current launch phase.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after handling input.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; a busy/running launch is stopped immediately, otherwise a real
+    /// request is begun when enabled or a simulated launch starts, with logs and toasts
+    /// recorded as needed.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.handle_launch(&mut tx);
+    /// ```
     pub fn handle_launch(&mut self, tx: &mut Tx) {
         let phase = self.launch.phase();
         // Clicking while busy or running cancels/kills the activity immediately.

@@ -8,6 +8,16 @@ use rune::{El, col, el, row, text};
 use super::{footer, meta, tags, visual};
 use crate::state::LessState;
 
+/// Renders Discovery results as compact list rows.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// # Returns
+/// A column element containing one row per resource.
+/// # Examples
+/// ```rust,ignore
+/// let _ = list(s, p);
+/// ```
 pub(super) fn list(s: &LessState, p: &Palette) -> El {
     let rows: Vec<El> = s
         .discovery_results
@@ -21,6 +31,17 @@ pub(super) fn list(s: &LessState, p: &Palette) -> El {
         .children(rows)
 }
 
+/// Renders one compact row for a resource project.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// A list row card element with cover, metadata and install action.
+/// # Examples
+/// ```rust,ignore
+/// let _ = list_row(s, p, project);
+/// ```
 fn list_row(s: &LessState, p: &Palette, project: &ResourceProject) -> El {
     let (lang, compatible, hue) = meta::card_context(s, p, project);
     let cover = el()

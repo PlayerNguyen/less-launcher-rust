@@ -3,10 +3,19 @@
 use less_discovery::{ResourceProject, loader_from_id};
 use less_ui::{Icon, Palette, icon_tile, radius};
 use rune::{Color, El, SurfaceFit, el};
-
 use super::media;
 use crate::state::LessState;
 
+/// Chooses the accent hue for a resource project.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// A loader color based on the first supported loader or the app accent.
+/// # Examples
+/// ```rust,ignore
+/// let _ = project_hue(p, project);
+/// ```
 pub(super) fn project_hue(p: &Palette, project: &ResourceProject) -> Color {
     project
         .loaders()
@@ -16,6 +25,19 @@ pub(super) fn project_hue(p: &Palette, project: &ResourceProject) -> Color {
         .unwrap_or(p.accent_bright)
 }
 
+/// Renders a project cover image with fallback and loading states.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// * `hue` - Accent hue derived from the project.
+/// * `height` - Element height in points.
+/// # Returns
+/// An image or gradient placeholder element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = cover(s, p, project, hue, height);
+/// ```
 pub(super) fn cover(
     s: &LessState,
     p: &Palette,
@@ -54,6 +76,18 @@ pub(super) fn cover(
         )
 }
 
+/// Renders the gradient placeholder used when no cover image is available.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `hue` - Accent hue derived from the project.
+/// * `height` - Element height in points.
+/// * `project` - Resource project being rendered.
+/// # Returns
+/// A colored gradient rectangle element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = fallback_cover(p, hue, height, project);
+/// ```
 fn fallback_cover(p: &Palette, hue: Color, height: f32, project: &ResourceProject) -> El {
     el().key(format!("discover-cover-fallback-{}", project.id))
         .w_full()
@@ -62,6 +96,19 @@ fn fallback_cover(p: &Palette, hue: Color, height: f32, project: &ResourceProjec
         .a11y_hidden()
 }
 
+/// Renders a project icon image with fallback and loading states.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `project` - Resource project being rendered.
+/// * `hue` - Accent hue derived from the project.
+/// * `size` - Element size in points.
+/// # Returns
+/// An image tile or package icon tile element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = icon(s, p, project, hue, size);
+/// ```
 pub(super) fn icon(
     s: &LessState,
     p: &Palette,

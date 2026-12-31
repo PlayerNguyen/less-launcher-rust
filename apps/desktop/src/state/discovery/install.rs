@@ -13,7 +13,16 @@ use super::DiscoveryInstallJob;
 use crate::state::{LessState, ToastKind};
 
 impl LessState {
-    /// Starts installing `project` into the selected instance, or marks it installed in demo mode.
+/// Starts installing a resource into the selected instance or marks it installed in demo mode.
+/// # Arguments
+/// * `project` - Resource project being rendered.
+/// * `x` - Input value.
+/// # Returns
+/// Nothing is returned; a worker job, log and toast are scheduled.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.install_resource(/* value */, /* value */);
+/// ```
     pub fn install_resource(&mut self, project: &ResourceProject, tx: &mut Tx) {
         let Some(instance) = self.selected_instance().cloned() else {
             return;
@@ -83,6 +92,15 @@ impl LessState {
         self.arm_timers(tx);
     }
 
+/// Applies completed resource install jobs to state and user feedback.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// `true` when any install job completed and changed visible state.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.poll_discovery_installs();
+/// ```
     pub(crate) fn poll_discovery_installs(&mut self) -> bool {
         let mut dirty = false;
         let mut index = 0;

@@ -1,53 +1,9 @@
 //! Resource project metadata and loader compatibility helpers.
 
-use less_core::Loader;
-
 use crate::ResourceType;
 
-/// Modrinth loader category ids shown as pills on resource cards.
-pub const KNOWN_LOADERS: &[&str] = &[
-    "fabric",
-    "forge",
-    "neoforge",
-    "quilt",
-    "liteloader",
-    "rift",
-    "modloader",
-];
-
-/// Returns the Modrinth loader category id for a launcher loader, if any.
-pub const fn loader_id(loader: Loader) -> Option<&'static str> {
-    match loader {
-        Loader::Vanilla => None,
-        Loader::Fabric => Some("fabric"),
-        Loader::Forge => Some("forge"),
-        Loader::NeoForge => Some("neoforge"),
-    }
-}
-
-/// Maps a Modrinth loader category id back to a launcher loader.
-pub fn loader_from_id(id: &str) -> Option<Loader> {
-    match id {
-        "fabric" => Some(Loader::Fabric),
-        "forge" => Some(Loader::Forge),
-        "neoforge" => Some(Loader::NeoForge),
-        _ => None,
-    }
-}
-
-/// Human-readable loader pill label for a Modrinth loader category id.
-pub fn loader_label(id: &str) -> &'static str {
-    match id {
-        "fabric" => "Fabric",
-        "forge" => "Forge",
-        "neoforge" => "NeoForge",
-        "quilt" => "Quilt",
-        "liteloader" => "LiteLoader",
-        "rift" => "Rift",
-        "modloader" => "ModLoader",
-        _ => "Other",
-    }
-}
+mod loaders;
+pub use loaders::{KNOWN_LOADERS, loader_from_id, loader_id, loader_label};
 
 /// One resource project from a provider search response.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,33 +43,15 @@ pub struct ResourceProject {
 }
 
 impl ResourceProject {
-    /// Known loader category ids supported by this project, in stable pill order.
-    pub fn loaders(&self) -> Vec<&'static str> {
-        KNOWN_LOADERS
-            .iter()
-            .copied()
-            .filter(|loader| self.categories.iter().any(|category| category == loader))
-            .collect()
-    }
-
-    /// Whether this mod project explicitly supports `loader`.
-    pub fn supports_loader(&self, loader: Loader) -> bool {
-        let Some(id) = loader_id(loader) else {
-            return false;
-        };
-        self.categories.iter().any(|category| category == id)
-    }
-
-    /// Whether the project can be installed for an instance running `loader`.
-    pub fn is_compatible(&self, loader: Loader) -> bool {
-        if self.resource_type == ResourceType::Mod {
-            self.supports_loader(loader)
-        } else {
-            true
-        }
-    }
-
-    /// Whether the project lists `version` among its supported game versions.
+/// Checks whether a project lists a Minecraft version as supported.
+/// # Arguments
+/// * `version` - Input value.
+/// # Returns
+/// `true` when versions are empty or contain the requested version.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.supports_version(/* value */);
+/// ```
     pub fn supports_version(&self, version: &str) -> bool {
         self.versions.is_empty()
             || self
@@ -122,7 +60,15 @@ impl ResourceProject {
                 .any(|supported| supported == version.trim())
     }
 
-    /// Short date shown in card footers.
+/// Returns the short date shown in card footers.
+/// # Arguments
+/// No arguments.
+/// # Returns
+/// A ten-character date prefix or the raw timestamp when shorter.
+/// # Examples
+/// ```rust,ignore
+/// let _ = value.updated_date();
+/// ```
     pub fn updated_date(&self) -> &str {
         let raw = if self.date_modified.is_empty() {
             &self.date_created
@@ -133,7 +79,15 @@ impl ResourceProject {
     }
 }
 
-/// Formats large counts (downloads/followers) compactly, e.g. `14.2M`.
+/// Formats large download or follower counts compactly.
+/// # Arguments
+/// * `count` - Numeric count to format.
+/// # Returns
+/// A compact string such as `14.2M` or `1.5K`.
+/// # Examples
+/// ```rust,ignore
+/// let _ = format_count(count);
+/// ```
 pub fn format_count(count: u64) -> String {
     let compact = |value: f64, suffix: &str| {
         let text = format!("{value:.1}");

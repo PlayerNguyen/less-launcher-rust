@@ -11,6 +11,17 @@ use rune::{El, Tx, col, text};
 use super::controls::sort_label;
 use crate::state::LessState;
 
+/// Renders the resource provider select and its dropdown overlays.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `overlays` - Overlay element list that receives any open dropdown menus.
+/// # Returns
+/// A labeled select control column element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = provider_select(s, p, overlays);
+/// ```
 pub(super) fn provider_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let label = i18n::tr(lang, Key::DiscoverProviderLabel);
@@ -60,6 +71,17 @@ pub(super) fn provider_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>
     labeled_control(p, label, trigger)
 }
 
+/// Renders the sort order select and its dropdown overlays.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `overlays` - Overlay element list that receives any open dropdown menus.
+/// # Returns
+/// A labeled select control column element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = sort_select(s, p, overlays);
+/// ```
 pub(super) fn sort_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let label = i18n::tr(lang, Key::DiscoverSortLabel);
@@ -103,6 +125,17 @@ pub(super) fn sort_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>) ->
     labeled_control(p, label, trigger)
 }
 
+/// Wraps a select control with a small caption label above it.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `label` - Visible label text.
+/// * `control` - Input value.
+/// # Returns
+/// A column element containing the label and control.
+/// # Examples
+/// ```rust,ignore
+/// let _ = labeled_control(p, label, control);
+/// ```
 fn labeled_control(p: &Palette, label: &str, control: El) -> El {
     col()
         .gap(spacing::S1)

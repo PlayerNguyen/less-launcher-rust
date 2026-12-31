@@ -5,6 +5,23 @@ use less_discovery::{ResourceProject, ResourceType};
 pub(super) const VERSIONS: &[&str] = &["1.20.1", "1.21.1", "1.21.4"];
 
 #[allow(clippy::too_many_arguments)]
+/// Builds one demo resource project from compact field arguments.
+/// # Arguments
+/// * `id` - Resource identifier.
+/// * `itle` - Input value.
+/// * `author` - Input value.
+/// * `description` - Input value.
+/// * `categories` - Input value.
+/// * `versions` - Input value.
+/// * `downloads` - Input value.
+/// * `follows` - Input value.
+/// * `pdated` - Input value.
+/// # Returns
+/// A populated `ResourceProject` with demo image URLs.
+/// # Examples
+/// ```rust,ignore
+/// let _ = project(id, itle, author, description, categories, versions, downloads, follows, pdated);
+/// ```
 pub(super) fn project(
     id: &str,
     title: &str,
@@ -36,6 +53,16 @@ pub(super) fn project(
     }
 }
 
+/// Sets the resource type on a demo project.
+/// # Arguments
+/// * `project` - Resource project being rendered.
+/// * `resource_type` - Selected resource type.
+/// # Returns
+/// The project with its resource type replaced.
+/// # Examples
+/// ```rust,ignore
+/// let _ = typed(project, resource_type);
+/// ```
 pub(super) fn typed(mut project: ResourceProject, resource_type: ResourceType) -> ResourceProject {
     project.resource_type = resource_type;
     project

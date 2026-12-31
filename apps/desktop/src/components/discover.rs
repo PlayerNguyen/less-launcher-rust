@@ -21,6 +21,18 @@ use crate::state::LessState;
 
 const COMPACT_HEADER_BREAKPOINT: f32 = 1200.0;
 
+/// Renders the Discovery view with header controls, filters and results.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `window_width` - Window width in points.
+/// * `overlays` - Overlay element list that receives any open dropdown menus.
+/// # Returns
+/// The root view element with select overlays left in the overlay list.
+/// # Examples
+/// ```rust,ignore
+/// let _ = view(s, p, window_width, overlays);
+/// ```
 pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let subtitle = match s.selected_instance() {

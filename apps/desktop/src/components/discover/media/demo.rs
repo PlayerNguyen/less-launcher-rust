@@ -9,6 +9,15 @@ const PALETTES: &[(&str, &str, &str)] = &[
     ("#1d2f4f", "#4763a6", "#b8c8ff"),
 ];
 
+/// Generates deterministic SVG artwork for a demo image URL.
+/// # Arguments
+/// * `rl` - Input value.
+/// # Returns
+/// An SVG document string, or `None` for non-demo URLs.
+/// # Examples
+/// ```rust,ignore
+/// let _ = svg_for(rl);
+/// ```
 pub(super) fn svg_for(url: &str) -> Option<String> {
     let (kind, slug) = url
         .strip_prefix("demo://")?
@@ -27,6 +36,18 @@ pub(super) fn svg_for(url: &str) -> Option<String> {
     }
 }
 
+/// Builds the demo project icon SVG for a seed and palette.
+/// # Arguments
+/// * `seed` - Deterministic seed used for artwork variation.
+/// * `start` - Gradient start color.
+/// * `end` - Gradient end color.
+/// * `accent` - Accent color used for artwork details.
+/// # Returns
+/// An SVG document string for a square icon.
+/// # Examples
+/// ```rust,ignore
+/// let _ = icon_svg(seed, start, end, accent);
+/// ```
 fn icon_svg(seed: u32, start: &str, end: &str, accent: &str) -> String {
     let shape = match seed % 3 {
         0 => format!(
@@ -44,6 +65,18 @@ fn icon_svg(seed: u32, start: &str, end: &str, accent: &str) -> String {
     )
 }
 
+/// Builds the demo project cover SVG for a seed and palette.
+/// # Arguments
+/// * `seed` - Deterministic seed used for artwork variation.
+/// * `start` - Gradient start color.
+/// * `end` - Gradient end color.
+/// * `accent` - Accent color used for artwork details.
+/// # Returns
+/// An SVG document string for a wide banner.
+/// # Examples
+/// ```rust,ignore
+/// let _ = cover_svg(seed, start, end, accent);
+/// ```
 fn cover_svg(seed: u32, start: &str, end: &str, accent: &str) -> String {
     let offset = 40 + (seed % 120) as i32;
     let second = 260 + (seed % 90) as i32;

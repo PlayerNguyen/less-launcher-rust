@@ -31,7 +31,18 @@ pub fn grid_rows<T>(
     grid_rows_with(items, columns, gap, false, cell)
 }
 
-/// Like [`grid_rows`], but stretches cells in each row to equal height.
+/// Lays out items into fixed-column rows whose cells stretch to equal height.
+/// # Arguments
+/// * `items` - Items to render.
+/// * `columns` - Number of grid columns.
+/// * `gap` - Gap between cells in points.
+/// * `cell` - Callback that builds one cell element.
+/// # Returns
+/// A vector of row elements, one per chunk of items.
+/// # Examples
+/// ```rust,ignore
+/// let _ = grid_rows_stretch(items, columns, gap, cell);
+/// ```
 pub fn grid_rows_stretch<T>(
     items: &[T],
     columns: usize,
@@ -41,6 +52,19 @@ pub fn grid_rows_stretch<T>(
     grid_rows_with(items, columns, gap, true, cell)
 }
 
+/// Internal grid row builder supporting optional equal-height stretching.
+/// # Arguments
+/// * `items` - Items to render.
+/// * `columns` - Number of grid columns.
+/// * `gap` - Gap between cells in points.
+/// * `stretch` - Whether cells stretch to equal row height.
+/// * `cell` - Callback that builds one cell element.
+/// # Returns
+/// A vector of row elements with spacers for incomplete rows.
+/// # Examples
+/// ```rust,ignore
+/// let _ = grid_rows_with(items, columns, gap, stretch, cell);
+/// ```
 fn grid_rows_with<T>(
     items: &[T],
     columns: usize,

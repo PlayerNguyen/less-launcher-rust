@@ -1,7 +1,7 @@
 //! Discovery search field and resource-type button group.
 
 use less_discovery::ResourceType;
-use less_i18n::{self as i18n, Key, Lang};
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{Palette, search_field, segment, segmented_bar, spacing};
 use rune::{El, Tx, row, text};
@@ -9,6 +9,17 @@ use rune::{El, Tx, row, text};
 use super::selects;
 use crate::state::{DiscoveryViewMode, LessState};
 
+/// Renders the Discovery search input for the current query.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `width` - Element width in points.
+/// # Returns
+/// A styled search field element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = search(s, p, width);
+/// ```
 pub(super) fn search(s: &LessState, p: &Palette, width: f32) -> El {
     let lang = s.lang;
     search_field(
@@ -22,6 +33,17 @@ pub(super) fn search(s: &LessState, p: &Palette, width: f32) -> El {
     )
 }
 
+/// Renders the resource type filters, view toggle and sort selector.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// * `overlays` - Overlay element list that receives any open dropdown menus.
+/// # Returns
+/// A toolbar row containing the filter and view controls.
+/// # Examples
+/// ```rust,ignore
+/// let _ = toolbar(s, p, overlays);
+/// ```
 pub(super) fn toolbar(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let mut segmented = segmented_bar(p);
@@ -52,6 +74,16 @@ pub(super) fn toolbar(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El 
         )
 }
 
+/// Renders the Grid/List view mode segmented toggle.
+/// # Arguments
+/// * `s` - Current launcher state.
+/// * `p` - Palette used to theme the output.
+/// # Returns
+/// A segmented control bar for switching view modes.
+/// # Examples
+/// ```rust,ignore
+/// let _ = view_toggle(s, p);
+/// ```
 fn view_toggle(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let mut bar = segmented_bar(p);
@@ -75,6 +107,19 @@ fn view_toggle(s: &LessState, p: &Palette) -> El {
     bar
 }
 
+/// Builds one segmented option button with shared label styling.
+/// # Arguments
+/// * `p` - Palette used to theme the output.
+/// * `key` - Stable element key.
+/// * `label` - Visible label text.
+/// * `active` - Whether the control is selected.
+/// * `on_press` - Press callback invoked with the launcher state and transaction.
+/// # Returns
+/// A clickable segment element.
+/// # Examples
+/// ```rust,ignore
+/// let _ = option_segment(p, key, label, active, on_press);
+/// ```
 fn option_segment(
     p: &Palette,
     key: String,
@@ -95,23 +140,5 @@ fn option_segment(
     )
 }
 
-pub(super) fn type_label(lang: Lang, resource_type: ResourceType) -> &'static str {
-    let key = match resource_type {
-        ResourceType::Mod => Key::DiscoverTypeMod,
-        ResourceType::Resourcepack => Key::DiscoverTypeResourcepack,
-        ResourceType::Datapack => Key::DiscoverTypeDatapack,
-        ResourceType::Shader => Key::DiscoverTypeShader,
-    };
-    i18n::tr(lang, key)
-}
-
-pub(super) fn sort_label(lang: Lang, sort: less_discovery::ResourceSort) -> &'static str {
-    use less_discovery::ResourceSort;
-    let key = match sort {
-        ResourceSort::Relevance => Key::DiscoverSortRelevance,
-        ResourceSort::Downloads => Key::DiscoverSortDownloads,
-        ResourceSort::DatePublished => Key::DiscoverSortDatePublished,
-        ResourceSort::DateUpdated => Key::DiscoverSortDateUpdated,
-    };
-    i18n::tr(lang, key)
-}
+mod labels;
+pub(super) use labels::{sort_label, type_label};
