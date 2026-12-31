@@ -50,18 +50,14 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingIntro => {
             "Pick a username to create your player profile. You can add a Microsoft account or switch instances at any time."
         }
-        Key::OnboardingFooter => "Written in Rust · Rune UI",
         Key::OnboardingProfileMeta => "Offline profile  ·  Stored on this device",
         Key::OnboardingUsernameLabel => "Username",
         Key::OnboardingUsernamePlaceholder => "e.g. Steve_VN",
         Key::OnboardingUsernameHint => "3–16 characters: letters, digits and underscores only.",
         Key::OnboardingSubmitLabel => "Create profile and get started",
-        Key::OnboardingSubmitText => "Create profile & start",
+        Key::OnboardingSubmitText => "Create",
         Key::OnboardingTitle => "Create profile",
         Key::OnboardingSubtitle => "Enter your username to get started.",
-        Key::OnboardingFootnote => {
-            "You can add a Microsoft account from the Accounts tab after entering the app."
-        }
         Key::OnboardingProfilesTitle => "Saved profiles",
         Key::OnboardingProfilesEmpty => "No saved profiles yet. Create one below.",
         Key::OnboardingProfileOpenLabel => "Open profile {name}",

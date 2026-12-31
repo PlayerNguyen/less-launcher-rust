@@ -37,6 +37,8 @@ impl LessState {
             self.app_config.jvm_args.clone()
         };
         let mut settings = AppSettings {
+            language: self.lang.code().to_string(),
+            theme: self.theme,
             width,
             height,
             java_path: java_path.clone(),

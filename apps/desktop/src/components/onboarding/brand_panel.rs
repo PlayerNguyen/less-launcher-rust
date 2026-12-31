@@ -1,10 +1,12 @@
 //! Left editorial panel shared by the onboarding states.
 
 use less_i18n::{self as i18n, Key, Lang};
-use less_ui::{Icon, Palette, control, dot, radius, spacing, text_style, watermark};
+use less_ui::{Palette, control, radius, spacing, text_style};
 use rune::{El, col, el, row, text};
 
 use super::super::logo_mark::logo_mark;
+use super::background::blur_overlay;
+use super::background::onboarding_background;
 
 pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
     let brand = row()
@@ -73,12 +75,6 @@ pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
             text("Less Launcher")
                 .font(text_style::CAPTION)
                 .color(p.faint),
-        )
-        .child(dot(p.dim, 3.0))
-        .child(
-            text(i18n::tr(lang, Key::OnboardingFooter))
-                .font(text_style::CAPTION)
-                .color(p.faint),
         );
 
     col()
@@ -87,17 +83,9 @@ pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
         .h_full()
         .fill(p.bg)
         .clip_rounded(radius::NONE)
-        .child(
-            row()
-                .absolute(0.0, 0.0)
-                .w_full()
-                .h_full()
-                .justify_end()
-                .items_end()
-                .pr(spacing::S3)
-                .pb(spacing::S1)
-                .child(watermark(Icon::Box, 380.0, p.accent_bright.alpha(0.05))),
-        )
+        .child(onboarding_background(p))
+        .child(blur_overlay())
+        .child(readability_scrim(p))
         .child(
             col()
                 .w_full()
@@ -108,4 +96,26 @@ pub(super) fn brand_panel(lang: Lang, p: &Palette) -> El {
                 .child(intro)
                 .child(footer),
         )
+}
+
+/// Soft palette veil that keeps the brand copy and footer readable over the backdrop.
+fn readability_scrim(p: &Palette) -> El {
+    el().key("onboarding-backdrop-scrim")
+        .absolute(0.0, 0.0)
+        .w_full()
+        .h_full()
+        .linear_gradient(
+            std::f32::consts::PI,
+            &[
+                (0.0, p.bg.alpha(0.18)),
+                (0.28, p.bg.alpha(0.10)),
+                (0.44, p.bg.alpha(0.30)),
+                (0.57, p.bg.alpha(0.46)),
+                (0.70, p.bg.alpha(0.54)),
+                (0.84, p.bg.alpha(0.68)),
+                (1.0, p.bg.alpha(0.88)),
+            ],
+        )
+        .a11y_hidden()
+        .inert()
 }
