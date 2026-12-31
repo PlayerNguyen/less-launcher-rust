@@ -1,6 +1,6 @@
 //! Demo profile seeding and first-run onboarding.
 
-use less_core::{Account, Instance, LogLevel, Nav, seed_accounts, validate_username};
+use less_core::{Account, AccountKind, Instance, LogLevel, Nav, seed_accounts, validate_username};
 use less_i18n::{self as i18n, Key};
 use rune::Tx;
 
@@ -72,7 +72,7 @@ impl LessState {
     /// # Returns
     ///
     /// Nothing is returned; on success the profile is persisted and the launcher enters the home
-    /// view, while invalid usernames set `onboarding_error`.
+    /// view, while invalid or duplicate offline usernames set `onboarding_error`.
     ///
     /// # Examples
     ///
@@ -84,6 +84,15 @@ impl LessState {
         let username = self.draft_username.text.trim().to_string();
         if let Err(error) = validate_username(&username) {
             self.onboarding_error = Some(i18n::username_error(self.lang, error).to_string());
+            return;
+        }
+        let taken = self.accounts.iter().any(|account| {
+            account.kind == AccountKind::Offline
+                && account.username.trim().eq_ignore_ascii_case(&username)
+        });
+        if taken {
+            self.onboarding_error =
+                Some(i18n::tr(self.lang, Key::OnboardingUsernameTaken).to_string());
             return;
         }
         self.sync_general_config();

@@ -567,6 +567,7 @@ impl ProfileData {
 
     /// Adds a profile or replaces the existing one with the same id.
     ///
+    /// Offline profile usernames must be unique case-insensitively across other offline profiles.
     /// The first profile added becomes active automatically.
     ///
     /// # Arguments
@@ -575,7 +576,7 @@ impl ProfileData {
     ///
     /// # Returns
     ///
-    /// `Ok(())` after upserting and normalizing active selection, or a validation error.
+    /// `Ok(())` after upserting and normalizing active selection, or a validation/duplicate error.
     ///
     /// # Examples
     ///
@@ -585,6 +586,21 @@ impl ProfileData {
     pub fn upsert(&mut self, profile: Profile) -> Result<()> {
         profile.validate()?;
         let mut profile = profile;
+        if profile.kind == ProfileKind::Offline
+            && self.profiles.iter().any(|existing| {
+                existing.id != profile.id
+                    && existing.kind == ProfileKind::Offline
+                    && existing
+                        .username
+                        .trim()
+                        .eq_ignore_ascii_case(profile.username.trim())
+            })
+        {
+            return Err(Error::InvalidInput(format!(
+                "offline profile username {} already exists",
+                profile.username.trim()
+            )));
+        }
         profile.normalize_instances();
         if let Some(existing) = self.profiles.iter_mut().find(|p| p.id == profile.id) {
             *existing = profile;
@@ -967,6 +983,34 @@ mod tests {
             profile.upsert_instance(invalid),
             Err(Error::MissingField(_))
         ));
+    }
+
+    #[test]
+    fn rejects_duplicate_offline_usernames_but_allows_updates() {
+        let mut data = ProfileData::default();
+        data.upsert(Profile::offline(1, "Steve")).unwrap();
+        assert!(matches!(
+            data.upsert(Profile::offline(2, "Steve")),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            data.upsert(Profile::offline(3, "  sTeVe  ")),
+            Err(Error::InvalidInput(_))
+        ));
+        assert_eq!(data.profiles.len(), 1);
+
+        let mut updated = data.find("acc-offline-1").unwrap().clone();
+        updated.username = "STEVE".into();
+        data.upsert(updated).unwrap();
+        assert_eq!(data.find("acc-offline-1").unwrap().username, "STEVE");
+
+        data.upsert(Profile::new("m1", "steve", ProfileKind::Microsoft, "uuid"))
+            .unwrap();
+        assert!(matches!(
+            data.upsert(Profile::offline(2, "steve")),
+            Err(Error::InvalidInput(_))
+        ));
+        assert_eq!(data.profiles.len(), 2);
     }
 
     #[test]

@@ -70,6 +70,7 @@ pub fn get(key: Key) -> &'static str {
         Key::OnboardingUsernameLabel => "Username",
         Key::OnboardingUsernamePlaceholder => "e.g. Steve_VN",
         Key::OnboardingUsernameHint => "3–16 characters: letters, digits and underscores only.",
+        Key::OnboardingUsernameTaken => "That username is already taken.",
         Key::OnboardingSubmitLabel => "Create profile and get started",
         Key::OnboardingSubmitText => "Create profile & start",
         Key::OnboardingTitle => "Create profile",

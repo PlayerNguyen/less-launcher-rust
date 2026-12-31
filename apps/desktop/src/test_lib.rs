@@ -320,6 +320,34 @@ fn onboarding_rejects_invalid_usernames() {
 }
 
 #[test]
+fn onboarding_rejects_duplicate_offline_usernames() {
+    let mut rt = onboarding_runtime();
+    submit_onboarding(&mut rt, "Miner_01");
+    assert!(rt.state.onboarded);
+    logout_to_onboarding(&mut rt);
+    assert!(!rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 1);
+
+    submit_onboarding(&mut rt, "  miner_01  ");
+    assert!(!rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 1);
+    assert_eq!(
+        rt.state.onboarding_error.as_deref(),
+        Some(less_i18n::tr(
+            rt.state.lang,
+            less_i18n::Key::OnboardingUsernameTaken
+        ))
+    );
+    assert!(rt.find("onboarding-error").is_some());
+    assert!(rt.find("onboarding").is_some());
+
+    submit_onboarding(&mut rt, "Miner_02");
+    assert!(rt.state.onboarded);
+    assert_eq!(rt.state.accounts.len(), 2);
+    assert!(rt.state.onboarding_error.is_none());
+}
+
+#[test]
 fn onboarding_creates_a_profile_with_the_entered_username() {
     let mut rt = onboarding_runtime();
     submit_onboarding(&mut rt, "  Miner_01  ");
