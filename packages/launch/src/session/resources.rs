@@ -16,6 +16,26 @@ use crate::plan::{
 };
 use crate::reporter::Reporter;
 
+/// Downloads base game files, parses the asset index and queues asset objects.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used for all resource downloads.
+/// * `paths` - Resolved application paths for cache and game directories.
+/// * `resolved` - Resolved Minecraft version with library and asset metadata.
+/// * `request` - Launch request providing verification flags and endpoint URLs.
+/// * `cancel` - Shared cancellation flag checked between download tasks.
+/// * `reporter` - Reporter receiving total byte counts, stages and logs.
+///
+/// # Returns
+///
+/// `Ok(())` when every queued resource is downloaded, or an error when cancelled or a download fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// download_resources(&client, &paths, &resolved, &request, &cancel, &mut reporter)?;
+/// ```
 pub(super) fn download_resources(
     client: &HttpClient,
     paths: &AppPaths,

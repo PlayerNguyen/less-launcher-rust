@@ -8,6 +8,25 @@ use rune::{El, Tx, col, row};
 use super::layout::stacked_card;
 use crate::state::LessState;
 
+/// Builds the Java default path and JVM arguments cards for the General settings page.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state supplying the default Java path and JVM arguments.
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize labels and hints.
+///
+/// # Returns
+///
+/// A column layout element containing the Java path card with its detect button and the JVM
+/// arguments card.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let p = Palette::for_theme(state.theme);
+/// let section = java_section(&state, &p, state.lang);
+/// ```
 pub(super) fn java_section(s: &LessState, p: &Palette, lang: Lang) -> El {
     let path_field = less_ui::text_field(
         p,

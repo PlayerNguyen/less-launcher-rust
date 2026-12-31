@@ -15,6 +15,21 @@ use less_core::{AccountKind, Loader, LogLevel, ModpackFilter, ThemeId, UsernameE
 use less_launch::{LaunchPhase, LaunchStage, ProgressSnapshot, format_bytes, format_eta, format_speed};
 
 /// Look up a static message for `lang`.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the message into.
+/// * `key` - Message catalog key identifying the text to look up.
+///
+/// # Returns
+///
+/// The static, localized message string for `key` in `lang`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let text = less_i18n::tr(Lang::En, Key::LaunchButtonIdle);
+/// ```
 pub fn tr(lang: Lang, key: Key) -> &'static str {
     match lang {
         Lang::Vi => catalog_vi::get(key),
@@ -23,6 +38,22 @@ pub fn tr(lang: Lang, key: Key) -> &'static str {
 }
 
 /// Look up a template and fill `{name}` placeholders.
+///
+/// # Arguments
+///
+/// * `lang` - Language to resolve the template in.
+/// * `key` - Message catalog key whose text may contain `{name}` placeholders.
+/// * `args` - Slice of `(placeholder_name, replacement_value)` pairs applied in order.
+///
+/// # Returns
+///
+/// A new `String` with every matching `{name}` placeholder replaced by its value.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let text = less_i18n::tf(Lang::En, Key::SelectInstanceLabel, &[("name", "ATM10")]);
+/// ```
 pub fn tf(lang: Lang, key: Key, args: &[(&str, &str)]) -> String {
     let mut out = tr(lang, key).to_string();
     for (name, value) in args {
@@ -31,12 +62,43 @@ pub fn tf(lang: Lang, key: Key, args: &[(&str, &str)]) -> String {
     out
 }
 
+/// Returns the display label for a mod loader.
+///
+/// # Arguments
+///
+/// * `lang` - Language requested by the caller; currently unused because the loader labels are not localized.
+/// * `loader` - Loader variant to produce a label for.
+///
+/// # Returns
+///
+/// The static display label for `loader`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::loader_label(Lang::En, Loader::Fabric);
+/// ```
 pub fn loader_label(lang: Lang, loader: Loader) -> &'static str {
     let _ = lang;
     loader.label()
 }
 
 /// Localized theme name for settings pickers and summaries.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the theme name into.
+/// * `theme` - Theme variant to label.
+///
+/// # Returns
+///
+/// The static, localized display name for `theme`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::theme_label(Lang::En, ThemeId::Dark);
+/// ```
 pub fn theme_label(lang: Lang, theme: ThemeId) -> &'static str {
     match theme {
         ThemeId::Dark => tr(lang, Key::ThemeDark),
@@ -46,6 +108,21 @@ pub fn theme_label(lang: Lang, theme: ThemeId) -> &'static str {
 }
 
 /// Localized display name for a registered instance provider id.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the provider name into.
+/// * `provider_id` - Stable provider identifier such as `"vanilla"` or `"fabric"`.
+///
+/// # Returns
+///
+/// The localized provider display name, or `provider_id` unchanged when unknown.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let name = less_i18n::provider_label(Lang::En, "fabric");
+/// ```
 pub fn provider_label(lang: Lang, provider_id: &str) -> String {
     match provider_id {
         "vanilla" => tr(lang, Key::WizardVanillaName).to_string(),
@@ -57,6 +134,21 @@ pub fn provider_label(lang: Lang, provider_id: &str) -> String {
 }
 
 /// Localized label for a provider wizard argument id.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the label into.
+/// * `arg_id` - Wizard argument identifier such as `"name"` or `"minecraft_version"`.
+///
+/// # Returns
+///
+/// The localized field label, or `arg_id` unchanged when no translation exists.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::wizard_argument_label(Lang::En, "name");
+/// ```
 pub fn wizard_argument_label(lang: Lang, arg_id: &str) -> String {
     match arg_id {
         "name" => tr(lang, Key::FieldInstanceName).to_string(),
@@ -69,6 +161,21 @@ pub fn wizard_argument_label(lang: Lang, arg_id: &str) -> String {
 }
 
 /// Localized placeholder for a text wizard argument id.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the placeholder into.
+/// * `arg_id` - Wizard argument identifier whose text field is being rendered.
+///
+/// # Returns
+///
+/// The localized placeholder text, or an empty string when the argument has none.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let placeholder = less_i18n::wizard_argument_placeholder(Lang::En, "name");
+/// ```
 pub fn wizard_argument_placeholder(lang: Lang, arg_id: &str) -> String {
     match arg_id {
         "name" => tr(lang, Key::PlaceholderInstanceName).to_string(),
@@ -79,6 +186,22 @@ pub fn wizard_argument_placeholder(lang: Lang, arg_id: &str) -> String {
     }
 }
 
+/// Returns the display label for a modpack filter option.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate non-loader filter labels into.
+/// * `filter` - Modpack filter variant to label.
+///
+/// # Returns
+///
+/// The static display label for `filter` in `lang`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::modpack_filter_label(Lang::En, ModpackFilter::All);
+/// ```
 pub fn modpack_filter_label(lang: Lang, filter: ModpackFilter) -> &'static str {
     match (lang, filter) {
         (_, ModpackFilter::Loader(l)) => l.label(),
@@ -89,16 +212,64 @@ pub fn modpack_filter_label(lang: Lang, filter: ModpackFilter) -> &'static str {
     }
 }
 
+/// Returns the display label for an account kind.
+///
+/// # Arguments
+///
+/// * `lang` - Language requested by the caller; currently unused because account labels are not localized.
+/// * `kind` - Account kind variant to label.
+///
+/// # Returns
+///
+/// The static display label for `kind`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::account_kind_label(Lang::En, AccountKind::Offline);
+/// ```
 pub fn account_kind_label(lang: Lang, kind: AccountKind) -> &'static str {
     let _ = lang;
     kind.label()
 }
 
+/// Returns the display label for a log level.
+///
+/// # Arguments
+///
+/// * `lang` - Language requested by the caller; currently unused because log level labels are not localized.
+/// * `level` - Log level variant to label.
+///
+/// # Returns
+///
+/// The static display label for `level`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::log_level_label(Lang::En, LogLevel::Info);
+/// ```
 pub fn log_level_label(lang: Lang, level: LogLevel) -> &'static str {
     let _ = lang;
     level.label()
 }
 
+/// Returns the localized error message for a username validation failure.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the error message into.
+/// * `error` - Username validation error variant to describe.
+///
+/// # Returns
+///
+/// The static, localized error message for `error`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let message = less_i18n::username_error(Lang::En, UsernameError::Empty);
+/// ```
 pub fn username_error(lang: Lang, error: UsernameError) -> &'static str {
     match error {
         UsernameError::Empty => tr(lang, Key::ErrUsernameEmpty),
@@ -107,6 +278,22 @@ pub fn username_error(lang: Lang, error: UsernameError) -> &'static str {
     }
 }
 
+/// Formats an hour count as a localized playtime label.
+///
+/// # Arguments
+///
+/// * `lang` - Language controlling the unit suffix.
+/// * `hours` - Playtime in hours, formatted with one decimal place.
+///
+/// # Returns
+///
+/// A localized string such as `"12.5 h"` or `"12.5 giờ"`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::playtime_label(Lang::En, 12.5);
+/// ```
 pub fn playtime_label(lang: Lang, hours: f32) -> String {
     match lang {
         Lang::Vi => format!("{hours:.1} giờ"),
@@ -114,6 +301,22 @@ pub fn playtime_label(lang: Lang, hours: f32) -> String {
     }
 }
 
+/// Returns the localized status label for a launch phase.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the status label into.
+/// * `phase` - Launch phase variant to label.
+///
+/// # Returns
+///
+/// The static, localized status label for `phase`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::launch_status_label(Lang::En, LaunchPhase::Idle);
+/// ```
 pub fn launch_status_label(lang: Lang, phase: LaunchPhase) -> &'static str {
     match phase {
         LaunchPhase::Idle => tr(lang, Key::LaunchStatusIdle),
@@ -124,6 +327,22 @@ pub fn launch_status_label(lang: Lang, phase: LaunchPhase) -> &'static str {
     }
 }
 
+/// Returns the localized label for a launch progress stage.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the stage label into.
+/// * `stage` - Launch stage variant to label.
+///
+/// # Returns
+///
+/// The static, localized stage label for `stage`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::launch_stage_label(Lang::En, LaunchStage::Downloading);
+/// ```
 pub fn launch_stage_label(lang: Lang, stage: LaunchStage) -> &'static str {
     match stage {
         LaunchStage::Idle => tr(lang, Key::LaunchStageIdle),
@@ -140,6 +359,21 @@ pub fn launch_stage_label(lang: Lang, stage: LaunchStage) -> &'static str {
 /// Formats byte totals/percentage plus speed/ETA for the active stage.
 ///
 /// Non-network stages omit speed entirely instead of showing a misleading `0 B/s`.
+///
+/// # Arguments
+///
+/// * `lang` - Language used for the ETA suffix text.
+/// * `snapshot` - Progress snapshot describing the current stage, byte counts, speed and ETA.
+///
+/// # Returns
+///
+/// A human-readable progress detail string joining the available parts with `" • "`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let detail = less_i18n::launch_progress_detail(Lang::En, &snapshot);
+/// ```
 pub fn launch_progress_detail(lang: Lang, snapshot: &ProgressSnapshot) -> String {
     let mut parts = Vec::new();
     if snapshot.total_bytes > 0 {
@@ -167,6 +401,22 @@ pub fn launch_progress_detail(lang: Lang, snapshot: &ProgressSnapshot) -> String
     parts.join(" • ")
 }
 
+/// Returns the localized label for the main launch button in a phase.
+///
+/// # Arguments
+///
+/// * `lang` - Language to translate the button label into.
+/// * `phase` - Launch phase variant determining the button text.
+///
+/// # Returns
+///
+/// The static, localized launch button label for `phase`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let label = less_i18n::launch_button_label(Lang::En, LaunchPhase::Idle);
+/// ```
 pub fn launch_button_label(lang: Lang, phase: LaunchPhase) -> &'static str {
     match phase {
         LaunchPhase::Idle => tr(lang, Key::LaunchButtonIdle),

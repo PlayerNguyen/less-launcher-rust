@@ -7,6 +7,22 @@ const NOTCH_STEP: f32 = 16.0;
 const BAR_HEIGHT: f32 = control::LAUNCH_PROGRESS;
 const INNER_HEIGHT: f32 = BAR_HEIGHT - 2.0;
 
+/// Builds the notched progress bar along the top of the launch bar.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for the track, fill and notch colors.
+/// * `percent` - Progress percentage; values over 100 are clamped to 100.
+///
+/// # Returns
+///
+/// A row element rendering the track and proportional fill shapes.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let bar = launch_progress(&palette, 45);
+/// ```
 pub(super) fn launch_progress(p: &Palette, percent: u8) -> El {
     let frac = f32::from(percent.min(100)) / 100.0;
     let border = p.portal_top;
@@ -35,6 +51,25 @@ pub(super) fn launch_progress(p: &Palette, percent: u8) -> El {
         .child(spacer)
 }
 
+/// Builds the track shape with an outer border, inner track and periodic vertical notches.
+///
+/// # Arguments
+///
+/// * `w` - Width of the track in logical pixels.
+/// * `h` - Height of the track in logical pixels.
+/// * `border` - Color of the outermost border rectangle.
+/// * `track` - Background color of the inner track.
+/// * `notch` - Color of the vertical notch lines.
+///
+/// # Returns
+///
+/// The composed `Shape` for the progress track.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let shape = track_shape(200.0, 6.0, border, track, notch);
+/// ```
 fn track_shape(w: f32, h: f32, border: Color, track: Color, notch: Color) -> Shape {
     let mut shape = Shape::new().rect([0.0, 0.0, w, h], border);
     if w > 2.0 && h > 2.0 {
@@ -48,6 +83,26 @@ fn track_shape(w: f32, h: f32, border: Color, track: Color, notch: Color) -> Sha
     shape
 }
 
+/// Builds the fill shape with base fill, top highlight, bottom shadow and vertical notches.
+///
+/// # Arguments
+///
+/// * `w` - Width of the fill in logical pixels.
+/// * `h` - Height of the fill in logical pixels.
+/// * `fill` - Base fill color.
+/// * `highlight` - Color of the top highlight band.
+/// * `shadow` - Color of the bottom shadow band.
+/// * `notch` - Color of the vertical notch lines.
+///
+/// # Returns
+///
+/// The composed `Shape` for the progress fill.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let shape = fill_shape(120.0, 4.0, fill, highlight, shadow, notch);
+/// ```
 fn fill_shape(
     w: f32,
     h: f32,

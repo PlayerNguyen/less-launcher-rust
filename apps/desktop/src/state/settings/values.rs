@@ -6,6 +6,20 @@ use crate::state::LessState;
 
 impl LessState {
     /// Captures the current settings controls as an [`AppSettings`] value.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`AppSettings`] value built from the current language, theme, Java profiles, resolution fields, and toggles.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let settings = state.capture_settings();
+    /// ```
     pub(super) fn capture_settings(&mut self) -> AppSettings {
         self.commit_java_draft();
         let defaults = AppSettings::default();
@@ -44,6 +58,20 @@ impl LessState {
     }
 
     /// Copies settings into the settings view controls.
+    ///
+    /// # Arguments
+    ///
+    /// * `settings` - Settings snapshot to load, including Java profiles, resolution, and toggles.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Overwrites the theme, Java profiles/draft, resolution fields, and toggles in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.apply_settings(&settings);
+    /// ```
     pub(super) fn apply_settings(&mut self, settings: &AppSettings) {
         self.theme = settings.theme;
         self.theme_select_open = false;

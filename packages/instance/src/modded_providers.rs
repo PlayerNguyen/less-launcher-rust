@@ -26,6 +26,21 @@ macro_rules! modded_provider {
         }
 
         impl Default for $name {
+            /// Creates a provider with the default Minecraft version list.
+            ///
+            /// # Arguments
+            ///
+            /// No arguments.
+            ///
+            /// # Returns
+            ///
+            /// A provider equivalent to `Self::new()`.
+            ///
+            /// # Examples
+            ///
+            /// ```rust,ignore
+            /// let provider = ForgeInstanceProvider::default();
+            /// ```
             fn default() -> Self {
                 Self::new()
             }
@@ -33,11 +48,39 @@ macro_rules! modded_provider {
 
         impl $name {
             /// Creates a provider using the built-in fallback Minecraft release list.
+            ///
+            /// # Arguments
+            ///
+            /// No arguments.
+            ///
+            /// # Returns
+            ///
+            /// A provider using the built-in Minecraft versions.
+            ///
+            /// # Examples
+            ///
+            /// ```rust,ignore
+            /// let provider = ForgeInstanceProvider::new();
+            /// ```
             pub fn new() -> Self {
                 Self::with_versions(MINECRAFT_VERSIONS.iter().copied())
             }
 
             /// Creates a provider from an ordered Minecraft version list.
+            ///
+            /// # Arguments
+            ///
+            /// * `versions` - Iterator of Minecraft version strings, newest first.
+            ///
+            /// # Returns
+            ///
+            /// A provider with normalized, deduplicated versions.
+            ///
+            /// # Examples
+            ///
+            /// ```rust,ignore
+            /// let provider = ForgeInstanceProvider::with_versions(["1.21.4"]);
+            /// ```
             pub fn with_versions<I, S>(versions: I) -> Self
             where
                 I: IntoIterator<Item = S>,
@@ -50,14 +93,60 @@ macro_rules! modded_provider {
         }
 
         impl InstanceProvider for $name {
+            /// Returns the stable provider id.
+            ///
+            /// # Arguments
+            ///
+            /// No arguments.
+            ///
+            /// # Returns
+            ///
+            /// The static provider id string for this loader.
+            ///
+            /// # Examples
+            ///
+            /// ```rust,ignore
+            /// let id = provider.id();
+            /// ```
             fn id(&self) -> &'static str {
                 $id
             }
 
+            /// Builds the provider's creation wizard definition.
+            ///
+            /// # Arguments
+            ///
+            /// No arguments.
+            ///
+            /// # Returns
+            ///
+            /// An [`InstanceWizard`] with name, Minecraft version and optional loader fields.
+            ///
+            /// # Examples
+            ///
+            /// ```rust,ignore
+            /// let wizard = provider.wizard();
+            /// ```
             fn wizard(&self) -> InstanceWizard {
                 modded_wizard(&self.versions, $arg)
             }
 
+            /// Validates wizard values and builds an instance specification.
+            ///
+            /// # Arguments
+            ///
+            /// * `instance_id` - Identifier to assign to the new instance.
+            /// * `values` - Wizard field values submitted by the user.
+            ///
+            /// # Returns
+            ///
+            /// A validated [`InstanceSpec`], or an error when required values are missing or invalid.
+            ///
+            /// # Examples
+            ///
+            /// ```rust,ignore
+            /// let spec = provider.create_spec("my-instance", &values)?;
+            /// ```
             fn create_spec(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec> {
                 modded_spec(instance_id, values, &self.versions, $loader, $id, $arg)
             }

@@ -26,6 +26,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: latest
     - name: Write job summary
       shell: bash
       env:
@@ -35,4 +38,4 @@ runs:
         SUMMARY_METRICS: ${{ inputs.metrics }}
         SUMMARY_DETAILS: ${{ inputs.details }}
         SUMMARY_FILES: ${{ inputs.files }}
-      run: node scripts/job-summary.mjs
+      run: bun scripts/job-summary/index.ts

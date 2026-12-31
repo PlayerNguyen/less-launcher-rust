@@ -2,6 +2,21 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 /// Detects the OS version string used by Mojang `rules.os.version`.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// `Some` containing the detected OS version string when it can be determined, or `None` when
+/// detection fails or produces an empty value. The result is cached for the process lifetime.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let version = detect_os_version();
+/// ```
 pub(super) fn detect_os_version() -> Option<String> {
     static VERSION: OnceLock<Option<String>> = OnceLock::new();
     VERSION
@@ -34,6 +49,21 @@ pub(super) fn detect_os_version() -> Option<String> {
         .clone()
 }
 
+/// Creates a command that does not open a console window on Windows.
+///
+/// # Arguments
+///
+/// * `program` - Program name or path to execute.
+///
+/// # Returns
+///
+/// A [`Command`] configured with the `CREATE_NO_WINDOW` creation flag.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let command = hidden_command("cmd");
+/// ```
 #[cfg(windows)]
 fn hidden_command(program: &str) -> Command {
     use std::os::windows::process::CommandExt;
@@ -45,6 +75,21 @@ fn hidden_command(program: &str) -> Command {
     command
 }
 
+/// Creates a command for non-Windows platforms, where hiding the console is unnecessary.
+///
+/// # Arguments
+///
+/// * `program` - Program name or path to execute.
+///
+/// # Returns
+///
+/// A plain [`Command`] for the given program.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let command = hidden_command("cmd");
+/// ```
 #[cfg(not(windows))]
 fn hidden_command(program: &str) -> Command {
     Command::new(program)

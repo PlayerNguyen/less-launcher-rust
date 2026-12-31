@@ -7,6 +7,21 @@ use less_instance::VANILLA_PROVIDER_ID;
 use crate::state::{Dialog, LessState, ToastKind};
 
 impl LessState {
+    /// Opens a dialog and prepares its associated draft state.
+    ///
+    /// # Arguments
+    ///
+    /// * `dialog` - The dialog to open, or `Dialog::None` to close any dialog.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; transient dialog state is reset and invalid requests close the dialog.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.open_dialog(Dialog::CreateInstance);
+    /// ```
     pub fn open_dialog(&mut self, dialog: Dialog) {
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();
@@ -68,6 +83,21 @@ impl LessState {
         self.dialog = dialog;
     }
 
+    /// Closes the active dialog and clears transient dialog state.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; closing release notes also records them as seen.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.close_dialog();
+    /// ```
     pub fn close_dialog(&mut self) {
         let was_release_notes = self.dialog == Dialog::ReleaseNotes;
         self.dialog = Dialog::None;
@@ -85,6 +115,21 @@ impl LessState {
         }
     }
 
+    /// Toggles the draft account kind between offline and Microsoft.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the draft account kind is switched.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.cycle_draft_account_kind();
+    /// ```
     pub fn cycle_draft_account_kind(&mut self) {
         self.draft_account_kind = match self.draft_account_kind {
             AccountKind::Offline => AccountKind::Microsoft,

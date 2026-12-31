@@ -8,13 +8,13 @@
 //! - Tests are not kept inline in source files; they belong in a sibling `test_<name>.rs` file.
 //!
 //! Usage:
-//!   bun scripts/check-rust-rules.ts
-//!   bun scripts/check-rust-rules.ts --base <git-ref>   # check Rust files added since <git-ref>
+//!   bun scripts/check-rust-rules/index.ts
+//!   bun scripts/check-rust-rules/index.ts --base <git-ref>   # check Rust files added since <git-ref>
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = join(import.meta.dir, "../..");
 const MAX_LINES = 150;
 const BARREL_NAMES = new Set(["mod.rs", "lib.rs", "index.rs"]);
 const IGNORED_DIRS = new Set(["target", "node_modules", ".git", ".tmp"]);
@@ -23,9 +23,9 @@ const INLINE_TEST_MODULE_RE =
   /#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\](?:\s*#\s*\[[^\]]*\])*\s*mod\s+\w+\s*\{/;
 const TEST_ATTRIBUTE_RE = /#\s*\[\s*test\s*\]/;
 
-type Violation = { file: string; rule: string; message: string };
+export type Violation = { file: string; rule: string; message: string };
 
-function parseArgs(argv: string[]): { base?: string } {
+export function parseArgs(argv: string[]): { base?: string } {
   let base: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -36,7 +36,7 @@ function parseArgs(argv: string[]): { base?: string } {
         throw new Error("--base requires a git ref");
       }
     } else if (arg === "--help" || arg === "-h") {
-      console.log("Usage: bun scripts/check-rust-rules.ts [--base <git-ref>]");
+      console.log("Usage: bun scripts/check-rust-rules/index.ts [--base <git-ref>]");
       process.exit(0);
     } else {
       throw new Error(`unknown argument: ${arg}`);
@@ -97,7 +97,7 @@ function listAddedRustFiles(base: string): string[] {
     .filter((file) => existsSync(file));
 }
 
-function lineCount(file: string): number {
+export function lineCount(file: string): number {
   const content = readFileSync(file, "utf8");
   if (content.length === 0) {
     return 0;
@@ -110,7 +110,7 @@ function displayPath(file: string): string {
   return relative(ROOT, file).split(sep).join("/");
 }
 
-function checkFile(file: string, violations: Violation[]): void {
+export function checkFile(file: string, violations: Violation[]): void {
   const rel = displayPath(file);
   const name = basename(file);
   const dir = dirname(file);
@@ -163,7 +163,7 @@ function checkFile(file: string, violations: Violation[]): void {
   }
 }
 
-function main(): void {
+export function main(): void {
   const { base } = parseArgs(process.argv.slice(2));
   const usableBase = base && !/^0+$/.test(base) ? base : undefined;
   const files = usableBase ? listAddedRustFiles(usableBase) : listAllRustFiles();
@@ -184,4 +184,6 @@ function main(): void {
   process.exit(1);
 }
 
-main();
+if (import.meta.main) {
+  main();
+}

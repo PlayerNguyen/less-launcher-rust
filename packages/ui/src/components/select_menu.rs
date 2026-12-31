@@ -7,6 +7,24 @@ use crate::{Icon, Palette, control, elevation, icon, radius, spacing, text_style
 use super::SelectSpec;
 
 /// Scrim + anchored dropdown menu overlays for an open [`SelectSpec`].
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying menu surfaces, borders and colors.
+/// * `spec` - Select state, options, current value and anchor key.
+/// * `on_close` - Callback invoked when the scrim or Escape closes the menu.
+/// * `on_choose` - Callback invoked with the chosen option value.
+///
+/// # Returns
+///
+/// A vector containing the scrim and anchored menu elements, or an empty vector when closed or
+/// without options.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let overlays = select_overlays(&palette, &spec, |s: &mut State, _tx| s.close(), |s: &mut State, value, _tx| s.choose(value));
+/// ```
 pub fn select_overlays<S: 'static>(
     p: &Palette,
     spec: &SelectSpec,

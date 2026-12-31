@@ -1,7 +1,6 @@
-#!/usr/bin/env node
 //! Writes a Markdown job summary for GitHub Actions (`$GITHUB_STEP_SUMMARY`).
 //!
-//! Usage: `node scripts/job-summary.mjs`
+//! Usage: `bun scripts/job-summary/index.ts`
 //!
 //! Environment variables:
 //! - `SUMMARY_TITLE`        Job display name (required).
@@ -15,13 +14,43 @@
 //! Standard `GITHUB_*` variables add workflow, run, ref, commit and actor context.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 
 const MAX_LOG_LINES = 80;
 const MAX_LOG_CHARS = 8000;
 const MAX_DETAILS_CHARS = 8000;
 
-const STATUS_EMOJI = {
+export type Pair = [string, string];
+
+export type SummaryFile = {
+  label: string;
+  content: string;
+};
+
+export type JobContext = {
+  workflow?: string;
+  runId?: string;
+  runNumber?: string;
+  runAttempt?: string;
+  serverUrl?: string;
+  repository?: string;
+  ref?: string;
+  refName?: string;
+  sha?: string;
+  actor?: string;
+  eventName?: string;
+};
+
+export type JobSummaryModel = {
+  title?: string;
+  status?: string;
+  steps?: Pair[];
+  metrics?: Pair[];
+  details?: string;
+  files?: SummaryFile[];
+  context?: JobContext;
+};
+
+const STATUS_EMOJI: Record<string, string> = {
   success: "✅",
   failure: "❌",
   cancelled: "⏹️",
@@ -29,14 +58,14 @@ const STATUS_EMOJI = {
   neutral: "➖",
 };
 
-export function stripAnsi(value) {
+export function stripAnsi(value: unknown): string {
   return String(value ?? "")
     .replace(/\u001b\][^\u0007]*(?:\u0007|\u001b\\)/g, "")
     .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
 }
 
-export function parsePairs(value) {
-  const pairs = [];
+export function parsePairs(value: unknown): Pair[] {
+  const pairs: Pair[] = [];
   for (const rawLine of String(value ?? "").split(/\r?\n/)) {
     const line = rawLine.trim();
     const separator = line.indexOf("=");
@@ -48,24 +77,31 @@ export function parsePairs(value) {
   return pairs;
 }
 
-export function badge(status) {
+export function badge(status: unknown): string {
   const normalized = String(status ?? "").trim().toLowerCase();
   if (!normalized) return "➖ not run";
   return `${STATUS_EMOJI[normalized] ?? "➖"} ${normalized}`;
 }
 
-function escapeCell(value) {
-  return String(value ?? "").replace(/\r?\n/g, "<br>").replace(/\|/g, "\\|").trim();
+function escapeCell(value: unknown): string {
+  return String(value ?? "")
+    .replace(/\r?\n/g, "<br>")
+    .replace(/\|/g, "\\|")
+    .trim();
 }
 
-function escapeHtml(value) {
+function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
 
-export function truncateLog(content, maxLines = MAX_LOG_LINES, maxChars = MAX_LOG_CHARS) {
+export function truncateLog(
+  content: unknown,
+  maxLines = MAX_LOG_LINES,
+  maxChars = MAX_LOG_CHARS,
+): string {
   const lines = stripAnsi(content).replace(/\r\n?/g, "\n").replace(/\s+$/, "").split("\n");
   let selected = lines;
   if (lines.length > maxLines) {
@@ -80,13 +116,13 @@ export function truncateLog(content, maxLines = MAX_LOG_LINES, maxChars = MAX_LO
   return text;
 }
 
-function fenceFor(content) {
+function fenceFor(content: string): string {
   const runs = Array.from(content.matchAll(/`+/g), (match) => match[0].length);
   return "`".repeat(Math.max(3, ...runs.map((length) => length + 1)));
 }
 
-export function renderContext(context, status) {
-  const rows = [["Status", badge(status)]];
+export function renderContext(context: JobContext, status: string): string {
+  const rows: Pair[] = [["Status", badge(status)]];
   const server = context.serverUrl ?? "";
   const repo = context.repository ?? "";
   const workflow = context.workflow ?? "";
@@ -120,7 +156,7 @@ export function renderContext(context, status) {
   return lines.join("\n");
 }
 
-export function renderJobSummary(model) {
+export function renderJobSummary(model: JobSummaryModel): string {
   const {
     title,
     status = "success",
@@ -138,7 +174,9 @@ export function renderJobSummary(model) {
   const visibleMetrics = metrics.filter(([, value]) => String(value ?? "").trim().length > 0);
   if (visibleMetrics.length > 0) {
     lines.push("### Highlights", "", "| Metric | Value |", "| --- | --- |");
-    for (const [key, value] of visibleMetrics) lines.push(`| ${escapeCell(key)} | ${escapeCell(value)} |`);
+    for (const [key, value] of visibleMetrics) {
+      lines.push(`| ${escapeCell(key)} | ${escapeCell(value)} |`);
+    }
     lines.push("");
   }
 
@@ -178,11 +216,11 @@ export function renderJobSummary(model) {
 }
 
 export function readSummaryFiles(
-  pairs,
-  readFile = (path) => readFileSync(path, "utf8"),
-  exists = existsSync,
-) {
-  const files = [];
+  pairs: Pair[],
+  readFile: (path: string) => string = (path) => readFileSync(path, "utf8"),
+  exists: (path: string) => boolean = existsSync,
+): SummaryFile[] {
+  const files: SummaryFile[] = [];
   for (const [label, path] of pairs) {
     if (!path || !exists(path)) continue;
     try {
@@ -194,7 +232,7 @@ export function readSummaryFiles(
   return files;
 }
 
-export function modelFromEnv(env) {
+export function modelFromEnv(env: Record<string, string | undefined>): JobSummaryModel {
   return {
     title: env.SUMMARY_TITLE || env.GITHUB_JOB || "Job summary",
     status: env.SUMMARY_STATUS || "success",
@@ -218,7 +256,7 @@ export function modelFromEnv(env) {
   };
 }
 
-export function writeSummary(markdown, env = process.env) {
+export function writeSummary(markdown: string, env = process.env): boolean {
   const target = env.GITHUB_STEP_SUMMARY;
   if (!target) {
     process.stdout.write(markdown);
@@ -228,7 +266,7 @@ export function writeSummary(markdown, env = process.env) {
   return true;
 }
 
-function main() {
+function main(): void {
   const env = process.env;
   const markdown = renderJobSummary(modelFromEnv(env));
   if (writeSummary(markdown, env)) {
@@ -236,7 +274,7 @@ function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   try {
     main();
   } catch (error) {

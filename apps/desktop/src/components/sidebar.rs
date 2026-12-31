@@ -13,6 +13,21 @@ use super::nav_item::nav_item;
 use crate::state::LessState;
 
 /// Renders the sidebar account dropdown menu when it is open.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active account and language.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// A vector containing the menu scrim and account menu elements.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let elements = account_menu(&state, &p);
+/// ```
 pub(crate) fn account_menu(s: &LessState, p: &Palette) -> Vec<El> {
     account_menu::menu(s, p)
 }
@@ -27,6 +42,21 @@ const SIDEBAR_COMPACT_WIDTH: f32 = if cfg!(target_os = "macos") {
 /// Matches the 1 pt divider plus the launch bar (progress track + controls) at the bottom.
 const SIDEBAR_FOOTER_HEIGHT: f32 = control::SIDEBAR_FOOTER;
 
+/// Returns the sidebar width for the expanded or compact layout.
+///
+/// # Arguments
+///
+/// * `compact` - Whether the sidebar is rendered in compact mode.
+///
+/// # Returns
+///
+/// The sidebar width in logical pixels, accounting for the macOS traffic lights when compact.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let width = sidebar_width(true);
+/// ```
 pub(crate) fn sidebar_width(compact: bool) -> f32 {
     if compact {
         SIDEBAR_COMPACT_WIDTH
@@ -35,6 +65,22 @@ pub(crate) fn sidebar_width(compact: bool) -> f32 {
     }
 }
 
+/// Builds the left navigation sidebar with workspace header, nav items and account card.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing navigation, compact mode, language and logs.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// A column element representing the full sidebar with its footer account card.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let sidebar = sidebar(&state, &p);
+/// ```
 pub(crate) fn sidebar(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let compact = s.sidebar_compact;

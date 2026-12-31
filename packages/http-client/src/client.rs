@@ -18,12 +18,42 @@ pub struct HttpClient {
 }
 
 impl Default for HttpClient {
+    /// Creates a default HTTP client.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`HttpClient`] equivalent to [`HttpClient::new`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let client = HttpClient::default();
+    /// ```
     fn default() -> Self {
         Self::new()
     }
 }
 
 impl HttpClient {
+    /// Creates a blocking HTTP client with metadata and download agents.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A configured [`HttpClient`] with short metadata timeouts and a long download timeout.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let client = HttpClient::new();
+    /// ```
     pub fn new() -> Self {
         let metadata_agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(METADATA_TIMEOUT))
@@ -43,6 +73,20 @@ impl HttpClient {
     }
 
     /// Fetches a small text/JSON document, failing on non-2xx status.
+    ///
+    /// # Arguments
+    ///
+    /// * `url` - Absolute URL to fetch with a GET request.
+    ///
+    /// # Returns
+    ///
+    /// The response body as text, or an error on transport or non-2xx HTTP status.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let body = client.get_text("https://example.com/data.json")?;
+    /// ```
     pub fn get_text(&self, url: &str) -> Result<String> {
         let mut response = self
             .metadata_agent
@@ -53,6 +97,23 @@ impl HttpClient {
     }
 
     /// Fetches JSON and verifies an optional SHA1/size against the raw body bytes.
+    ///
+    /// # Arguments
+    ///
+    /// * `url` - Absolute URL of the JSON document.
+    /// * `expected_sha1` - Optional expected SHA-1 hex digest of the response body.
+    /// * `expected_size` - Optional expected body length in bytes.
+    ///
+    /// # Returns
+    ///
+    /// The deserialized JSON value, or an error on HTTP failure, verification mismatch or parse
+    /// error.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let manifest: VersionManifest = client.get_json_verified(url, Some(sha1), Some(size))?;
+    /// ```
     pub fn get_json_verified<T: serde::de::DeserializeOwned>(
         &self,
         url: &str,
@@ -80,6 +141,22 @@ impl HttpClient {
         Ok(serde_json::from_str(&body)?)
     }
 
+    /// Sends a form-encoded POST request and returns the response body.
+    ///
+    /// # Arguments
+    ///
+    /// * `url` - Absolute URL to post the form to.
+    /// * `form` - Ordered key/value pairs to encode as `application/x-www-form-urlencoded`.
+    ///
+    /// # Returns
+    ///
+    /// The response body as text, or an error on transport or non-2xx HTTP status.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let body = client.post_form(url, &[("grant_type", "refresh_token")])?;
+    /// ```
     pub fn post_form(&self, url: &str, form: &[(&str, &str)]) -> Result<String> {
         let mut response = self
             .metadata_agent
@@ -90,6 +167,21 @@ impl HttpClient {
     }
 
     /// POST form and return the status code and body regardless of HTTP error status.
+    ///
+    /// # Arguments
+    ///
+    /// * `url` - Absolute URL to post the form to.
+    /// * `form` - Ordered key/value pairs to encode as a form body.
+    ///
+    /// # Returns
+    ///
+    /// A tuple of the numeric HTTP status code and the response body text.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let (status, body) = client.post_form_status(url, &[("code", device_code)])?;
+    /// ```
     pub fn post_form_status(
         &self,
         url: &str,
@@ -109,6 +201,22 @@ impl HttpClient {
     }
 }
 
+/// Reads a response body and fails when the HTTP status is not successful.
+///
+/// # Arguments
+///
+/// * `response` - HTTP response whose body should be read.
+/// * `url` - Request URL included in error messages.
+///
+/// # Returns
+///
+/// The response body text when the status is 2xx, or an error otherwise.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let body = read_success_body(&mut response, url)?;
+/// ```
 fn read_success_body(response: &mut ureq::http::Response<ureq::Body>, url: &str) -> Result<String> {
     let status = response.status().as_u16();
     let body = response

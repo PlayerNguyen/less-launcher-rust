@@ -20,6 +20,24 @@ use crate::runtime::{ensure_java_executable, resolve_java_runtime};
 use super::resources::download_resources;
 use super::start::launch_game;
 
+/// Runs the launch worker and reports failures through the reporter.
+///
+/// # Arguments
+///
+/// * `request` - Launch request describing the instance and launch options.
+/// * `tx` - Sender used to emit [`LaunchUpdate`] events to the session.
+/// * `cancel` - Shared cancellation flag checked throughout the launch.
+/// * `child_slot` - Shared slot storing the spawned child process handle.
+///
+/// # Returns
+///
+/// Nothing is returned; progress, logs and terminal status are sent over `tx`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// run_worker(request, tx, cancel, child_slot);
+/// ```
 pub(super) fn run_worker(
     request: LaunchRequest,
     tx: Sender<LaunchUpdate>,
@@ -35,6 +53,25 @@ pub(super) fn run_worker(
     }
 }
 
+/// Resolves the version, downloads resources and launches the game for a request.
+///
+/// # Arguments
+///
+/// * `request` - Launch request describing the instance, endpoints and launch options.
+/// * `tx` - Sender used to forward launch updates to the session.
+/// * `cancel` - Shared cancellation flag checked between launch stages.
+/// * `child_slot` - Shared slot storing the spawned child process handle.
+/// * `reporter` - Reporter receiving phase, stage, log and finish events.
+///
+/// # Returns
+///
+/// `Ok(())` when the launch completes or is cancelled, or an error describing the failed stage.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// execute_launch(&request, &tx, &cancel, &child_slot, &mut reporter)?;
+/// ```
 fn execute_launch(
     request: &LaunchRequest,
     tx: &Sender<LaunchUpdate>,

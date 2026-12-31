@@ -36,11 +36,41 @@ pub struct Release {
 
 impl Release {
     /// Returns the asset with the exact `name`, if present.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - Exact asset file name to look up.
+    ///
+    /// # Returns
+    ///
+    /// A reference to the matching [`ReleaseAsset`], or `None` when no asset matches.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let checksum_asset = release.asset("SHA256SUMS.txt");
+    /// ```
     pub fn asset(&self, name: &str) -> Option<&ReleaseAsset> {
         self.assets.iter().find(|asset| asset.name == name)
     }
 
     /// Returns `true` for published, non-prerelease releases.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the release is neither a draft nor a prerelease.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// if release.is_stable() {
+    ///     println!("stable {}", release.tag);
+    /// }
+    /// ```
     pub fn is_stable(&self) -> bool {
         !self.draft && !self.prerelease
     }

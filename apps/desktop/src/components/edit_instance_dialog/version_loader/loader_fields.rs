@@ -11,6 +11,23 @@ use crate::components::read_only_row::read_only_row;
 use crate::components::selectable_title::selectable_title;
 use crate::state::LessState;
 
+/// Renders a small colored loader icon tile.
+///
+/// # Arguments
+///
+/// * `p` - Active UI palette.
+/// * `loader` - Mod loader whose visual style is shown.
+/// * `dimmed` - Whether to render the tile with reduced opacity.
+///
+/// # Returns
+///
+/// A square element containing the loader icon.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let tile = loader_tile(&palette, Loader::Fabric, false);
+/// ```
 fn loader_tile(p: &Palette, loader: less_core::Loader, dimmed: bool) -> El {
     let (glyph, hue) = loader_visual(loader, p);
     let hue = if dimmed { hue.alpha(0.55) } else { hue };
@@ -22,6 +39,23 @@ fn loader_tile(p: &Palette, loader: less_core::Loader, dimmed: bool) -> El {
         .child(icon(glyph, 15.0, hue))
 }
 
+/// Builds a read-only row showing the current loader when it is no longer available.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state including the instance-edit draft.
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for the unsupported-loader message.
+///
+/// # Returns
+///
+/// `Some` row element when the draft loader is unsupported, otherwise `None`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let row = current_unsupported_row(&state, &palette, lang);
+/// ```
 fn current_unsupported_row(s: &LessState, p: &Palette, lang: Lang) -> Option<El> {
     let draft = s.instance_edit.as_ref()?;
     if available_loaders().contains(&draft.loader) {
@@ -46,6 +80,24 @@ fn current_unsupported_row(s: &LessState, p: &Palette, lang: Lang) -> Option<El>
     )
 }
 
+/// Renders the selectable mod-loader cards for the edit-instance dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state including the instance-edit draft.
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for loader labels.
+///
+/// # Returns
+///
+/// A column element containing the loader heading, optional unsupported current-loader row and
+/// selectable loader cards.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let fields = loader_fields(&state, &palette, lang);
+/// ```
 pub(super) fn loader_fields(s: &LessState, p: &Palette, lang: Lang) -> El {
     let Some(draft) = &s.instance_edit else {
         return col();

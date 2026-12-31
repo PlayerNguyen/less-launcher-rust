@@ -9,6 +9,25 @@ use super::{MicrosoftAuthenticator, check_cancelled};
 impl MicrosoftAuthenticator {
     /// Completes the entire device-code flow, invoking `on_code` so the worker/UI can display the
     /// verification URL and user code while polling.
+    ///
+    /// # Arguments
+    ///
+    /// * `on_code` - Callback invoked once with the device-code response so the UI can show the
+    ///   verification URL and user code.
+    /// * `cancel` - Cancellation flag checked during polling.
+    ///
+    /// # Returns
+    ///
+    /// The authenticated [`MicrosoftSession`], or an error when the flow is cancelled or fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let session = authenticator.authenticate_device_code(
+    ///     |device| println!("Enter {} at {}", device.user_code, device.verification_uri),
+    ///     &cancel,
+    /// )?;
+    /// ```
     pub fn authenticate_device_code<F>(
         &self,
         mut on_code: F,
@@ -24,6 +43,23 @@ impl MicrosoftAuthenticator {
     }
 
     /// Completes Xbox -> XSTS -> Minecraft -> profile from an OAuth token response.
+    ///
+    /// # Arguments
+    ///
+    /// * `token` - The Microsoft OAuth token response carrying an access token and refresh token.
+    /// * `cancel` - Cancellation flag checked between authentication steps.
+    ///
+    /// # Returns
+    ///
+    /// A [`MicrosoftSession`] populated from the Minecraft profile and tokens, or an error when any
+    /// step fails or the flow is cancelled.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let session = authenticator.session_from_ms_token(token, &cancel)?;
+    /// println!("Signed in as {}", session.username);
+    /// ```
     pub fn session_from_ms_token(
         &self,
         token: MicrosoftTokenResponse,
@@ -55,6 +91,20 @@ impl MicrosoftAuthenticator {
     }
 
     /// Convenience helper used by tests/mock servers: completes from an already-issued token.
+    ///
+    /// # Arguments
+    ///
+    /// * `access_token` - An already-issued Microsoft OAuth access token to exchange.
+    ///
+    /// # Returns
+    ///
+    /// The authenticated [`MicrosoftSession`], or an error when the downstream steps fail.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let session = authenticator.finish_with_ms_token("eyJ...")?;
+    /// ```
     pub fn finish_with_ms_token(&self, access_token: &str) -> Result<MicrosoftSession> {
         let cancel = AtomicBool::new(false);
         self.session_from_ms_token(

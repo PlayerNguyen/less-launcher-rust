@@ -15,6 +15,21 @@ impl LaunchSession {
     /// Legacy timed simulation used by scene snapshots and existing tests.
     ///
     /// For the real manifest-driven launch use [`LaunchSession::begin_request`].
+    ///
+    /// # Arguments
+    ///
+    /// * `now` - Current clock time in seconds used to schedule the next simulated step.
+    /// * `inst` - Instance metadata used to build the simulated launch steps.
+    ///
+    /// # Returns
+    ///
+    /// The first simulated [`LaunchUpdate`], or `None` when the session is not idle.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = session.begin(0.0, &instance);
+    /// ```
     pub fn begin(&mut self, now: f64, inst: &Instance) -> Option<LaunchUpdate> {
         if self.phase != LaunchPhase::Idle {
             return None;
@@ -36,6 +51,21 @@ impl LaunchSession {
     ///
     /// Returns immediately with a `Preparing` update. Progress and logs arrive through
     /// [`LaunchSession::poll`].
+    ///
+    /// # Arguments
+    ///
+    /// * `_now` - Unused clock time kept for signature compatibility with the simulated flow.
+    /// * `request` - Launch request describing the instance and launch options.
+    ///
+    /// # Returns
+    ///
+    /// The initial `Preparing` log [`LaunchUpdate`], or `None` when a launch is already active.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = session.begin_request(0.0, request);
+    /// ```
     pub fn begin_request(&mut self, _now: f64, request: LaunchRequest) -> Option<LaunchUpdate> {
         if self.phase != LaunchPhase::Idle || self.rx.is_some() {
             return None;
@@ -72,6 +102,20 @@ impl LaunchSession {
     }
 
     /// Stops a running session, or cancels a launch still in progress, without blocking.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A finished [`LaunchUpdate`] reporting the reset to idle, or `None` when already idle.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let update = session.stop();
+    /// ```
     pub fn stop(&mut self) -> Option<LaunchUpdate> {
         if self.phase == LaunchPhase::Idle {
             return None;

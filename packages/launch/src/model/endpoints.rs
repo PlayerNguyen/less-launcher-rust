@@ -17,6 +17,22 @@ pub struct LaunchEndpoints {
 }
 
 impl Default for LaunchEndpoints {
+    /// Creates endpoints pointing at the official Minecraft and loader services.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`LaunchEndpoints`] value populated with the default manifest, resource, library, Java
+    /// runtime, Adoptium, Fabric, Forge and NeoForge URLs.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let endpoints = LaunchEndpoints::default();
+    /// ```
     fn default() -> Self {
         LaunchEndpoints {
             manifest_url: less_minecraft::endpoints::VERSION_MANIFEST_URL.to_string(),

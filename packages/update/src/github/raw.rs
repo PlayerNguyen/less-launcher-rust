@@ -31,6 +31,23 @@ pub(super) struct RawAsset {
     pub size: u64,
 }
 
+/// Converts a raw GitHub release payload into a [`Release`] when its tag is semver.
+///
+/// # Arguments
+///
+/// * `raw` - Deserialized GitHub release JSON payload.
+///
+/// # Returns
+///
+/// `Some(Release)` with parsed version and non-empty assets, or `None` when the tag cannot be
+/// parsed as a semantic version.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let release = parse_release(raw_release);
+/// assert!(release.is_some());
+/// ```
 pub(super) fn parse_release(raw: RawRelease) -> Option<Release> {
     let version = Version::parse(&raw.tag_name).ok()?;
     let assets = raw

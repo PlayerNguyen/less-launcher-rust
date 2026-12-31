@@ -6,6 +6,22 @@ use less_error::{Error, Result};
 ///
 /// Also rejects paths whose canonical root would escape `root` (preventing path traversal from
 /// malicious version/asset metadata).
+///
+/// # Arguments
+///
+/// * `root` - Trusted base directory.
+/// * `relative` - Relative path supplied by metadata or callers.
+///
+/// # Returns
+///
+/// The joined path inside `root`, or `Error::InvalidInput` for empty, absolute or traversing
+/// paths.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let path = safe_join(Path::new("/data/libraries"), "com/example/lib.jar")?;
+/// ```
 pub fn safe_join(root: &Path, relative: &str) -> Result<PathBuf> {
     if relative.trim().is_empty() {
         return Err(Error::InvalidInput("empty relative path".into()));
@@ -37,6 +53,22 @@ pub fn safe_join(root: &Path, relative: &str) -> Result<PathBuf> {
 }
 
 /// Validates a single path component (no separators, traversal or empty names).
+///
+/// # Arguments
+///
+/// * `value` - Candidate path component such as an instance id or file name.
+/// * `what` - Field description included in validation error messages.
+///
+/// # Returns
+///
+/// An owned copy of `value`, or `Error::InvalidInput` when it contains separators, NUL or
+/// traversal components.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let id = safe_component("vanilla-1", "instance id")?;
+/// ```
 pub fn safe_component(value: &str, what: &str) -> Result<String> {
     if value.is_empty()
         || value == "."

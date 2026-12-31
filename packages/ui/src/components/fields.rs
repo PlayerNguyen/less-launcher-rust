@@ -6,6 +6,24 @@ use rune::{Align, Color, El, auto_grow, col, row, text, text_input};
 use crate::{Icon, Palette, control, icon, radius, spacing, text_style};
 
 /// Form field wrapper: label, optional help text, control and optional error.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for label/help/error colors.
+/// * `label` - Field label shown above the control.
+/// * `help` - Optional helper text shown under the control.
+/// * `error` - Optional validation error shown instead of/below help.
+/// * `control` - Input element rendered between label and help text.
+///
+/// # Returns
+///
+/// A vertical Rune column containing the wrapped form field.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = form_field(&palette, "Name", Some("Shown in-game"), None, input);
+/// ```
 pub fn form_field(
     p: &Palette,
     label: &str,
@@ -28,6 +46,26 @@ pub fn form_field(
 }
 
 /// Shared single-line input with tokenized box metrics.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for field colors and borders.
+/// * `edit` - Current `TextEdit` state rendered by the input.
+/// * `key` - Stable element key.
+/// * `label` - Accessibility label for the input.
+/// * `placeholder` - Placeholder copy shown when empty.
+/// * `style` - Typography preset for the input text.
+/// * `lens` - Callback returning a mutable reference to the bound `TextEdit`.
+///
+/// # Returns
+///
+/// A single-line styled Rune text input element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = text_field(&palette, &state.name, "name", "Profile name", "New profile", text_style::INPUT, |s: &mut State| &mut s.name);
+/// ```
 pub fn text_field<S: 'static>(
     p: &Palette,
     edit: &rune::TextEdit,
@@ -55,6 +93,28 @@ pub fn text_field<S: 'static>(
 }
 
 /// Shared wrapped multi-line input that grows between `min_lines` and `max_lines`.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for field colors and borders.
+/// * `edit` - Current `TextEdit` state rendered by the input.
+/// * `key` - Stable element key.
+/// * `label` - Accessibility label for the input.
+/// * `placeholder` - Placeholder copy shown when empty.
+/// * `style` - Typography preset for the input text.
+/// * `min_lines` - Minimum visible line count before scrolling.
+/// * `max_lines` - Maximum line count before scrolling.
+/// * `lens` - Callback returning a mutable reference to the bound `TextEdit`.
+///
+/// # Returns
+///
+/// An auto-growing multi-line Rune text input element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = text_area(&palette, &state.notes, "notes", "Notes", "Optional notes", text_style::INPUT, 2, 6, |s: &mut State| &mut s.notes);
+/// ```
 pub fn text_area<S: 'static>(
     p: &Palette,
     edit: &rune::TextEdit,
@@ -83,6 +143,26 @@ pub fn text_area<S: 'static>(
 }
 
 /// Search input with a leading icon and quiet field styling.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for field colors, borders and icon tint.
+/// * `edit` - Current `TextEdit` state rendered by the search input.
+/// * `key` - Stable element key.
+/// * `label` - Accessibility label for the search input.
+/// * `placeholder` - Placeholder copy shown when empty.
+/// * `width` - Fixed outer width in logical pixels.
+/// * `lens` - Callback returning a mutable reference to the bound `TextEdit`.
+///
+/// # Returns
+///
+/// A row element combining the search icon and borderless inner input.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = search_field(&palette, &state.query, "search", "Search", "Find instances", 260.0, |s: &mut State| &mut s.query);
+/// ```
 pub fn search_field<S: 'static>(
     p: &Palette,
     edit: &rune::TextEdit,

@@ -12,6 +12,36 @@ use crate::reporter::Reporter;
 
 use super::checksum::{ChecksumKind, verify_checksum};
 
+/// Streams a URL into a partial file while tracking hashes, size and progress.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to issue the download request.
+/// * `url` - Source URL to stream.
+/// * `part` - Destination path for the partial download file.
+/// * `expected_size` - Optional expected byte size checked against the response and streamed data.
+/// * `checksum` - Checksum algorithm and optional expected digest to verify after streaming.
+/// * `cancel` - Atomic cancellation flag polled while reading chunks.
+/// * `reporter` - Progress reporter updated with totals, network chunks and the final event.
+///
+/// # Returns
+///
+/// `Ok(())` when the file is fully written and verified, otherwise an error for cancellation,
+/// HTTP/IO failures, size mismatches or checksum mismatches.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// stream_url_to_file(
+///     client,
+///     url,
+///     &part_path,
+///     expected_size,
+///     ChecksumKind::Sha1(expected_sha1),
+///     &cancel,
+///     reporter,
+/// )?;
+/// ```
 pub(super) fn stream_url_to_file(
     client: &HttpClient,
     url: &str,

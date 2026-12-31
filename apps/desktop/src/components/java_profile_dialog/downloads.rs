@@ -7,6 +7,25 @@ use rune::{El, Tx, col, row, text};
 
 use crate::state::LessState;
 
+/// Appends download progress and available runtime entries to a missing-profile dialog shell.
+///
+/// # Arguments
+///
+/// * `shell` - Dialog shell element to append content to.
+/// * `s` - Current launcher state with download job and Java path data.
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for labels and status text.
+/// * `index` - Index of the Java profile being configured.
+///
+/// # Returns
+///
+/// The extended dialog shell element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let shell = add_missing_downloads(shell, &state, &palette, lang, index);
+/// ```
 pub(super) fn add_missing_downloads(
     mut shell: El,
     s: &LessState,

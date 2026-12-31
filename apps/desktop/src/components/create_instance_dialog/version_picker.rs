@@ -9,6 +9,21 @@ use rune::{El, Tx, col, text};
 use super::version_trigger::trigger;
 use crate::state::{LessState, WizardErrorField};
 
+/// Returns the selectable Minecraft version options from the active wizard.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the wizard definition.
+///
+/// # Returns
+///
+/// Returns a vector of wizard options, or an empty vector when no select options exist.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let options = version_options(&state);
+/// ```
 fn version_options(s: &LessState) -> Vec<WizardOption> {
     s.wizard_definition()
         .as_ref()
@@ -20,6 +35,26 @@ fn version_options(s: &LessState) -> Vec<WizardOption> {
         .unwrap_or_default()
 }
 
+/// Builds the Minecraft version picker section with dropdown overlay and error text.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing wizard version value and select state.
+/// * `p` - Theme palette used for section styling and overlays.
+/// * `lang` - Active language used to localize labels and validation errors.
+/// * `overlays` - Output list that receives the open version dropdown overlay.
+/// * `menu_width` - Width in logical pixels for the dropdown menu.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the version section and trigger.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let mut overlays = Vec::new();
+/// let section = version_section(&state, &palette, lang, &mut overlays, 240.0);
+/// ```
 pub(super) fn version_section(
     s: &LessState,
     p: &Palette,

@@ -40,6 +40,21 @@ pub const INSTANCE_NAME_NOUNS: &[&str] = &[
 ///
 /// Words are chosen from the built-in adjective and noun lists with `rand`'s thread-local
 /// generator.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A randomly chosen two-word name in the form `<adjective> <noun>`, such as `Misty Creeper`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let suggestion = random_instance_name();
+/// assert_eq!(suggestion.split(' ').count(), 2);
+/// ```
 pub fn random_instance_name() -> String {
     let mut rng = rand::rng();
     let adjective = INSTANCE_NAME_ADJECTIVES
@@ -58,6 +73,21 @@ pub struct VanillaMinecraftInstanceProvider {
 }
 
 impl Default for VanillaMinecraftInstanceProvider {
+    /// Creates a vanilla provider with the built-in fallback release list.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A new [`VanillaMinecraftInstanceProvider`] equivalent to [`Self::new`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let provider = VanillaMinecraftInstanceProvider::default();
+    /// ```
     fn default() -> Self {
         Self::new()
     }
@@ -68,6 +98,21 @@ impl VanillaMinecraftInstanceProvider {
     pub const ID: &'static str = VANILLA_PROVIDER_ID;
 
     /// Creates the vanilla provider backed by the built-in fallback release list.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A new [`VanillaMinecraftInstanceProvider`] using [`MINECRAFT_VERSIONS`] as its versions.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let provider = VanillaMinecraftInstanceProvider::new();
+    /// assert_eq!(provider.default_version(), Some("1.21.4"));
+    /// ```
     pub fn new() -> Self {
         VanillaMinecraftInstanceProvider {
             versions: MINECRAFT_VERSIONS
@@ -81,6 +126,20 @@ impl VanillaMinecraftInstanceProvider {
     ///
     /// Empty and duplicate entries are ignored; when no usable version remains the built-in
     /// fallback list is used.
+    ///
+    /// # Arguments
+    ///
+    /// * `versions` - Iterable of version strings ordered newest first; entries are trimmed, and empty or duplicate versions are skipped.
+    ///
+    /// # Returns
+    ///
+    /// A [`VanillaMinecraftInstanceProvider`] with the cleaned versions, or one backed by the fallback list when none remain.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let provider = VanillaMinecraftInstanceProvider::with_versions(["1.22.0", "1.21.4"]);
+    /// ```
     pub fn with_versions<I, S>(versions: I) -> Self
     where
         I: IntoIterator<Item = S>,
@@ -104,11 +163,39 @@ impl VanillaMinecraftInstanceProvider {
     }
 
     /// Ordered Minecraft versions offered by this provider's wizard.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A slice of version strings ordered newest first.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let versions = provider.versions();
+    /// ```
     pub fn versions(&self) -> &[String] {
         &self.versions
     }
 
     /// Builds wizard options from this provider's versions.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A vector of [`WizardOption`] values whose labels and values are the provider's versions.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let options = provider.version_options();
+    /// ```
     pub fn version_options(&self) -> Vec<WizardOption> {
         self.versions
             .iter()
@@ -117,11 +204,39 @@ impl VanillaMinecraftInstanceProvider {
     }
 
     /// Default selected version, i.e. the newest release available to this provider.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The first configured version as a string slice, or `None` when no versions are configured.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let default = provider.default_version();
+    /// ```
     pub fn default_version(&self) -> Option<&str> {
         self.versions.first().map(String::as_str)
     }
 
     /// Extracts release version ids from a parsed Mojang version manifest, newest first.
+    ///
+    /// # Arguments
+    ///
+    /// * `manifest` - Parsed Mojang version manifest containing version entries with a `kind` field.
+    ///
+    /// # Returns
+    ///
+    /// A vector of version ids whose `kind` is `"release"`, preserving manifest order.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let releases = VanillaMinecraftInstanceProvider::release_versions_from_manifest(&manifest);
+    /// ```
     pub fn release_versions_from_manifest(manifest: &VersionManifest) -> Vec<String> {
         manifest
             .versions
@@ -132,17 +247,62 @@ impl VanillaMinecraftInstanceProvider {
     }
 
     /// Fetches the Mojang version manifest and returns its release versions, newest first.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A vector of release version ids, or a network/not-found error when the manifest cannot be fetched or has no releases.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let releases = VanillaMinecraftInstanceProvider::fetch_release_versions()?;
+    /// ```
     pub fn fetch_release_versions() -> Result<Vec<String>> {
         let manifest = MinecraftApi::new().fetch_manifest()?;
         Self::releases_or_error(&manifest)
     }
 
     /// Fetches release versions from a custom manifest URL (mirror or test server).
+    ///
+    /// # Arguments
+    ///
+    /// * `url` - Manifest URL to fetch, converted into a [`String`].
+    ///
+    /// # Returns
+    ///
+    /// A vector of release version ids, or a network/not-found error when the manifest cannot be fetched or has no releases.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let releases = VanillaMinecraftInstanceProvider::fetch_release_versions_from_url(
+    ///     "https://example.invalid/version_manifest_v2.json",
+    /// )?;
+    /// ```
     pub fn fetch_release_versions_from_url(url: impl Into<String>) -> Result<Vec<String>> {
         let manifest = MinecraftApi::with_manifest_url(url).fetch_manifest()?;
         Self::releases_or_error(&manifest)
     }
 
+    /// Extracts release versions from a manifest, failing when none are present.
+    ///
+    /// # Arguments
+    ///
+    /// * `manifest` - Parsed Mojang version manifest to inspect.
+    ///
+    /// # Returns
+    ///
+    /// A vector of release version ids, or [`Error::NotFound`] when the manifest has no release entries.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let releases = VanillaMinecraftInstanceProvider::releases_or_error(&manifest)?;
+    /// ```
     fn releases_or_error(manifest: &VersionManifest) -> Result<Vec<String>> {
         let versions = Self::release_versions_from_manifest(manifest);
         if versions.is_empty() {
@@ -156,10 +316,40 @@ impl VanillaMinecraftInstanceProvider {
 }
 
 impl InstanceProvider for VanillaMinecraftInstanceProvider {
+    /// Returns the stable vanilla provider identifier.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The static provider id string `"vanilla"`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// assert_eq!(provider.id(), "vanilla");
+    /// ```
     fn id(&self) -> &'static str {
         Self::ID
     }
 
+    /// Builds the vanilla creation wizard with name and version inputs.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`InstanceWizard`] containing a text name argument and a version select defaulting to the newest version.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let wizard = provider.wizard();
+    /// ```
     fn wizard(&self) -> InstanceWizard {
         let mut version_arg =
             WizardArgument::select(ARG_MINECRAFT_VERSION, self.version_options());
@@ -172,6 +362,26 @@ impl InstanceProvider for VanillaMinecraftInstanceProvider {
         ])
     }
 
+    /// Creates and validates a vanilla instance spec from submitted wizard values.
+    ///
+    /// # Arguments
+    ///
+    /// * `instance_id` - Identifier assigned to the new instance.
+    /// * `values` - Submitted wizard values containing non-empty name and a supported Minecraft version.
+    ///
+    /// # Returns
+    ///
+    /// A validated [`InstanceSpec`] with the vanilla loader and this provider's id, or an error for missing, unsupported or invalid fields.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let values = WizardValues::from([
+    ///     ("name".to_string(), "Skyblock".to_string()),
+    ///     ("minecraft_version".to_string(), "1.20.1".to_string()),
+    /// ]);
+    /// let spec = provider.create_spec("vanilla-1", &values)?;
+    /// ```
     fn create_spec(&self, instance_id: &str, values: &WizardValues) -> Result<InstanceSpec> {
         let name = values
             .get(ARG_INSTANCE_NAME)

@@ -27,6 +27,22 @@ pub struct Instance {
 }
 
 impl Default for Instance {
+    /// Creates an empty vanilla instance with default RAM.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`Instance`] with empty strings, the vanilla loader and provider, and [`DEFAULT_RAM_GB`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let instance = less_core::Instance::default();
+    /// assert_eq!(instance.loader, less_core::Loader::Vanilla);
+    /// ```
     fn default() -> Self {
         Instance {
             id: String::new(),
@@ -46,18 +62,88 @@ impl Default for Instance {
 }
 
 impl Instance {
+    /// Formats the allocated RAM as a human-readable label.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A string such as `6 GB` describing [`Instance::ram_gb`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let mut instance = less_core::Instance::default();
+    /// instance.ram_gb = 8;
+    /// assert_eq!(instance.ram_label(), "8 GB");
+    /// ```
     pub fn ram_label(&self) -> String {
         format!("{} GB", self.ram_gb)
     }
 
+    /// Formats the accumulated playtime in hours with one decimal.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A localized string such as `42.5 giờ` based on [`Instance::playtime_hours`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let mut instance = less_core::Instance::default();
+    /// instance.playtime_hours = 1.5;
+    /// assert_eq!(instance.playtime_label(), "1.5 giờ");
+    /// ```
     pub fn playtime_label(&self) -> String {
         format!("{:.1} giờ", self.playtime_hours)
     }
 
+    /// Formats the Minecraft version and RAM allocation as a compact metadata line.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A string such as `MC 1.21.4 • 6 GB RAM`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let mut instance = less_core::Instance::default();
+    /// instance.version = "1.21.4".into();
+    /// instance.ram_gb = 6;
+    /// assert_eq!(instance.meta_label(), "MC 1.21.4 • 6 GB RAM");
+    /// ```
     pub fn meta_label(&self) -> String {
         format!("MC {} • {} GB RAM", self.version, self.ram_gb)
     }
 
+    /// Clamps the RAM allocation to the supported range.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; [`Instance::ram_gb`] is clamped to `MIN_RAM_GB..=MAX_RAM_GB`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let mut instance = less_core::Instance::default();
+    /// instance.ram_gb = 99;
+    /// instance.clamp_ram();
+    /// assert_eq!(instance.ram_gb, less_core::MAX_RAM_GB);
+    /// ```
     pub fn clamp_ram(&mut self) {
         self.ram_gb = self.ram_gb.clamp(MIN_RAM_GB, MAX_RAM_GB);
     }

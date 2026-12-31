@@ -13,6 +13,22 @@ use super::instance_actions;
 use super::instance_summary::instance_summary;
 use crate::state::{Dialog, LessState};
 
+/// Renders the home view with the selected instance hero, feed and quick switcher.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// The root column element for the home view.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let home = view(&state, &palette);
+/// ```
 pub fn view(s: &LessState, p: &Palette) -> El {
     col()
         .key("view-home")
@@ -29,6 +45,22 @@ pub fn view(s: &LessState, p: &Palette) -> El {
         )
 }
 
+/// Renders the empty-state hero shown when no instance is selected.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used for language and dialog actions.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// An empty-state element with a create-instance action button.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let hero = hero_empty(&state, &palette);
+/// ```
 fn hero_empty(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     empty_state(
@@ -52,6 +84,22 @@ fn hero_empty(s: &LessState, p: &Palette) -> El {
     )
 }
 
+/// Renders the selected-instance hero card or the empty-state fallback.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state with the selected instance.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// The hero card element for the selected instance, or the empty hero when none is selected.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let hero = hero(&state, &palette);
+/// ```
 fn hero(s: &LessState, p: &Palette) -> El {
     let Some(inst) = s.selected_instance() else {
         return hero_empty(s, p);
@@ -199,6 +247,22 @@ fn hero(s: &LessState, p: &Palette) -> El {
         )
 }
 
+/// Renders the release-news feed card.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing localized news items.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// A card element listing each news item with its tag and body.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let feed = feed_card(&state, &palette);
+/// ```
 fn feed_card(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let news = s.news();
@@ -276,6 +340,22 @@ fn feed_card(s: &LessState, p: &Palette) -> El {
     feed
 }
 
+/// Renders the quick instance switcher card.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state with the instance list and selection.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// A card element showing up to three recent instances or an empty placeholder.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let quick = quick_card(&state, &palette);
+/// ```
 fn quick_card(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let mut quick = card(p)

@@ -66,6 +66,22 @@ pub(crate) struct DialogViewport {
     pub height: f32,
 }
 
+/// Builds the root application view including onboarding or the main window and overlays.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state controlling navigation, dialogs, menus and toasts.
+/// * `cx` - Rune context providing window size and maximized state.
+///
+/// # Returns
+///
+/// The root `less-root` element for the current application state.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let root = view(&state, &mut cx);
+/// ```
 pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     let p = Palette::for_theme(s.theme);
     if !s.onboarded {

@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-type CargoPackage = {
+export type CargoPackage = {
   id: string;
   name: string;
   version: string;
@@ -22,7 +22,7 @@ type CargoPackage = {
   manifest_path: string;
 };
 
-type CargoMetadata = {
+export type CargoMetadata = {
   packages: CargoPackage[];
   workspace_members: string[];
   resolve: {
@@ -30,7 +30,7 @@ type CargoMetadata = {
   };
 };
 
-const root = join(import.meta.dir, "..");
+const root = join(import.meta.dir, "../..");
 
 function readCargoMetadata(): CargoMetadata {
   const cargo = spawnSync("cargo", ["metadata", "--format-version", "1", "--locked"], {
@@ -45,15 +45,15 @@ function readCargoMetadata(): CargoMetadata {
 }
 
 /** Package ids reachable from the desktop binary, in the resolved dependency graph. */
-type DependencyKind = { target?: string | null };
-type ResolvedNode = CargoMetadata["resolve"]["nodes"][number] & {
+export type DependencyKind = { target?: string | null };
+export type ResolvedNode = CargoMetadata["resolve"]["nodes"][number] & {
   deps: (CargoMetadata["resolve"]["nodes"][number]["deps"][number] & {
     dep_kinds?: DependencyKind[];
   })[];
 };
 
 /** Target-specific dependencies for unsupported platforms (UEFI, WASM, mobile/console, ...). */
-function hasDesktopDependencyKind(dep: ResolvedNode["deps"][number]): boolean {
+export function hasDesktopDependencyKind(dep: ResolvedNode["deps"][number]): boolean {
   const kinds = (dep as { dep_kinds?: DependencyKind[] }).dep_kinds ?? [];
   if (kinds.length === 0) return true;
   if (kinds.some((kind) => !kind.target)) return true;
@@ -66,7 +66,7 @@ function hasDesktopDependencyKind(dep: ResolvedNode["deps"][number]): boolean {
   });
 }
 
-function reachableThirdParty(meta: CargoMetadata): CargoPackage[] {
+export function reachableThirdParty(meta: CargoMetadata): CargoPackage[] {
   const byId = new Map(meta.packages.map((pkg) => [pkg.id, pkg]));
   const workspace = new Set(meta.workspace_members);
   const nodes = new Map(meta.resolve.nodes.map((node) => [node.id, node]));
@@ -95,7 +95,7 @@ function reachableThirdParty(meta: CargoMetadata): CargoPackage[] {
 const LICENSE_FILE = /licen[cs]e|copying|unlicense|notice|\bofl\b/i;
 const NOT_LICENSE_EXT = /\.(rs|toml|json|lock)$/i;
 
-function isLicenseFile(name: string): boolean {
+export function isLicenseFile(name: string): boolean {
   return LICENSE_FILE.test(name) && !NOT_LICENSE_EXT.test(name);
 }
 
@@ -151,18 +151,18 @@ function licenseFilesFor(pkg: CargoPackage): string[] {
   return [...new Set(files)];
 }
 
-function normalizeText(text: string): string {
+export function normalizeText(text: string): string {
   return text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
 }
 
 /** Fence long enough that the license text cannot terminate it. */
-function fenceFor(text: string): string {
+export function fenceFor(text: string): string {
   let length = 4;
   while (text.includes("~".repeat(length))) length++;
   return "~".repeat(length);
 }
 
-function main(): void {
+export function main(): void {
   const meta = readCargoMetadata();
   const deps = reachableThirdParty(meta);
 
@@ -246,4 +246,6 @@ function main(): void {
   );
 }
 
-main();
+if (import.meta.main) {
+  main();
+}

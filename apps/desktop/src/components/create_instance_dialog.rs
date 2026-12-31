@@ -22,6 +22,25 @@ use super::dialog_shell::modal_shell;
 use super::DialogViewport;
 use crate::state::LessState;
 
+/// Builds the create-instance wizard modal dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state containing wizard values and provider selection.
+/// * `p` - Theme palette used for styling the dialog.
+/// * `viewport` - Current viewport dimensions used to choose a responsive layout.
+/// * `wizard_overlays` - Output list that receives dropdown overlay elements.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the complete wizard modal shell.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let mut overlays = Vec::new();
+/// let dialog = create_instance_dialog(&state, &palette, viewport, &mut overlays);
+/// ```
 pub(crate) fn create_instance_dialog(
     s: &LessState,
     p: &Palette,

@@ -35,6 +35,22 @@ pub struct InstanceEditDraft {
 }
 
 impl InstanceEditDraft {
+    /// Builds an edit draft initialized from an existing instance's current fields.
+    ///
+    /// # Arguments
+    ///
+    /// * `instance` - Instance whose editable fields are copied into the draft.
+    ///
+    /// # Returns
+    ///
+    /// A new `InstanceEditDraft` containing the instance's current values with advanced options collapsed.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let draft = InstanceEditDraft::from_instance(&state.instances[0]);
+    /// assert_eq!(draft.id, state.instances[0].id);
+    /// ```
     pub fn from_instance(instance: &Instance) -> Self {
         let mut name = TextEdit::default();
         name.replace_text(&instance.name);
@@ -62,6 +78,23 @@ impl InstanceEditDraft {
         }
     }
 
+    /// Reports whether the draft's version, loader, or provider differs from the original instance.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the trimmed version, loader, or provider differs from the original values, otherwise `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// if draft.version_or_loader_changed() {
+    ///     state.verify_every_launch = true;
+    /// }
+    /// ```
     pub fn version_or_loader_changed(&self) -> bool {
         self.version.trim() != self.original_version
             || self.loader != self.original_loader
@@ -71,6 +104,22 @@ impl InstanceEditDraft {
 
 impl LessState {
     /// Prepares the edit dialog for instance `id` in the active profile.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Instance id to load into the edit draft.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the instance exists and the edit draft is initialized, or `false` after logging a warning when it is missing.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// if state.begin_edit_instance("instance-1") {
+    ///     state.dialog = Dialog::EditInstance("instance-1".into());
+    /// }
+    /// ```
     pub fn begin_edit_instance(&mut self, id: &str) -> bool {
         let Some(instance) = self.instances.iter().find(|item| item.id == id) else {
             self.add_log(
@@ -90,6 +139,21 @@ impl LessState {
         true
     }
 
+    /// Sets the edit draft's Minecraft version, closes the version dropdown, and clears errors.
+    ///
+    /// # Arguments
+    ///
+    /// * `version` - Minecraft version string; surrounding whitespace is trimmed.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the draft version is updated when a draft is open and dialog errors are cleared.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.set_edit_version("1.21.1");
+    /// ```
     pub fn set_edit_version(&mut self, version: &str) {
         if let Some(draft) = &mut self.instance_edit {
             draft.version = version.trim().to_string();
@@ -100,6 +164,20 @@ impl LessState {
     }
 
     /// Switches the edit draft to a supported loader and its provider.
+    ///
+    /// # Arguments
+    ///
+    /// * `loader` - Loader variant to select for the draft.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the draft's loader and provider are updated when the provider exists, and dialog errors are cleared.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.set_edit_loader(Loader::Fabric);
+    /// ```
     pub fn set_edit_loader(&mut self, loader: Loader) {
         let provider_id = loader.label().to_ascii_lowercase();
         let Some(provider) = less_instance::find_provider(&provider_id) else {
@@ -114,18 +192,62 @@ impl LessState {
     }
 
     /// Toggles the advanced JVM/game argument section in the edit dialog.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; `advanced_open` is toggled when an edit draft is open.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.toggle_edit_advanced();
+    /// ```
     pub fn toggle_edit_advanced(&mut self) {
         if let Some(draft) = &mut self.instance_edit {
             draft.advanced_open = !draft.advanced_open;
         }
     }
 
+    /// Toggles the version dropdown open state in the edit dialog.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; `version_open` is inverted when an edit draft is open.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.toggle_edit_version_select();
+    /// ```
     pub fn toggle_edit_version_select(&mut self) {
         if let Some(draft) = &mut self.instance_edit {
             draft.version_open = !draft.version_open;
         }
     }
 
+    /// Sets the edit draft's RAM allocation in gigabytes, clamped to the launcher limits.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - Requested RAM amount in gigabytes; rounded and clamped to the supported range.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; `ram_gb` is updated when an edit draft is open.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.set_edit_ram(4.0);
+    /// ```
     pub fn set_edit_ram(&mut self, value: f32) {
         if let Some(draft) = &mut self.instance_edit {
             draft.ram_gb = (value.round() as u8)

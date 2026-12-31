@@ -6,12 +6,42 @@ use rune::Tx;
 
 use crate::state::{LessState, ToastKind};
 
+/// Parses a trimmed decimal string into a positive `u32`.
+///
+/// # Arguments
+///
+/// * `text` - Text to trim and parse as an unsigned 32-bit integer.
+///
+/// # Returns
+///
+/// `Some(value)` when the trimmed text parses to a value greater than zero, otherwise `None`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert_eq!(parse_positive_u32(" 1280 "), Some(1280));
+/// assert_eq!(parse_positive_u32("0"), None);
+/// ```
 fn parse_positive_u32(text: &str) -> Option<u32> {
     text.trim().parse::<u32>().ok().filter(|value| *value > 0)
 }
 
 impl LessState {
     /// Sets the default RAM (GB) for new instances and saves the launcher config.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - Desired default memory in gigabytes; rounded and clamped to the supported range.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Updates and persists the launcher config only when the clamped value changes.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.set_default_ram(4.0);
+    /// ```
     pub fn set_default_ram(&mut self, value: f32) {
         let ram = value
             .round()
@@ -24,6 +54,20 @@ impl LessState {
     }
 
     /// Copies the General settings text controls into the launcher config when valid.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Updates width, height, Java path, and JVM arguments when valid or changed, then saves the config if anything changed.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.sync_general_config();
+    /// ```
     pub fn sync_general_config(&mut self) {
         let mut changed = false;
         if let Some(width) = parse_positive_u32(&self.default_width.text)
@@ -57,6 +101,20 @@ impl LessState {
     }
 
     /// Refreshes the General settings text controls from the launcher config.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Replaces the width, height, Java path, and JVM arguments field text with current config values.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.sync_general_fields_from_config();
+    /// ```
     pub(crate) fn sync_general_fields_from_config(&mut self) {
         self.default_width
             .replace_text(&self.app_config.width.to_string());
@@ -68,6 +126,20 @@ impl LessState {
     }
 
     /// Detects a Java runtime and stores it as the default Java path.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Rune transaction used to arm timers after the detection attempt.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. On success updates the Java path field and config, logs and toasts; otherwise logs and toasts a warning.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.detect_default_java(&mut tx);
+    /// ```
     pub fn detect_default_java(&mut self, tx: &mut Tx) {
         let extra_roots = [self.jre_install_root()];
         let detected = less_jre::find_java_for_major_in(21, &extra_roots)

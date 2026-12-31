@@ -6,6 +6,22 @@ use rune::{El, LoopSpec, row, text};
 
 use super::style::PlayTone;
 
+/// Builds the icon and label row rendered inside the play button.
+///
+/// # Arguments
+///
+/// * `tone` - Visual tone supplying icon glyph, foreground color and spinner flag.
+/// * `label` - Localized button label text.
+///
+/// # Returns
+///
+/// A row element containing the icon and label text styled with the tone.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let content = play_content(&tone, "Play");
+/// ```
 pub(super) fn play_content(tone: &PlayTone, label: &str) -> El {
     let mut glyph = icon(tone.icon, 14.0, tone.fg).key("play-icon");
     if tone.spinner {

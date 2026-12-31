@@ -10,6 +10,24 @@ use crate::error::{check_cancelled, io_context};
 use super::path::validate_entry_path;
 
 /// Extracts one jar archive, rejecting unsafe entry paths.
+///
+/// # Arguments
+///
+/// * `archive_path` - Path to the native jar archive to extract.
+/// * `dest` - Destination directory where entries are written.
+/// * `excludes` - Entry path prefixes to skip during extraction.
+/// * `cancel` - Cancellation flag checked between entries and chunks.
+///
+/// # Returns
+///
+/// `Ok(())` once extraction completes, or an error if the archive is invalid,
+/// an entry path is unsafe, or I/O fails. Nothing is returned on success.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// extract_archive(&archive.path, &dest, &archive.excludes, &cancel)?;
+/// ```
 pub fn extract_archive(
     archive_path: &Path,
     dest: &Path,
@@ -65,6 +83,22 @@ pub fn extract_archive(
     Ok(())
 }
 
+/// Checks whether a zip entry name matches any excluded prefix.
+///
+/// # Arguments
+///
+/// * `name` - Archive entry name to test.
+/// * `excludes` - Exclusion patterns treated as file or directory prefixes.
+///
+/// # Returns
+///
+/// `true` if the entry is excluded from extraction, otherwise `false`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert!(is_excluded("META-INF/MANIFEST.MF", &excludes));
+/// ```
 fn is_excluded(name: &str, excludes: &[String]) -> bool {
     let normalized = name.trim_start_matches('/');
     excludes.iter().any(|exclude| {

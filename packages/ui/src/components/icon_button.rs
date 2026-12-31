@@ -12,6 +12,26 @@ pub enum IconButtonKind {
 }
 
 /// Square icon-only button used for dialog close, picker browse and window controls.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette supplying surface, hover and foreground colors.
+/// * `key` - Stable element key.
+/// * `label` - Accessibility label for the icon-only button.
+/// * `glyph` - Icon rendered centered inside the button.
+/// * `kind` - Visual icon-button variant (`Ghost`, `Danger`, `Field`).
+/// * `size` - Square edge length in logical pixels.
+/// * `on_press` - Callback invoked when pressed.
+///
+/// # Returns
+///
+/// A square Rune button element containing only the icon.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let el = icon_button(&palette, "close", "Close", Icon::X, IconButtonKind::Ghost, 28.0, |s: &mut State, _tx| s.close());
+/// ```
 pub fn icon_button<S: 'static>(
     p: &Palette,
     key: impl Into<String>,

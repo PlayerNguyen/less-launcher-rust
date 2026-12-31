@@ -1,5 +1,20 @@
 use crate::Key;
 
+/// Returns the English translation for an i18n key.
+///
+/// # Arguments
+///
+/// * `key` - Translation key to look up.
+///
+/// # Returns
+///
+/// The static English string for `key`.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let text = catalog_en::get(Key::NavSettings);
+/// ```
 pub fn get(key: Key) -> &'static str {
     match key {
         Key::WinMinimize => "Minimize",

@@ -7,6 +7,23 @@ use rune::Tx;
 use crate::state::{LessState, ToastKind};
 
 impl LessState {
+    /// Validates and adds a new offline or Microsoft account, making it active.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after adding.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; a blank username sets a dialog error, otherwise the account is
+    /// appended, selected, persisted, the dialog closes, and a log/toast are emitted.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.draft_username.replace_text("Steve".into());
+    /// state.submit_add_account(&mut tx);
+    /// ```
     pub fn submit_add_account(&mut self, tx: &mut Tx) {
         let username = self.draft_username.text.trim().to_string();
         if username.is_empty() {
@@ -53,6 +70,21 @@ impl LessState {
     /// Logs out the current account, showing the onboarding profile picker.
     ///
     /// The profile record, its settings and its instances stay stored and are not deleted.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after logging out.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; menus/dialogs close, an active launch is stopped, onboarding state
+    /// is reset to the home nav, profiles are persisted, and a log/toast are emitted.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.logout_current_account(&mut tx);
+    /// ```
     pub fn logout_current_account(&mut self, tx: &mut Tx) {
         let Some(account) = self.accounts.get(self.active_account).cloned() else {
             return;
@@ -87,6 +119,23 @@ impl LessState {
         self.arm_timers(tx);
     }
 
+    /// Switches the active account to `index` and loads its settings and instances.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Zero-based index of the account to activate; out-of-range values are ignored.
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after switching.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the active account is updated, instance/settings state is synced,
+    /// profiles are persisted, and a log entry and success toast are emitted.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.switch_account(1, &mut tx);
+    /// ```
     pub fn switch_account(&mut self, index: usize, tx: &mut Tx) {
         if index >= self.accounts.len() {
             return;

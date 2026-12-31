@@ -24,6 +24,23 @@ pub(super) struct PlayTone {
 }
 
 impl PlayTone {
+    /// Resolves the visual tone for the play button from the palette, instance availability and phase.
+    ///
+    /// # Arguments
+    ///
+    /// * `p` - Resolved theme palette providing portal, red and neutral colors.
+    /// * `has_instance` - Whether an instance is selected; disables effects when false.
+    /// * `phase` - Current launch phase selecting the running, busy or idle tone.
+    ///
+    /// # Returns
+    ///
+    /// A `PlayTone` describing all colors, icons, ring stops and animation flags.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let tone = PlayTone::for_state(&palette, true, LaunchPhase::Idle);
+    /// ```
     pub(super) fn for_state(p: &Palette, has_instance: bool, phase: LaunchPhase) -> Self {
         if !has_instance {
             return Self {
@@ -104,6 +121,21 @@ impl PlayTone {
     }
 }
 
+/// Builds the purple portal-gradient color stops for the pulsing play button ring.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette providing portal and accent colors.
+///
+/// # Returns
+///
+/// Five gradient stops as `(position, color)` pairs spanning positions 0.0 through 1.0.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let stops = portal_ring(&palette);
+/// ```
 fn portal_ring(p: &Palette) -> [(f32, Color); 5] {
     [
         (0.00, p.portal_indigo.alpha(0.28)),
@@ -114,6 +146,21 @@ fn portal_ring(p: &Palette) -> [(f32, Color); 5] {
     ]
 }
 
+/// Builds the red gradient color stops for the running (stop) play button ring.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette providing red colors.
+///
+/// # Returns
+///
+/// Five gradient stops as `(position, color)` pairs spanning positions 0.0 through 1.0.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let stops = red_ring(&palette);
+/// ```
 fn red_ring(p: &Palette) -> [(f32, Color); 5] {
     [
         (0.00, p.red.alpha(0.30)),

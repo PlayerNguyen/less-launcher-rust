@@ -24,6 +24,20 @@ pub const APP_DIR_NAME: &str = "LessLauncher";
 pub const APP_DATA_DIR_ENV: &str = "LESS_LAUNCHER_DATA_DIR";
 
 /// Resolves the shared LessLauncher data root, honouring `LESS_LAUNCHER_DATA_DIR` when set.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The resolved data directory path, or an error when the platform environment is missing.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let dir = app_data_dir()?;
+/// ```
 pub fn app_data_dir() -> Result<PathBuf> {
     if let Some(custom) = std::env::var_os(APP_DATA_DIR_ENV)
         && !custom.is_empty()
@@ -35,6 +49,20 @@ pub fn app_data_dir() -> Result<PathBuf> {
 
 /// Returns the app data directory, creating it (and parents) if needed and verifying the
 /// standard layout is writable.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The writable app data directory path, or an error when creation or the write probe fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let dir = ensure_app_data_dir()?;
+/// ```
 pub fn ensure_app_data_dir() -> Result<PathBuf> {
     let dir = app_data_dir()?;
     fs::create_dir_all(&dir).map_err(|err| {
@@ -52,6 +80,21 @@ pub fn ensure_app_data_dir() -> Result<PathBuf> {
 /// The layout is `versions/`, `libraries/`, `assets/`, `runtime/`, `instances/`, `cache/tmp/`
 /// and `logs/`. Errors include the offending path so the UI can show a clear message instead of
 /// silently writing somewhere else.
+///
+/// # Arguments
+///
+/// * `root` - Root data directory under which the standard layout is created.
+///
+/// # Returns
+///
+/// `Ok(())` when every directory exists and a write probe succeeds; otherwise an error naming
+/// the unwritable path. Nothing is returned on success.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// ensure_app_data_layout(Path::new("/tmp/LessLauncher"))?;
+/// ```
 pub fn ensure_app_data_layout(root: &Path) -> Result<()> {
     for dir in [
         "versions",

@@ -8,6 +8,23 @@ use rune::{Color, El, Tx, col, el, row, text};
 use super::super::active_badge::active_badge;
 use crate::state::LessState;
 
+/// Builds the list of configured Java profiles with active and missing status indicators.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the Java profiles and active index.
+/// * `p` - Resolved theme palette used for styling.
+/// * `lang` - Active UI language for localized labels.
+///
+/// # Returns
+///
+/// A column element listing each Java profile row or an empty-state message.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let list = java_list(&state, &palette, state.lang);
+/// ```
 pub(super) fn java_list(s: &LessState, p: &Palette, lang: less_i18n::Lang) -> El {
     let mut java_list = col().key("java-profile-list").w_full().gap(spacing::S0_5);
     if s.java_profiles.is_empty() {

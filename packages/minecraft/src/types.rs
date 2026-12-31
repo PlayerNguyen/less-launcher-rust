@@ -333,6 +333,22 @@ pub enum ArgumentValue {
 
 impl ArgumentValue {
     /// Iterates over argument strings regardless of whether the value is one or many.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An iterator yielding each argument string as a `&str`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let value = less_minecraft::ArgumentValue::Many(vec!["--demo".into(), "--windowed".into()]);
+    /// let args: Vec<&str> = value.iter().collect();
+    /// assert_eq!(args, vec!["--demo", "--windowed"]);
+    /// ```
     pub fn iter(&self) -> impl Iterator<Item = &str> {
         match self {
             ArgumentValue::One(value) => std::slice::from_ref(value).iter().map(String::as_str),

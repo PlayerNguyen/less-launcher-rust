@@ -10,6 +10,21 @@ use crate::state::{Dialog, LessState, ToastKind};
 
 impl LessState {
     /// Permanently removes the profile, its instances and owned on-disk data.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Runtime transaction used to arm timers after the state update.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the profile is removed from state and storage and the dialog closes.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.open_dialog(Dialog::DeleteProfile(profile_id));
+    /// state.confirm_delete_profile(&mut tx);
+    /// ```
     pub fn confirm_delete_profile(&mut self, tx: &mut Tx) {
         let Dialog::DeleteProfile(id) = self.dialog.clone() else {
             return;
@@ -61,6 +76,22 @@ impl LessState {
         self.arm_timers(tx);
     }
 
+    /// Removes one profile's accounts, settings and instance mappings from in-memory state.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Index of the profile in `self.accounts`.
+    /// * `id` - Profile/account identifier whose per-profile maps are removed.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the account list and active profile selection are updated.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.remove_profile_state(index, &profile_id);
+    /// ```
     fn remove_profile_state(&mut self, index: usize, id: &str) {
         self.accounts.remove(index);
         self.profile_settings.remove(id);
@@ -85,6 +116,22 @@ impl LessState {
         }
     }
 
+    /// Logs and toasts the outcome of deleting a profile and its owned data.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - Username of the deleted profile for messages.
+    /// * `cleanup_error` - Optional filesystem cleanup error to report as a warning.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; a log entry and toast notification are added to state.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.report_profile_deleted("Steve", None);
+    /// ```
     fn report_profile_deleted(&mut self, name: &str, cleanup_error: Option<String>) {
         if let Some(error) = cleanup_error {
             self.add_log(

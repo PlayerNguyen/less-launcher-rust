@@ -6,6 +6,22 @@ use rune::{El, col};
 
 use super::super::about_dialog::info_row;
 
+/// Builds the About section with version, build environment and repository rows.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for styling.
+/// * `lang` - Active UI language for localized labels.
+///
+/// # Returns
+///
+/// A card element containing the About information rows.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = about_section(&palette, state.lang);
+/// ```
 pub(super) fn about_section(p: &Palette, lang: Lang) -> El {
     card(p).key("settings-about").w_full().child(
         col()

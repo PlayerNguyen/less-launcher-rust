@@ -8,6 +8,23 @@ use rune::{El, col};
 use super::shell;
 use crate::state::{GeneralSettingsSection, LessState};
 
+/// Builds the General settings page with section navigation and active section content.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active section and settings values.
+/// * `p` - Resolved theme palette used for styling.
+/// * `overlays` - Overlay element list that sections may append to.
+///
+/// # Returns
+///
+/// The assembled General settings page element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let page = view(&state, &palette, &mut overlays);
+/// ```
 pub(super) fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
     let active = s.general_settings_section;
@@ -76,6 +93,26 @@ pub(super) fn view(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El {
     )
 }
 
+/// Builds a General settings navigation item that selects the given section on press.
+///
+/// # Arguments
+///
+/// * `p` - Resolved theme palette used for styling.
+/// * `key` - Stable key suffix for the navigation item.
+/// * `label` - Localized item label.
+/// * `glyph` - Icon glyph shown for the section.
+/// * `active` - Whether the section is currently active.
+/// * `section` - Settings section selected when the item is pressed.
+///
+/// # Returns
+///
+/// A sidebar-style navigation item element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let item = section_item(&palette, "general", "General", Icon::Sliders, true, GeneralSettingsSection::General);
+/// ```
 fn section_item(
     p: &Palette,
     key: &'static str,

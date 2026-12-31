@@ -14,6 +14,22 @@ use rune::{El, el, row};
 
 use crate::state::LessState;
 
+/// Renders the Java profile configuration dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state with the open Java profile index and form state.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// The modal backdrop for the dialog, or an empty element when no valid profile is open.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let dialog = java_profile_dialog(&state, &palette);
+/// ```
 pub fn java_profile_dialog(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let Some(index) = s.java_dialog else {

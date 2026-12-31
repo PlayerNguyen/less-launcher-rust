@@ -13,6 +13,20 @@ use crate::state::{
 
 impl LessState {
     /// Starts downloading the available update when the titlebar indicator is pressed.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Rune transaction used to arm timers after the action.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Spawns a background download worker, records the update job and progress state, or shows a warning toast when unavailable.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.start_update_download(&mut tx);
+    /// ```
     pub fn start_update_download(&mut self, tx: &mut Tx) {
         let UpdateStatus::Available(info) = self.update_status.clone() else {
             return;
@@ -89,6 +103,20 @@ impl LessState {
     }
 
     /// Toggles automatic update checks in the global launcher config.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Rune transaction used to arm timers after saving.
+    ///
+    /// # Returns
+    ///
+    /// Nothing. Flips and persists the auto-check setting, then shows a saved toast.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.toggle_auto_check_updates(&mut tx);
+    /// ```
     pub fn toggle_auto_check_updates(&mut self, tx: &mut Tx) {
         self.app_config.updates.auto_check = !self.app_config.updates.auto_check;
         self.save_app_config();

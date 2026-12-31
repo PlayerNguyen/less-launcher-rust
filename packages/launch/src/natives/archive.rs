@@ -12,6 +12,21 @@ pub struct NativeArchive {
 }
 
 /// Collects the native jars and extraction rules from a resolved version.
+///
+/// # Arguments
+///
+/// * `resolved` - Resolved Minecraft version containing the library list.
+/// * `root` - Version root directory used to resolve relative library paths safely.
+///
+/// # Returns
+///
+/// A vector of `NativeArchive` descriptors with absolute paths and exclusion rules.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let archives = native_archives(&resolved, &root)?;
+/// ```
 pub fn native_archives(resolved: &ResolvedVersion, root: &Path) -> Result<Vec<NativeArchive>> {
     let mut archives = Vec::new();
     for library in &resolved.libraries {

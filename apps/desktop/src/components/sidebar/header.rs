@@ -7,6 +7,22 @@ use rune::{Color, El, Tx, el, row, text};
 
 use crate::state::LessState;
 
+/// Builds the sidebar workspace header with the compact-mode toggle button.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the compact mode and language.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// A row element containing the workspace label in expanded mode and the toggle button.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let header = header(&state, &p);
+/// ```
 pub(super) fn header(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let compact = s.sidebar_compact;

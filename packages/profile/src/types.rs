@@ -17,6 +17,20 @@ pub enum ProfileKind {
 
 impl ProfileKind {
     /// Converts a `less-core` account kind into a profile kind.
+    ///
+    /// # Arguments
+    ///
+    /// * `kind` - Core account kind (`Microsoft` or `Offline`).
+    ///
+    /// # Returns
+    ///
+    /// The matching [`ProfileKind`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let kind = ProfileKind::from_account_kind(AccountKind::Offline);
+    /// ```
     pub const fn from_account_kind(kind: AccountKind) -> Self {
         match kind {
             AccountKind::Microsoft => ProfileKind::Microsoft,
@@ -25,6 +39,20 @@ impl ProfileKind {
     }
 
     /// Converts back to a `less-core` account kind.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments beyond `self`.
+    ///
+    /// # Returns
+    ///
+    /// The matching [`AccountKind`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let kind = ProfileKind::Offline.to_account_kind();
+    /// ```
     pub const fn to_account_kind(self) -> AccountKind {
         match self {
             ProfileKind::Microsoft => AccountKind::Microsoft,
@@ -59,6 +87,21 @@ pub struct Profile {
 }
 
 impl Default for Profile {
+    /// Creates an empty offline profile with default settings.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`Profile`] with empty id/username/uuid, offline kind, no instances and default settings.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let profile = Profile::default();
+    /// ```
     fn default() -> Self {
         Profile {
             id: String::new(),

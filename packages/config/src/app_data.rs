@@ -24,6 +24,20 @@ use crate::types::LauncherConfig;
 /// Ensures `<dir>/launcher.json` exists, creating a default config file when missing.
 ///
 /// Existing config files are loaded (and sanitised) rather than overwritten.
+///
+/// # Arguments
+///
+/// * `dir` - Directory in which `launcher.json` should exist.
+///
+/// # Returns
+///
+/// The config store and the loaded launcher config, or an IO/deserialization error.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let (store, config) = ensure_config_in(Path::new("/tmp/LessLauncher"))?;
+/// ```
 pub fn ensure_config_in(dir: &Path) -> Result<(ConfigStore, LauncherConfig)> {
     fs::create_dir_all(dir)?;
     let store = ConfigStore::new(dir.join(CONFIG_FILE_NAME));
@@ -36,6 +50,21 @@ pub fn ensure_config_in(dir: &Path) -> Result<(ConfigStore, LauncherConfig)> {
 
 /// Ensures the launcher config exists in the platform app data directory
 /// (`<app data>/LessLauncher/launcher.json`) and returns its store plus loaded config.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The config store and loaded launcher config, or an error resolving the app data directory or
+/// reading/writing the config file.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let (store, config) = ensure_app_config()?;
+/// ```
 pub fn ensure_app_config() -> Result<(ConfigStore, LauncherConfig)> {
     let dir = ensure_app_data_dir()?;
     ensure_config_in(&dir)

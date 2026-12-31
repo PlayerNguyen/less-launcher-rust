@@ -14,6 +14,22 @@ pub const DEFAULT_ROOT_DIR: &str = ".minecraft";
 pub const CONFIG_FILE_NAME: &str = "launcher.json";
 
 impl Default for LauncherConfig {
+    /// Creates a launcher config populated from core default app settings.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A `LauncherConfig` with default language, theme, Java, window, JVM and RAM fields.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let config = LauncherConfig::default();
+    /// ```
     fn default() -> Self {
         let core = AppSettings::default();
         LauncherConfig {
@@ -34,6 +50,23 @@ impl Default for LauncherConfig {
 
 impl LauncherConfig {
     /// Builds a config from `less-core` app settings, keeping default RAM and root dir.
+    ///
+    /// # Arguments
+    ///
+    /// * `settings` - Core app settings to copy language, theme, Java, display and JVM fields from.
+    ///
+    /// # Returns
+    ///
+    /// A `LauncherConfig` with copied settings and default RAM, root dir and update preferences.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// # use less_core::AppSettings;
+    /// let settings = AppSettings::default();
+    /// let config = LauncherConfig::from_settings(&settings);
+    /// ```
     pub fn from_settings(settings: &AppSettings) -> Self {
         LauncherConfig {
             language: settings.language.clone(),
@@ -51,6 +84,21 @@ impl LauncherConfig {
     }
 
     /// Converts the Java/memory/display fields back into `less-core` app settings.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Normalized `AppSettings` with copied language, theme, Java, display and JVM fields.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let settings = LauncherConfig::default().to_settings();
+    /// ```
     pub fn to_settings(&self) -> AppSettings {
         let mut settings = AppSettings {
             language: self.language.clone(),
@@ -69,21 +117,86 @@ impl LauncherConfig {
     }
 
     /// Resolves the configured language code; unknown codes fall back to [`Lang::En`].
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The parsed `Lang` for `self.language`, or `Lang::En` when unrecognized.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let lang = LauncherConfig::default().lang();
+    /// ```
     pub fn lang(&self) -> Lang {
         Lang::from_code(&self.language).unwrap_or(Lang::En)
     }
 
     /// Sets the configured language code from a [`Lang`].
+    ///
+    /// # Arguments
+    ///
+    /// * `lang` - Language whose code string is stored in `self.language`.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; `self.language` is updated in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// # use less_i18n::Lang;
+    /// let mut config = LauncherConfig::default();
+    /// config.set_lang(Lang::Vi);
+    /// ```
     pub fn set_lang(&mut self, lang: Lang) {
         self.language = lang.code().to_string();
     }
 
     /// Clamps `default_ram_gb` into the supported `MIN_RAM_GB..=MAX_RAM_GB` range.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; `default_ram_gb` is clamped in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let mut config = LauncherConfig::default();
+    /// config.default_ram_gb = 99;
+    /// config.clamp_ram();
+    /// ```
     pub fn clamp_ram(&mut self) {
         self.default_ram_gb = self.default_ram_gb.clamp(MIN_RAM_GB, MAX_RAM_GB);
     }
 
     /// Normalises the config in place: clamps RAM and repairs zero window dimensions.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; RAM, empty Java path, window size and update interval are repaired.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let mut config = LauncherConfig::default();
+    /// config.sanitize();
+    /// ```
     pub fn sanitize(&mut self) {
         self.clamp_ram();
         if self
@@ -103,36 +216,141 @@ impl LauncherConfig {
     }
 
     /// Minecraft root directory (`.minecraft`).
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A borrowed path to the configured Minecraft root directory.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let root = LauncherConfig::default().root_dir();
+    /// ```
     pub fn root_dir(&self) -> &Path {
         &self.root_dir
     }
 
     /// `<root>/versions`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The path `<root>/versions`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let dir = LauncherConfig::default().versions_dir();
+    /// ```
     pub fn versions_dir(&self) -> PathBuf {
         self.root_dir.join("versions")
     }
 
     /// `<root>/libraries`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The path `<root>/libraries`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let dir = LauncherConfig::default().libraries_dir();
+    /// ```
     pub fn libraries_dir(&self) -> PathBuf {
         self.root_dir.join("libraries")
     }
 
     /// `<root>/assets`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The path `<root>/assets`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let dir = LauncherConfig::default().assets_dir();
+    /// ```
     pub fn assets_dir(&self) -> PathBuf {
         self.root_dir.join("assets")
     }
 
     /// `<root>/instances`.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The path `<root>/instances`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let dir = LauncherConfig::default().instances_dir();
+    /// ```
     pub fn instances_dir(&self) -> PathBuf {
         self.root_dir.join("instances")
     }
 
     /// `<root>/instances/<id>`.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Instance directory identifier appended to `<root>/instances`.
+    ///
+    /// # Returns
+    ///
+    /// The path `<root>/instances/<id>`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let dir = LauncherConfig::default().instance_dir("atm10");
+    /// ```
     pub fn instance_dir(&self, id: &str) -> PathBuf {
         self.instances_dir().join(id)
     }
 
     /// Path of the JSON config file (`<root>/launcher.json`).
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The path `<root>/launcher.json`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use less_config::LauncherConfig;
+    /// let path = LauncherConfig::default().config_file();
+    /// ```
     pub fn config_file(&self) -> PathBuf {
         self.root_dir.join(CONFIG_FILE_NAME)
     }

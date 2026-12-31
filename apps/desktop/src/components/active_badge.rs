@@ -4,6 +4,22 @@ use less_ui::text_style;
 use less_ui::{Palette, dot, spacing};
 use rune::{El, row, text};
 
+/// Builds the active Java profile badge with a status dot and label.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for the accent dot and label colors.
+/// * `label` - Short text describing the active profile state.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the badge row.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let badge = active_badge(&palette, "Active");
+/// ```
 pub fn active_badge(p: &Palette, label: &str) -> El {
     row()
         .center_y()

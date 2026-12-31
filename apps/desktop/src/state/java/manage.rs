@@ -11,6 +11,24 @@ use crate::state::{LessState, ToastKind};
 
 impl LessState {
     /// Deletes the Java profile at `index` and removes its runtime download when needed.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Zero-based index of the Java profile to delete; out-of-range values are
+    ///   ignored.
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after deleting.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the profile is removed, an in-progress download targeting it is
+    /// cancelled and its unused install directory removed, the active profile/draft state is
+    /// adjusted, and settings are synced and persisted.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.delete_java_profile(0, &mut tx);
+    /// ```
     pub fn delete_java_profile(&mut self, index: usize, tx: &mut Tx) {
         if index >= self.java_profiles.len() {
             return;
@@ -72,6 +90,22 @@ impl LessState {
     }
 
     /// Detects an installed Java runtime matching the profile's major version.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Mutable Rune transaction used to arm launcher timers after detection.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; on a match the draft path is updated, the profile is committed,
+    /// settings are persisted and a success toast is shown. Otherwise a warning is logged and
+    /// toasted.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.detect_java_for_dialog(&mut tx);
+    /// ```
     pub fn detect_java_for_dialog(&mut self, tx: &mut Tx) {
         let target = self.java_dialog.unwrap_or(self.active_java_profile);
         let major = self

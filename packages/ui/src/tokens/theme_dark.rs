@@ -6,6 +6,22 @@ use crate::tokens::Palette;
 use rune::Color;
 
 impl Palette {
+    /// Builds the default graphite dark theme palette.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`Palette`] with dark surfaces, restrained accent colors and dark scrim/shadow alphas.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let palette = Palette::dark();
+    /// assert!(palette.is_dark);
+    /// ```
     pub fn dark() -> Self {
         use color::*;
         let accent = accent();

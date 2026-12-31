@@ -7,6 +7,22 @@ use rune::{El, Tx, col, el, row, text};
 
 use crate::state::LessState;
 
+/// Builds a table of downloadable JRE majors that are not currently installed.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used for language, Java profiles and the install root.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// An element containing a header row and one row per downloadable JRE major with a download action.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let table = jre_download_table(&state, &palette);
+/// ```
 pub(crate) fn jre_download_table(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let provider = less_jre::Adoptium::new();

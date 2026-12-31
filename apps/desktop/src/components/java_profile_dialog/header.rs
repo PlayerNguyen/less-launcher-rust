@@ -9,6 +9,25 @@ use rune::{El, Tx, col, el, row, text};
 
 use crate::state::LessState;
 
+/// Renders the Java profile dialog header with title, status dot, subtitle and close button.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state used for language and close action.
+/// * `p` - Active UI palette.
+/// * `title` - Profile title shown in the header.
+/// * `installed` - Whether the profile points at an installed Java runtime.
+/// * `subtitle` - Status line describing Java version and installation state.
+///
+/// # Returns
+///
+/// A row element forming the dialog header.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let header = header(&state, &palette, "Java 21", true, "Java 21 · Installed");
+/// ```
 pub(super) fn header(
     s: &LessState,
     p: &Palette,

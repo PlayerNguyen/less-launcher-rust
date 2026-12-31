@@ -4,6 +4,33 @@ use less_ui::text_style;
 use less_ui::{Icon, Palette, icon, motion, radius, section_header, spacing};
 use rune::{Color, El, Tx, col, row, text};
 
+/// Builds a clickable settings sub-sidebar navigation item with an icon and label.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `key` - Stable element key suffix for the item.
+/// * `label` - Visible and accessible label text.
+/// * `glyph` - Icon shown at the start of the item.
+/// * `active` - Whether the item represents the currently selected section.
+/// * `on_press` - Callback invoked when the item is pressed.
+///
+/// # Returns
+///
+/// A focusable row element styled as a button for the given section.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let item = section_item(
+///     &p,
+///     "general",
+///     "General",
+///     Icon::Settings,
+///     true,
+///     |s: &mut LessState, _tx: &mut Tx| s.open_settings_section(SettingsSection::General),
+/// );
+/// ```
 pub(super) fn section_item<S: 'static>(
     p: &Palette,
     key: &'static str,
@@ -44,6 +71,25 @@ pub(super) fn section_item<S: 'static>(
         )
 }
 
+/// Builds the settings page shell with a header, sub-sidebar navigation and content pane.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `title` - Page title shown in the section header.
+/// * `subtitle` - Supporting subtitle shown under the page title.
+/// * `nav` - Navigation element rendered in the sub-sidebar column.
+/// * `content` - Content element rendered in the main content column.
+///
+/// # Returns
+///
+/// A full-width column element representing the settings view.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let page = settings_page(&p, "Settings", "Configure the launcher", nav, content);
+/// ```
 pub(super) fn settings_page(p: &Palette, title: &str, subtitle: &str, nav: El, content: El) -> El {
     col()
         .key("view-settings")

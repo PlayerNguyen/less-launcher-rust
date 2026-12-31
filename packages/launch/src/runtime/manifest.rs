@@ -20,6 +20,26 @@ pub(super) struct PreparedManifest {
     pub(super) executable_files: Vec<PathBuf>,
 }
 
+/// Validates a runtime manifest and prepares its directories, download tasks, links, and
+/// executables.
+///
+/// # Arguments
+///
+/// * `paths` - Application paths used to resolve the runtime installation directory.
+/// * `component` - Runtime component name that scopes the install directory and manifest paths.
+/// * `manifest` - Runtime manifest describing files, links, and directories to prepare.
+/// * `reporter` - Reporter used to log warnings for unknown manifest entry kinds.
+///
+/// # Returns
+///
+/// A `PreparedManifest` with download tasks, links, executable files, and install directory
+/// information, or an error when a manifest entry is invalid or the filesystem operation fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let prepared = prepare_manifest(&paths, "java-runtime-gamma", &manifest, &mut reporter)?;
+/// ```
 pub(super) fn prepare_manifest(
     paths: &AppPaths,
     component: &str,

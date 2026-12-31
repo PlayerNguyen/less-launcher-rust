@@ -7,6 +7,24 @@ use rune::{Color, El, Tx, col, el, row, text};
 
 use crate::state::LessState;
 
+/// Builds the active account card that toggles the account dropdown menu.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active account and menu open state.
+/// * `p` - Resolved color palette for the active theme.
+/// * `compact` - Whether the card is rendered as a compact avatar-only control.
+///
+/// # Returns
+///
+/// A clickable element showing the account avatar and, when expanded, the username, account
+/// kind and chevron.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = account_card(&state, &p, false);
+/// ```
 pub(super) fn account_card(s: &LessState, p: &Palette, compact: bool) -> El {
     let lang = s.lang;
     let account = s.active_account();

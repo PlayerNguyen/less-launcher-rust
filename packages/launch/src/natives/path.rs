@@ -6,6 +6,21 @@ use less_error::{Error, Result};
 ///
 /// Rejects absolute paths, drive prefixes, `..`, backslash traversal and NUL bytes. This protects
 /// against zip-slip attacks from malicious jars.
+///
+/// # Arguments
+///
+/// * `name` - Raw archive entry path from a zip file.
+///
+/// # Returns
+///
+/// A normalized relative `PathBuf` safe to join under a destination directory, or an
+/// `InvalidInput` error when the path is unsafe or empty.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let relative = validate_entry_path("linux/x64/liblwjgl.so")?;
+/// ```
 pub fn validate_entry_path(name: &str) -> Result<PathBuf> {
     if name.is_empty() || name.contains('\0') || name.contains('\\') {
         return Err(Error::InvalidInput(format!(

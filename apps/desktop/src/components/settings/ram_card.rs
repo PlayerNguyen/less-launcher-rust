@@ -8,6 +8,24 @@ use rune::{El, col, row, text};
 use super::layout::card_heading;
 use crate::state::LessState;
 
+/// Builds the RAM allocation card, showing a slider or a no-instance placeholder.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize labels and hints.
+/// * `ram_value` - Selected RAM in gigabytes, or `None` when no instance is available.
+///
+/// # Returns
+///
+/// A card containing the RAM slider when a value is present, otherwise a card with a no-instance
+/// message.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = ram_card(&p, state.lang, Some(4));
+/// ```
 pub(super) fn ram_card(p: &Palette, lang: Lang, ram_value: Option<u8>) -> El {
     match ram_value {
         Some(ram_value) => ram_slider_card(
@@ -40,6 +58,37 @@ pub(super) fn ram_card(p: &Palette, lang: Lang, ram_value: Option<u8>) -> El {
     }
 }
 
+/// Builds a RAM allocation card with a slider, current value and min/recommended/max labels.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize labels.
+/// * `card_key` - Stable element key for the card container.
+/// * `slider_key` - Stable element key for the slider control.
+/// * `title` - Card heading text.
+/// * `hint` - Supporting description shown under the heading.
+/// * `ram_value` - Current RAM allocation in gigabytes.
+/// * `on_change` - Callback invoked with the new RAM value when the slider moves.
+///
+/// # Returns
+///
+/// A full-width card element containing the header row, slider and scale labels.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let card = ram_slider_card(
+///     &p,
+///     state.lang,
+///     "settings-ram",
+///     "ram-slider",
+///     "Memory",
+///     "Allocated RAM",
+///     4,
+///     |s, v| s.set_ram(v),
+/// );
+/// ```
 pub(super) fn ram_slider_card(
     p: &Palette,
     lang: Lang,

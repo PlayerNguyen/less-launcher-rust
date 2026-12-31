@@ -11,6 +11,24 @@ use rune::{El, Tx, col, row, text, text_input};
 use super::super::dialog::field_label;
 use crate::state::{LessState, ToastKind};
 
+/// Appends the Java path and JVM argument controls to an installed-profile dialog shell.
+///
+/// # Arguments
+///
+/// * `shell` - Dialog shell element to extend.
+/// * `s` - Current launcher state holding the Java path and JVM argument text.
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for labels and placeholders.
+///
+/// # Returns
+///
+/// The extended dialog shell element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let shell = add_installed_form(shell, &state, &palette, lang);
+/// ```
 pub(super) fn add_installed_form(
     mut shell: El,
     s: &LessState,

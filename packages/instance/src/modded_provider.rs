@@ -13,6 +13,20 @@ pub struct VersionList;
 
 impl VersionList {
     /// Normalizes a Minecraft version list with fallback defaults.
+    ///
+    /// # Arguments
+    ///
+    /// * `versions` - Iterator of raw version strings to trim and deduplicate.
+    ///
+    /// # Returns
+    ///
+    /// A deduplicated list in input order, or the built-in fallback versions when empty.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let versions = VersionList::collect(["1.21.4", " 1.20.1 "]);
+    /// ```
     pub fn collect<I, S>(versions: I) -> Vec<String>
     where
         I: IntoIterator<Item = S>,
@@ -37,6 +51,21 @@ impl VersionList {
 }
 
 /// Builds the standard modded provider wizard with name, version and optional loader fields.
+///
+/// # Arguments
+///
+/// * `versions` - Non-empty ordered list of Minecraft versions offered by the wizard.
+/// * `loader_arg` - Wizard argument key for the optional loader version field.
+///
+/// # Returns
+///
+/// An [`InstanceWizard`] containing name, Minecraft version and loader version arguments.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let wizard = modded_wizard(&versions, ARG_FABRIC_LOADER_VERSION);
+/// ```
 pub fn modded_wizard(versions: &[String], loader_arg: &'static str) -> InstanceWizard {
     let options = versions
         .iter()
@@ -54,6 +83,25 @@ pub fn modded_wizard(versions: &[String], loader_arg: &'static str) -> InstanceW
 }
 
 /// Validates wizard values and builds a modded [`InstanceSpec`].
+///
+/// # Arguments
+///
+/// * `instance_id` - Identifier to assign to the new instance.
+/// * `values` - Wizard field values submitted by the user.
+/// * `versions` - Known Minecraft versions accepted by this provider.
+/// * `loader` - Mod loader associated with the provider.
+/// * `provider_id` - Stable instance provider identifier.
+/// * `loader_arg` - Wizard argument key holding the optional loader version.
+///
+/// # Returns
+///
+/// A validated [`InstanceSpec`], or an error when fields are missing or unsupported.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let spec = modded_spec("id", &values, &versions, Loader::Forge, "forge", "forge_loader_version")?;
+/// ```
 pub fn modded_spec(
     instance_id: &str,
     values: &WizardValues,

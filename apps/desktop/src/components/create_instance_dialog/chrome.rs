@@ -15,6 +15,23 @@ const HEADER_PT: f32 = spacing::S5;
 const HEADER_PB: f32 = spacing::S4;
 const FOOTER_PY: f32 = spacing::S4;
 
+/// Builds the wizard header with title and close button.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for header colors and borders.
+/// * `lang` - Active language used to localize title and close label.
+/// * `layout` - Responsive dialog layout providing horizontal padding.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the dialog header row.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let header = header(&palette, lang, &layout);
+/// ```
 pub(super) fn header(p: &Palette, lang: Lang, layout: &DialogLayout) -> El {
     let title = i18n::tr(lang, Key::CreateInstanceTitle);
     row()
@@ -46,6 +63,23 @@ pub(super) fn header(p: &Palette, lang: Lang, layout: &DialogLayout) -> El {
         ))
 }
 
+/// Builds the wizard footer with cancel and create-instance actions.
+///
+/// # Arguments
+///
+/// * `p` - Theme palette used for footer colors and button styling.
+/// * `lang` - Active language used to localize action labels.
+/// * `layout` - Responsive dialog layout providing outer padding.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the dialog footer row.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let footer = footer(&palette, lang, &layout);
+/// ```
 pub(super) fn footer(p: &Palette, lang: Lang, layout: &DialogLayout) -> El {
     dialog_footer_with(
         p,

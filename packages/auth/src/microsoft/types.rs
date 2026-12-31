@@ -32,10 +32,45 @@ pub struct MicrosoftTokenResponse {
 }
 
 impl MicrosoftTokenResponse {
+    /// Reports whether the token response contains a non-empty access token.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` when `access_token` is non-empty, otherwise `false`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// if response.is_success() {
+    ///     println!("token received");
+    /// }
+    /// ```
     pub fn is_success(&self) -> bool {
         !self.access_token.is_empty()
     }
 
+    /// Creates an all-empty token response used as a placeholder before filling fields.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`MicrosoftTokenResponse`] with empty strings, zero expiry and no errors.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let token = MicrosoftTokenResponse {
+    ///     access_token: "abc".into(),
+    ///     ..MicrosoftTokenResponse::default_with_placeholder()
+    /// };
+    /// ```
     pub(super) fn default_with_placeholder() -> Self {
         MicrosoftTokenResponse {
             access_token: String::new(),

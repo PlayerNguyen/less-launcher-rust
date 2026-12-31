@@ -10,6 +10,23 @@ use rune::{El, Tx, col, row, text};
 use super::layout::{group, setting_card};
 use crate::state::{LessState, UpdateStatus};
 
+/// Builds the Updates section with the status card and automatic check toggle.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing update status and update preferences.
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize labels and hints.
+///
+/// # Returns
+///
+/// A grouped layout element containing the update status card and auto-check card.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = updates_section(&state, &p, state.lang);
+/// ```
 pub(super) fn updates_section(s: &LessState, p: &Palette, lang: Lang) -> El {
     let auto_switch = switch(
         p,
@@ -101,6 +118,22 @@ pub(super) fn updates_section(s: &LessState, p: &Palette, lang: Lang) -> El {
     )
 }
 
+/// Resolves the localized status text for the current updater state.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state containing the update status.
+/// * `lang` - Active UI language used to localize the status text.
+///
+/// # Returns
+///
+/// A localized status string, including version or progress details when available.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let text = status_label(&state, state.lang);
+/// ```
 fn status_label(s: &LessState, lang: Lang) -> String {
     match &s.update_status {
         UpdateStatus::Idle => i18n::tr(lang, Key::UpdatesIdle).to_string(),

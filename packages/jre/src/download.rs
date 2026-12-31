@@ -17,6 +17,24 @@ use crate::{JavaInstallation, inspect_java_home, java_executable_name, sorted_ch
 ///
 /// The resulting layout is `<install_root>/<provider id>/java-<major>/`, containing `bin/java`
 /// (`bin/java.exe` on Windows). Returns the detected installation with the executable path.
+///
+/// # Arguments
+///
+/// * `provider` - JRE provider used to resolve and download the release.
+/// * `major` - Requested major Java version (for example `17` or `21`).
+/// * `install_root` - Root directory under which the provider-specific install directory is created.
+/// * `platform` - Target operating system and CPU architecture.
+///
+/// # Returns
+///
+/// The detected [`JavaInstallation`] for the installed runtime, or an error when resolution,
+/// download, extraction or inspection fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installation = download_jre(&adoptium, 21, &install_root, JrePlatform::current())?;
+/// ```
 pub fn download_jre(
     provider: &dyn JreProvider,
     major: u32,
@@ -27,6 +45,22 @@ pub fn download_jre(
     download_jre_cancellable(provider, major, install_root, platform, &cancel)
 }
 
+/// Builds the cancellation error returned when a download is aborted.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// An [`Error::Other`] carrying the `download cancelled` message.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let err = cancelled();
+/// assert!(err.to_string().contains("download cancelled"));
+/// ```
 fn cancelled() -> Error {
     Error::Other("download cancelled".into())
 }
@@ -35,6 +69,32 @@ fn cancelled() -> Error {
 ///
 /// The resulting layout is `<install_root>/<provider id>/java-<major>/`. If cancellation happens
 /// after the new runtime was moved into place, that directory is removed as well.
+///
+/// # Arguments
+///
+/// * `provider` - JRE provider used to resolve and download the release.
+/// * `major` - Requested major Java version (for example `17` or `21`).
+/// * `install_root` - Root directory under which the provider-specific install directory is created.
+/// * `platform` - Target operating system and CPU architecture.
+/// * `cancel` - Atomic flag polled during the operation; when set, the download aborts.
+///
+/// # Returns
+///
+/// The detected [`JavaInstallation`] for the installed runtime, or an error when cancelled or when
+/// resolution, download, extraction or inspection fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let cancel = AtomicBool::new(false);
+/// let installation = download_jre_cancellable(
+///     &adoptium,
+///     21,
+///     &install_root,
+///     JrePlatform::current(),
+///     &cancel,
+/// )?;
+/// ```
 pub fn download_jre_cancellable(
     provider: &dyn JreProvider,
     major: u32,
@@ -56,6 +116,34 @@ pub fn download_jre_cancellable(
 
 /// Same as [`download_jre_cancellable`] but keeps partial downloads, installer cache and
 /// extraction staging under `scratch_root` (for example `<app data>/cache/tmp`).
+///
+/// # Arguments
+///
+/// * `provider` - JRE provider used to resolve and download the release.
+/// * `major` - Requested major Java version (for example `17` or `21`).
+/// * `install_root` - Root directory under which the provider-specific install directory is created.
+/// * `scratch_root` - Directory used for temporary download and extraction files.
+/// * `platform` - Target operating system and CPU architecture.
+/// * `cancel` - Atomic flag polled during the operation; when set, the download aborts.
+///
+/// # Returns
+///
+/// The detected [`JavaInstallation`] for the installed runtime, or an error when cancelled or when
+/// resolution, download, extraction or inspection fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let cancel = AtomicBool::new(false);
+/// let installation = download_jre_cancellable_with_scratch(
+///     &adoptium,
+///     21,
+///     &install_root,
+///     &scratch_root,
+///     JrePlatform::current(),
+///     &cancel,
+/// )?;
+/// ```
 pub fn download_jre_cancellable_with_scratch(
     provider: &dyn JreProvider,
     major: u32,
@@ -108,6 +196,33 @@ pub fn download_jre_cancellable_with_scratch(
 /// Extraction staging lives under `scratch_root` so callers can keep temporary files in the
 /// launcher's `cache/tmp` directory. When `cancel` is set before completion the installed target
 /// is removed as well.
+///
+/// # Arguments
+///
+/// * `archive_path` - Path to the downloaded `.zip` or `.tar.gz` archive.
+/// * `major` - Major Java version used in the target directory name.
+/// * `provider_id` - Provider identifier used as the install directory name.
+/// * `install_root` - Root directory under which the provider-specific install directory is created.
+/// * `scratch_root` - Directory used for extraction staging.
+/// * `cancel` - Optional atomic flag polled during extraction; when set, installation aborts.
+///
+/// # Returns
+///
+/// The detected [`JavaInstallation`] for the installed runtime, or an error when cancelled or when
+/// extraction or inspection fails.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let installation = install_jre_archive(
+///     &archive_path,
+///     21,
+///     "adoptium",
+///     &install_root,
+///     &scratch_root,
+///     None,
+/// )?;
+/// ```
 pub fn install_jre_archive(
     archive_path: &Path,
     major: u32,
@@ -180,6 +295,21 @@ pub fn install_jre_archive(
 }
 
 /// Finds the first directory under `root` that looks like a Java home.
+///
+/// # Arguments
+///
+/// * `root` - Directory to inspect, searching child directories recursively.
+/// * `depth` - Remaining recursion depth; zero only checks `root` itself.
+///
+/// # Returns
+///
+/// The path to the first directory containing a Java executable, or `None` when none is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let home = find_java_home(&unpacked, 4);
+/// ```
 pub fn find_java_home(root: &Path, depth: usize) -> Option<PathBuf> {
     if inspect_java_home(root).is_some() {
         return Some(root.to_path_buf());
@@ -192,6 +322,21 @@ pub fn find_java_home(root: &Path, depth: usize) -> Option<PathBuf> {
         .find_map(|child| find_java_home(&child, depth - 1))
 }
 
+/// Returns whether an archive should be extracted as a zip file.
+///
+/// # Arguments
+///
+/// * `path` - Path to the archive to inspect.
+///
+/// # Returns
+///
+/// `true` when the file starts with the zip `PK` signature or has a `.zip` extension.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert!(is_zip_archive(&archive_path));
+/// ```
 fn is_zip_archive(path: &Path) -> bool {
     let mut header = [0u8; 4];
     let mut file = match fs::File::open(path) {
@@ -207,6 +352,22 @@ fn is_zip_archive(path: &Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
 }
 
+/// Extracts a JRE archive into `dest`, choosing zip or tar.gz extraction.
+///
+/// # Arguments
+///
+/// * `archive_path` - Path to the downloaded archive.
+/// * `dest` - Destination directory for extracted files.
+///
+/// # Returns
+///
+/// `Ok(())` when extraction succeeds, or an error on unsupported/corrupt archives or I/O failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// extract_archive(&archive_path, &unpacked)?;
+/// ```
 fn extract_archive(archive_path: &Path, dest: &Path) -> Result<()> {
     if is_zip_archive(archive_path) {
         extract_zip(archive_path, dest)
@@ -215,6 +376,22 @@ fn extract_archive(archive_path: &Path, dest: &Path) -> Result<()> {
     }
 }
 
+/// Extracts a zip archive into `dest`, preserving unix permissions when present.
+///
+/// # Arguments
+///
+/// * `archive_path` - Path to the zip archive to read.
+/// * `dest` - Destination directory for extracted entries.
+///
+/// # Returns
+///
+/// `Ok(())` when extraction succeeds, or an error for invalid archives or I/O failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// extract_zip(&archive_path, &unpacked)?;
+/// ```
 fn extract_zip(archive_path: &Path, dest: &Path) -> Result<()> {
     let file = fs::File::open(archive_path)?;
     let mut archive = zip::ZipArchive::new(file)
@@ -248,6 +425,22 @@ fn extract_zip(archive_path: &Path, dest: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Extracts a gzip-compressed tar archive into `dest`.
+///
+/// # Arguments
+///
+/// * `archive_path` - Path to the `.tar.gz` archive to read.
+/// * `dest` - Destination directory for extracted entries.
+///
+/// # Returns
+///
+/// `Ok(())` when extraction succeeds, or an error for invalid archives or I/O failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// extract_tar_gz(&archive_path, &unpacked)?;
+/// ```
 fn extract_tar_gz(archive_path: &Path, dest: &Path) -> Result<()> {
     let file = fs::File::open(archive_path)?;
     let decoder = flate2::read::GzDecoder::new(file);
@@ -307,10 +500,42 @@ mod tests {
             "Mock Provider"
         }
 
+        /// Builds the mock provider's download URL for a Java major version.
+        ///
+        /// # Arguments
+        ///
+        /// * `major` - Requested major Java version.
+        /// * `_platform` - Unused target platform.
+        ///
+        /// # Returns
+        ///
+        /// A synthetic download URL for the mock archive.
+        ///
+        /// # Examples
+        ///
+        /// ```rust,ignore
+        /// let url = provider.download_url(21, JrePlatform::current());
+        /// ```
         fn download_url(&self, major: u32, _platform: JrePlatform) -> String {
             format!("https://mock.invalid/java-{major}.tar.gz")
         }
 
+        /// Builds mock release metadata for a Java major version.
+        ///
+        /// # Arguments
+        ///
+        /// * `major` - Requested major Java version.
+        /// * `_platform` - Unused target platform.
+        ///
+        /// # Returns
+        ///
+        /// A synthetic [`JreRelease`] pointing at the mock archive.
+        ///
+        /// # Examples
+        ///
+        /// ```rust,ignore
+        /// let release = provider.resolve(21, JrePlatform::current())?;
+        /// ```
         fn resolve(&self, major: u32, _platform: JrePlatform) -> Result<JreRelease> {
             Ok(JreRelease {
                 provider_id: self.id().to_string(),
@@ -322,11 +547,42 @@ mod tests {
             })
         }
 
+        /// Writes the mock archive bytes to the destination path.
+        ///
+        /// # Arguments
+        ///
+        /// * `_release` - Unused release metadata.
+        /// * `dest` - Destination file path for the mock archive.
+        ///
+        /// # Returns
+        ///
+        /// `Ok(())` when the archive is written, otherwise an I/O error.
+        ///
+        /// # Examples
+        ///
+        /// ```rust,ignore
+        /// provider.download(&release, &dest)?;
+        /// ```
         fn download(&self, _release: &JreRelease, dest: &Path) -> Result<()> {
             write_archive(dest, &self.archive)
         }
     }
 
+    /// Builds a unique temporary root path for a JRE download test.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - Test-specific prefix used in the temporary directory name.
+    ///
+    /// # Returns
+    ///
+    /// A unique temporary directory path under the system temp directory.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let root = temp_root("ok");
+    /// ```
     fn temp_root(name: &str) -> PathBuf {
         let unique = SystemTime::now()
             .duration_since(UNIX_EPOCH)

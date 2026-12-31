@@ -16,6 +16,24 @@ use crate::model::{LaunchPhase, LaunchUpdate};
 use super::{ChildSlot, RunningProcess};
 
 /// Spawns `javacommand` directly (never through a shell) in `game_dir`.
+///
+/// # Arguments
+///
+/// * `command` - Java executable, JVM arguments, main class and game arguments.
+/// * `game_dir` - Working directory for the game process.
+/// * `child_slot` - Shared slot where the spawned child is stored for later cancellation.
+/// * `tx` - Channel used to stream stdout/stderr log updates.
+/// * `game_log` - Optional persistent log handle receiving game output.
+///
+/// # Returns
+///
+/// A `RunningProcess` with reader thread handles, or an error if the process cannot be spawned.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let process = spawn_game(&command, &game_dir, child_slot, tx, game_log)?;
+/// ```
 pub fn spawn_game(
     command: &LaunchCommand,
     game_dir: &Path,
@@ -66,6 +84,21 @@ pub fn spawn_game(
 }
 
 /// Builds the Java command with piped output and, on Windows, no console window.
+///
+/// # Arguments
+///
+/// * `command` - Launch command describing the Java executable and arguments.
+/// * `game_dir` - Working directory for the spawned process.
+///
+/// # Returns
+///
+/// A configured `Command` with piped stdout/stderr and null stdin.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let cmd = build_command(&command, &game_dir);
+/// ```
 fn build_command(command: &LaunchCommand, game_dir: &Path) -> Command {
     let mut cmd = Command::new(&command.java);
     cmd.args(&command.jvm_args)
@@ -87,6 +120,24 @@ fn build_command(command: &LaunchCommand, game_dir: &Path) -> Command {
     cmd
 }
 
+/// Streams reader lines to the update channel and optional game log until EOF or disconnect.
+///
+/// # Arguments
+///
+/// * `reader` - Readable stream such as the child's stdout or stderr.
+/// * `tx` - Channel receiving one log update per line.
+/// * `level` - Log level assigned to each line.
+/// * `game_log` - Optional persistent log handle writing each line.
+///
+/// # Returns
+///
+/// Nothing is returned; lines are forwarded until EOF, a read error or a closed channel.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// stream_lines(stdout, tx, LogLevel::Info, game_log);
+/// ```
 fn stream_lines<R: std::io::Read>(
     reader: R,
     tx: Sender<LaunchUpdate>,

@@ -15,6 +15,42 @@ use crate::installer::{self, InstallerSpec};
 use crate::model::LaunchEndpoints;
 use crate::reporter::Reporter;
 
+/// Resolves and installs a Forge or NeoForge version through its headless installer.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to resolve releases and download the installer.
+/// * `paths` - Application paths used for installer cache, metadata and logs.
+/// * `endpoints` - Launch endpoints providing Maven and manifest URLs.
+/// * `java` - Java executable used to run the installer.
+/// * `minecraft_version` - Target Minecraft version.
+/// * `loader` - Modded loader to install; must be Forge or NeoForge.
+/// * `requested_loader` - Optional loader version; latest compatible is selected when absent.
+/// * `platform` - Target operating system and CPU architecture for rule evaluation.
+/// * `cancel` - Atomic cancellation flag polled during download and installation.
+/// * `reporter` - Progress reporter updated with logs and download progress.
+///
+/// # Returns
+///
+/// The resolved launch metadata for the installed modded profile, or an error for unsupported
+/// loaders, resolution failures, installation failures or profile resolution errors.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let resolved = resolve_modded_version(
+///     client,
+///     paths,
+///     endpoints,
+///     java,
+///     "1.21.4",
+///     Loader::Forge,
+///     None,
+///     platform,
+///     &cancel,
+///     reporter,
+/// )?;
+/// ```
 pub fn resolve_modded_version(
     client: &HttpClient,
     paths: &AppPaths,
@@ -82,6 +118,24 @@ pub fn resolve_modded_version(
     )
 }
 
+/// Selects a Forge loader release for the requested Minecraft version.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch Forge Maven metadata when no version is requested.
+/// * `endpoints` - Launch endpoints providing the Forge Maven base URL.
+/// * `minecraft_version` - Target Minecraft version.
+/// * `requested` - Optional explicit loader version; latest compatible is selected when absent.
+///
+/// # Returns
+///
+/// The selected [`ForgeRelease`], or an error on metadata fetch, parsing or selection failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let release = resolve_forge_release(client, endpoints, "1.21.4", None)?;
+/// ```
 fn resolve_forge_release(
     client: &HttpClient,
     endpoints: &LaunchEndpoints,
@@ -99,6 +153,24 @@ fn resolve_forge_release(
     forge_meta::release(base, minecraft_version, &loader)
 }
 
+/// Selects a NeoForge loader release for the requested Minecraft version.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch NeoForge Maven metadata when no version is requested.
+/// * `endpoints` - Launch endpoints providing the NeoForge Maven base URL.
+/// * `minecraft_version` - Target Minecraft version.
+/// * `requested` - Optional explicit loader version; latest compatible is selected when absent.
+///
+/// # Returns
+///
+/// The selected [`NeoForgeRelease`], or an error on metadata fetch, parsing or selection failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let release = resolve_neoforge_release(client, endpoints, "1.21.4", None)?;
+/// ```
 fn resolve_neoforge_release(
     client: &HttpClient,
     endpoints: &LaunchEndpoints,

@@ -38,6 +38,22 @@ pub const HEADING: TextStyle = XL;
 pub const HERO: TextStyle = XXL;
 pub const DISPLAY: TextStyle = XXXL;
 
+/// Creates a monospace text style at the requested size and weight.
+///
+/// # Arguments
+///
+/// * `size` - Font size in logical pixels.
+/// * `weight` - Font weight value, for example `400.0` or `600.0`.
+///
+/// # Returns
+///
+/// A monospace [`TextStyle`] with the given size and weight.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let style = less_ui::text_style::mono(12.0, 500.0);
+/// ```
 pub const fn mono(size: f32, weight: f32) -> TextStyle {
     TextStyle::new(size, weight).mono()
 }

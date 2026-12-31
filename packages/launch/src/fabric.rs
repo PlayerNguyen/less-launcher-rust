@@ -8,6 +8,33 @@ use less_minecraft::fabric::{
 use less_minecraft::{Platform, ResolvedVersion, VersionDetails};
 
 /// Fetches the Fabric profile, merges the vanilla parent chain and resolves launch metadata.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch loader lists, profiles and parent metadata.
+/// * `manifest_url` - URL of the vanilla Minecraft version manifest.
+/// * `fabric_base_url` - Base URL of the Fabric Meta API.
+/// * `minecraft_version` - Target Minecraft version.
+/// * `requested_loader` - Optional Fabric Loader version; latest compatible is selected when absent.
+/// * `platform` - Target operating system and CPU architecture for rule evaluation.
+///
+/// # Returns
+///
+/// The resolved launch metadata with the Fabric profile merged into its vanilla parent chain, or
+/// an error on validation, network, parsing or inheritance failures.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let resolved = resolve_fabric_version(
+///     client,
+///     manifest_url,
+///     fabric_base_url,
+///     "1.21.4",
+///     None,
+///     platform,
+/// )?;
+/// ```
 pub fn resolve_fabric_version(
     client: &HttpClient,
     manifest_url: &str,

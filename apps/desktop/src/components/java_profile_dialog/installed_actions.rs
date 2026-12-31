@@ -8,6 +8,26 @@ use super::super::active_badge::active_badge;
 use super::actions::cancel_button;
 use crate::state::LessState;
 
+/// Appends the active badge or "use" button, delete button, cancel and save actions to the dialog shell.
+///
+/// # Arguments
+///
+/// * `shell` - Dialog shell element to append the footer content to.
+/// * `p` - Resolved theme palette used for styling.
+/// * `lang` - Active UI language for localized labels.
+/// * `index` - Index of the Java profile being edited.
+/// * `active` - Whether this profile is currently the active one.
+/// * `delete_button` - Prebuilt delete action element rendered next to the use button.
+///
+/// # Returns
+///
+/// The updated dialog shell element containing the installed profile actions footer.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let shell = add_installed_actions(shell, &palette, state.lang, 0, true, delete_button);
+/// ```
 pub(super) fn add_installed_actions(
     mut shell: El,
     p: &Palette,

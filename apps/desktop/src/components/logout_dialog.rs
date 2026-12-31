@@ -10,6 +10,22 @@ use rune::{El, Tx, row, text};
 use super::dialog::{dialog_footer_with, dialog_shell};
 use crate::state::LessState;
 
+/// Builds the logout confirmation modal dialog for the active account.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the language and active account.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// A modal backdrop element containing the logout confirmation dialog.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let dialog = logout_dialog(&state, &palette);
+/// ```
 pub(crate) fn logout_dialog(s: &LessState, p: &Palette) -> El {
     let lang = s.lang;
     let account_name = s.active_account().username.clone();

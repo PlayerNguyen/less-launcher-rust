@@ -2,6 +2,26 @@
 
 use rune::{El, el, row};
 
+/// Lays out items into fixed-column grid rows with equal-width cells.
+///
+/// # Arguments
+///
+/// * `items` - Items to arrange in row-major order.
+/// * `columns` - Number of cells per row.
+/// * `gap` - Spacing between cells in each row.
+/// * `cell` - Callback receiving the flat item index and item reference, returning a cell element.
+///
+/// # Returns
+///
+/// A vector of row elements, one per chunk of items, padded with spacers to fill each row.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let rows = grid_rows(&instances, 4, 16.0, |index, instance| {
+///     card_for(index, instance)
+/// });
+/// ```
 pub fn grid_rows<T>(
     items: &[T],
     columns: usize,

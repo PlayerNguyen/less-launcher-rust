@@ -10,6 +10,22 @@ use super::{MicrosoftAuthenticator, check_cancelled};
 
 impl MicrosoftAuthenticator {
     /// Requests a device code; the returned codes are shown to the player.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`DeviceCodeResponse`] with the device code, user code and verification URI, or an error
+    /// when the HTTP request or JSON decoding fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let device = authenticator.request_device_code()?;
+    /// println!("Visit {} and enter {}", device.verification_uri, device.user_code);
+    /// ```
     pub fn request_device_code(&self) -> Result<DeviceCodeResponse> {
         let client_id = self.require_client_id()?;
         let body = self.client.post_form(
@@ -20,6 +36,24 @@ impl MicrosoftAuthenticator {
     }
 
     /// Polls the token endpoint once.
+    ///
+    /// # Arguments
+    ///
+    /// * `device_code` - The device code returned by [`Self::request_device_code`].
+    ///
+    /// # Returns
+    ///
+    /// A [`MicrosoftTokenResponse`] for a successful or still-pending (`authorization_pending` /
+    /// `slow_down`) response, or an error for other OAuth failures.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let token = authenticator.poll_token(&device.device_code)?;
+    /// if token.is_success() {
+    ///     println!("Signed in");
+    /// }
+    /// ```
     pub fn poll_token(&self, device_code: &str) -> Result<MicrosoftTokenResponse> {
         let client_id = self.require_client_id()?;
         let (status, body) = self.client.post_form_status(
@@ -50,6 +84,22 @@ impl MicrosoftAuthenticator {
     }
 
     /// Blocks on the worker thread until the player finishes the device-code sign-in.
+    ///
+    /// # Arguments
+    ///
+    /// * `device` - The device-code response describing the interval, expiry and device code.
+    /// * `cancel` - Cancellation flag polled between iterations; when set, the wait stops with an
+    ///   error.
+    ///
+    /// # Returns
+    ///
+    /// The successful [`MicrosoftTokenResponse`], or an error when cancelled, expired or failed.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let token = authenticator.wait_for_device_token(&device, &cancel)?;
+    /// ```
     pub fn wait_for_device_token(
         &self,
         device: &DeviceCodeResponse,

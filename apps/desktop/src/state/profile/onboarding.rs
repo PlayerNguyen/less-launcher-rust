@@ -8,6 +8,22 @@ use crate::state::{LessState, ToastKind};
 
 impl LessState {
     /// Gives demo/test states the sample accounts and per-profile instances without onboarding.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; seeded accounts, instances and selection state are populated in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let mut state = LessState::default();
+    /// state.ensure_demo_profile();
+    /// assert!(state.onboarded);
+    /// ```
     pub fn ensure_demo_profile(&mut self) {
         if self.onboarded {
             return;
@@ -47,6 +63,23 @@ impl LessState {
         self.next_instance_seq = self.instances.len() as u32 + 1;
     }
 
+    /// Validates the onboarding username and creates the first offline profile.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Runtime transaction used to arm timers after the profile is created.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; on success the profile is persisted and the launcher enters the home
+    /// view, while invalid usernames set `onboarding_error`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.draft_username.replace_text("Steve");
+    /// state.submit_onboarding(&mut tx);
+    /// ```
     pub fn submit_onboarding(&mut self, tx: &mut Tx) {
         let username = self.draft_username.text.trim().to_string();
         if let Err(error) = validate_username(&username) {

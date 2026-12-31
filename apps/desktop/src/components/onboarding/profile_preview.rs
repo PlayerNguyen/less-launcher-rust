@@ -4,6 +4,25 @@ use less_i18n::{self as i18n, Key, Lang};
 use less_ui::{Palette, card, control, radius, spacing, text_style};
 use rune::{El, col, el, text};
 
+/// Builds the live profile preview card for the onboarding create-profile form.
+///
+/// # Arguments
+///
+/// * `lang` - Active UI language for the metadata label.
+/// * `p` - Resolved theme palette used for styling.
+/// * `name` - Display name shown in the preview.
+/// * `initials` - Initials rendered inside the avatar tile.
+/// * `placeholder` - Whether the name is a placeholder that should use muted color.
+///
+/// # Returns
+///
+/// A card element previewing the profile avatar, name and metadata.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let preview = profile_preview(lang, &palette, "Steve", "S", false);
+/// ```
 pub(super) fn profile_preview(
     lang: Lang,
     p: &Palette,

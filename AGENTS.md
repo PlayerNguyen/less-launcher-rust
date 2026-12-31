@@ -11,6 +11,45 @@
   whether `packages/<name>` already exists; if not, create the package and import it. Avoid circular
   dependencies between packages.
 
+## Scripts
+
+Repository automation scripts live under `scripts/<script-name>/index.ts`. Each script folder keeps
+its tests beside the implementation (for example `index.test.ts` or `<helper>.test.ts`). Follow the
+`create-script` skill at `.opencode/skills/create-script/SKILL.md` when adding or moving scripts.
+Run script tests with:
+
+```sh
+bun test scripts
+```
+
+## Rust documentation
+
+Every production Rust function (`fn`, including trait methods and impl methods) must have a
+[rustdoc](https://doc.rust-lang.org/rustdoc/what-is-rustdoc.html) comment in English. Test files
+(`test_*.rs` and files under `tests/`) and test items (`#[test]`, `#[cfg(test)]`) are excluded.
+
+Each function doc comment must contain:
+
+- a short summary describing what the function does;
+- an `# Arguments` section listing every input and its expected shape/semantics (write
+  `No arguments.` when there are none);
+- a `# Returns` section explaining the output and its meaning (for `()` functions, describe the
+  side effect and state that nothing is returned);
+- an `# Examples` section with a fenced Rust code block.
+
+Use ` ```rust,ignore ` for examples that need private/app/UI state, filesystem/network access, or
+would depend on the full launcher environment; use plain ` ```rust ` only for self-contained
+examples that compile.
+
+Check all Rust documentation with:
+
+```sh
+bun run check:rust-docs
+```
+
+During development you can scope the check to specific files or directories with
+`bun scripts/check-rust-docs/index.ts --path <file-or-dir>`.
+
 ## Build version and environment
 
 The version shown in onboarding is resolved at compile time by the `less-version` package:
@@ -46,7 +85,7 @@ UI icons are [Lucide](https://lucide.dev) glyphs. `lucide-static` is pinned in `
   (`node_modules/lucide-static/icons/<slug>.svg` or <https://lucide.dev/icons>). If no matching
   icon exists, stop and ask before using anything else.
 - Add or change icons only through the generator: update the mapping in
-  `scripts/gen-lucide-icons.ts`, add the `less_ui::Icon` variant and `Icon::glyph()` arm in
+  `scripts/gen-lucide-icons/index.ts`, add the `less_ui::Icon` variant and `Icon::glyph()` arm in
   `packages/ui/src/lib.rs`, then run `bun run gen:icons`.
 - Never edit `packages/ui/src/lucide.rs` or paste SVG path data into Rust files by hand.
 - Use `icon(Icon::Name, size, color)` in views (`watermark(...)` for decorative watermarks).
@@ -58,6 +97,13 @@ GitHub issues are written in English with a sentence-style title matching existi
 `feat:`, `fix:`, or similar prefixes) and the body template in
 `.opencode/skills/create-issue/references/issue-template.md`. Follow the `create-issue` skill at
 `.opencode/skills/create-issue/SKILL.md` when drafting or filing issues.
+
+## Pull requests
+
+Pull requests are written in English using `.github/PULL_REQUEST_TEMPLATE.md` (`# Summary` with
+business-area headings and release-note bullets, `# Tests`, `# AI checklist`, and `# Screenshots`
+for UI changes). Follow the `create-pr` skill at `.opencode/skills/create-pr/SKILL.md` when drafting,
+creating, or editing pull requests.
 
 ## Third-party notices
 

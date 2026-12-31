@@ -3,6 +3,20 @@ use serde::{Deserialize, Serialize};
 use crate::ThemeId;
 
 /// Default JVM arguments used when a Java profile is created.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// A string containing the recommended G1GC JVM flags.
+///
+/// # Examples
+///
+/// ```rust
+/// assert!(less_core::default_jvm_args().contains("-XX:+UseG1GC"));
+/// ```
 pub fn default_jvm_args() -> String {
     "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions".into()
 }
@@ -24,6 +38,22 @@ pub struct JavaProfile {
 }
 
 impl Default for JavaProfile {
+    /// Creates the default Java 21 profile with auto-detected Java.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`JavaProfile`] for Java 21 using the detected Java path and default JVM arguments.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let profile = JavaProfile::default();
+    /// assert_eq!(profile.major, 21);
+    /// ```
     fn default() -> Self {
         JavaProfile {
             id: "java-21".into(),
@@ -37,6 +67,23 @@ impl Default for JavaProfile {
 
 impl JavaProfile {
     /// Creates a new Java profile.
+    ///
+    /// # Arguments
+    ///
+    /// * `id` - Stable profile identifier.
+    /// * `name` - Display name shown in the profile list.
+    /// * `major` - Major Java version targeted by this profile.
+    /// * `path` - Optional path to the Java executable.
+    ///
+    /// # Returns
+    ///
+    /// A [`JavaProfile`] using [`default_jvm_args`] for its JVM arguments.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let profile = JavaProfile::new("java-17", "Java 17", 17, Some("/jdk17/bin/java".into()));
+    /// ```
     pub fn new(
         id: impl Into<String>,
         name: impl Into<String>,
@@ -53,6 +100,20 @@ impl JavaProfile {
     }
 
     /// Returns `true` when this profile has a Java executable path configured.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `true` when [`JavaProfile::path`] is set and not blank.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let ready = profile.has_path();
+    /// ```
     pub fn has_path(&self) -> bool {
         self.path
             .as_deref()
@@ -88,6 +149,22 @@ pub struct AppSettings {
 }
 
 impl Default for AppSettings {
+    /// Creates default launch settings with English UI and one Java 21 profile.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`AppSettings`] using the OLED theme, auto-detected Java and default window size.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let settings = AppSettings::default();
+    /// assert_eq!(settings.language, "en");
+    /// ```
     fn default() -> Self {
         let java_path = less_jre::find_java_path();
         let jvm_args = default_jvm_args();
@@ -118,6 +195,20 @@ impl AppSettings {
     ///
     /// Missing/empty `java_profiles` are migrated from the legacy top-level `java_path` and
     /// `jvm_args` fields.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; the Java profiles and active profile fields are updated in place.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// settings.normalize_java_profiles();
+    /// ```
     pub fn normalize_java_profiles(&mut self) {
         if self.java_profiles.is_empty() {
             let has_legacy = self
@@ -175,6 +266,21 @@ struct AppSettingsRepr {
 }
 
 impl Default for AppSettingsRepr {
+    /// Creates an empty deserialization representation backed by default settings.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`AppSettingsRepr`] populated from [`AppSettings::default`] with no Java profiles.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let repr = AppSettingsRepr::default();
+    /// ```
     fn default() -> Self {
         let defaults = AppSettings::default();
         AppSettingsRepr {
@@ -193,6 +299,21 @@ impl Default for AppSettingsRepr {
 }
 
 impl From<AppSettingsRepr> for AppSettings {
+    /// Converts a deserialized representation into normalized app settings.
+    ///
+    /// # Arguments
+    ///
+    /// * `repr` - Raw deserialized settings representation.
+    ///
+    /// # Returns
+    ///
+    /// An [`AppSettings`] with Java profiles normalized and synchronized.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let settings: AppSettings = repr.into();
+    /// ```
     fn from(repr: AppSettingsRepr) -> Self {
         let mut settings = AppSettings {
             language: repr.language,

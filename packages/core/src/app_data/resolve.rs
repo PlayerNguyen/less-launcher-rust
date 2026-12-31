@@ -18,6 +18,20 @@ pub enum AppPlatform {
 
 impl AppPlatform {
     /// Operating system family this crate was compiled for.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The [`AppPlatform`] matching the compile-time target OS.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let platform = AppPlatform::current();
+    /// ```
     pub const fn current() -> Self {
         if cfg!(target_os = "windows") {
             AppPlatform::Windows
@@ -33,6 +47,24 @@ impl AppPlatform {
 ///
 /// Returns [`Error::NotFound`] when the required environment variable (`APPDATA`/`USERPROFILE`,
 /// `HOME`, or `XDG_DATA_HOME`/`HOME`) is missing or empty.
+///
+/// # Arguments
+///
+/// * `platform` - Target operating system family selecting the directory convention.
+/// * `env` - Lookup closure returning environment variable values by name.
+///
+/// # Returns
+///
+/// The `<app data>/LessLauncher` path, or [`Error::NotFound`] when required variables are absent.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let dir = resolve_app_data_dir(AppPlatform::Linux, |key| match key {
+///     "HOME" => Some("/home/player".into()),
+///     _ => None,
+/// })?;
+/// ```
 pub fn resolve_app_data_dir(
     platform: AppPlatform,
     env: impl Fn(&str) -> Option<String>,

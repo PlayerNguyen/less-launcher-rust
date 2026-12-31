@@ -14,6 +14,24 @@ use less_core::Nav;
 
 use crate::state::LessState;
 
+/// Builds the custom title bar with brand area, contextual nav, update indicator and controls.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing navigation, compact mode and update status.
+/// * `p` - Resolved color palette for the active theme.
+/// * `maximized` - Whether the window is currently maximized.
+///
+/// # Returns
+///
+/// A title bar row element with the brand block, optional instance nav and update indicator,
+/// and window caption controls on non-macOS platforms.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let bar = titlebar(&state, &p, false);
+/// ```
 pub(crate) fn titlebar(s: &LessState, p: &Palette, maximized: bool) -> El {
     let compact = s.sidebar_compact;
     // On macOS the window keeps AppKit's traffic lights at the leading edge, so the brand

@@ -8,6 +8,20 @@ use rune_kit::{FocusRingMetrics, Kit, Radius};
 use crate::{Palette, control, radius};
 
 /// Builds the rune-kit theme from the shared launcher palette and metrics.
+///
+/// # Arguments
+///
+/// * `p` - Active launcher palette whose surfaces, colors and dark-mode flag seed the kit.
+///
+/// # Returns
+///
+/// A rune-kit [`Kit`] with mapped palette, radii, typography, elevation and focus-ring metrics.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let kit = themed_kit(&palette);
+/// ```
 pub fn themed_kit(p: &Palette) -> Kit {
     let base = Kit::neutral(p.is_dark);
     let mut kit = Kit {

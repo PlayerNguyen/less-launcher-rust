@@ -13,6 +13,20 @@ use crate::state::LessState;
 const ROW_HEIGHT: f32 = 18.0;
 
 /// Indices into `s.logs` accepted by the active level filter.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state containing logs and the active log filter.
+///
+/// # Returns
+///
+/// Returns a shared vector of indices into `s.logs` whose level passes the filter.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let indices = visible_indices(&state);
+/// ```
 pub(super) fn visible_indices(s: &LessState) -> Rc<Vec<usize>> {
     Rc::new(
         s.logs
@@ -26,6 +40,22 @@ pub(super) fn visible_indices(s: &LessState) -> Rc<Vec<usize>> {
 
 /// Builds the windowed log list: only rows intersecting the scroll viewport (plus overscan)
 /// are generated, keeping large histories responsive.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing logs, theme, and log filter metadata.
+/// * `indices` - Indices into `s.logs` defining the visible filtered rows.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering a virtualized column of log rows.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let indices = visible_indices(&state);
+/// let rows = log_rows(&state, indices);
+/// ```
 pub(super) fn log_rows(s: &LessState, indices: Rc<Vec<usize>>) -> El {
     let count = indices.len();
     let build_indices = indices.clone();
@@ -55,6 +85,23 @@ pub(super) fn log_rows(s: &LessState, indices: Rc<Vec<usize>>) -> El {
         .virtual_rows_append_only()
 }
 
+/// Builds one log row displaying timestamp, level, and message.
+///
+/// # Arguments
+///
+/// * `entry` - Log entry whose time, level, and message are rendered.
+/// * `index` - Row index used to generate stable element keys.
+/// * `p` - Theme palette used for log colors and selection highlights.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering a single selectable log line.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let row = log_row(&entry, 0, &palette);
+/// ```
 fn log_row(entry: &LogEntry, index: usize, p: &Palette) -> El {
     let selection_color = p.accent.alpha(0.35);
     row()

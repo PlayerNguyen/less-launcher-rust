@@ -10,6 +10,23 @@ use crate::state::{LessState, UpdateStatus};
 const RING_SIZE: f32 = 30.0;
 const RING_WIDTH: f32 = 2.0;
 
+/// Builds the title bar update indicator for the current updater status.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the language and update status.
+/// * `p` - Resolved color palette for the active theme.
+///
+/// # Returns
+///
+/// `Some(element)` with an available-update pill or progress ring when an update is in
+/// progress, or `None` when no indicator should be shown.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let indicator = update_indicator(&state, &p);
+/// ```
 pub(super) fn update_indicator(s: &LessState, p: &Palette) -> Option<El> {
     let lang = s.lang;
     match &s.update_status {
@@ -50,6 +67,23 @@ pub(super) fn update_indicator(s: &LessState, p: &Palette) -> Option<El> {
     }
 }
 
+/// Builds the clickable pill shown when an update is available.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language used to localize the label.
+/// * `version` - Version string of the available update.
+///
+/// # Returns
+///
+/// A focusable row element that starts the update download when pressed.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let pill = available_pill(&p, state.lang, "1.2.3");
+/// ```
 fn available_pill(p: &Palette, lang: less_i18n::Lang, version: &str) -> El {
     let label = i18n::tr(lang, Key::UpdateAvailable);
     row()
@@ -83,6 +117,25 @@ fn available_pill(p: &Palette, lang: less_i18n::Lang, version: &str) -> El {
         )
 }
 
+/// Builds a circular progress ring with an optional spinning download glyph inside.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette for the active theme.
+/// * `lang` - Active UI language (currently unused, retained for caller symmetry).
+/// * `progress` - Progress fraction from 0.0 to 1.0, clamped to a valid range.
+/// * `spinning` - Whether the inner download icon loops with a rotation animation.
+/// * `label` - Accessible label describing the update progress state.
+///
+/// # Returns
+///
+/// A 30-pixel circular element with a conic progress gradient and inner glyph.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let ring = progress_ring(&p, state.lang, 0.5, false, "Downloading 50%".into());
+/// ```
 fn progress_ring(
     p: &Palette,
     lang: less_i18n::Lang,
@@ -117,6 +170,22 @@ fn progress_ring(
         )
 }
 
+/// Builds the conic gradient color stops for the update progress ring.
+///
+/// # Arguments
+///
+/// * `p` - Resolved color palette providing the accent and track colors.
+/// * `fraction` - Progress fraction from 0.0 (empty track) to 1.0 (full accent ring).
+///
+/// # Returns
+///
+/// A vector of `(position, color)` gradient stops ordered from 0.0 to 1.0.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let stops = ring_stops(&p, 0.5);
+/// ```
 fn ring_stops(p: &Palette, fraction: f32) -> Vec<(f32, Color)> {
     let accent = p.accent_bright;
     let track = p.line_soft;

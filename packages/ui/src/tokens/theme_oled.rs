@@ -6,6 +6,22 @@ use crate::tokens::Palette;
 use rune::Color;
 
 impl Palette {
+    /// Builds the true-black OLED dark theme palette.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`Palette`] with pure black backgrounds and high-contrast dark overlays.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let palette = Palette::oled();
+    /// assert!(palette.is_dark);
+    /// ```
     pub fn oled() -> Self {
         use color::*;
         let accent = accent();

@@ -11,6 +11,25 @@ use super::super::form_error::error_text;
 use super::super::meta_chip::accent_chip;
 use crate::state::{EditErrorField, InstanceEditDraft, LessState};
 
+/// Builds the instance name input section with validation error display.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the active edit error state.
+/// * `draft` - Edit draft containing the current instance name.
+/// * `p` - Palette used to theme the input.
+/// * `lang` - Active language used for the label and placeholder.
+///
+/// # Returns
+///
+/// An `El` section containing the name label, text input and an inline error row
+/// when a name error is active.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = name_section(&state, draft, &palette, lang);
+/// ```
 fn name_section(
     s: &LessState,
     draft: &InstanceEditDraft,
@@ -45,6 +64,23 @@ fn name_section(
     section
 }
 
+/// Builds the multiline instance description field.
+///
+/// # Arguments
+///
+/// * `draft` - Edit draft containing the current description text.
+/// * `p` - Palette used to theme the field.
+/// * `lang` - Active language used for the label and placeholder.
+///
+/// # Returns
+///
+/// An `El` form field wrapping the description text area bound to the edit draft.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let field = description_field(draft, &palette, lang);
+/// ```
 fn description_field(draft: &InstanceEditDraft, p: &Palette, lang: Lang) -> El {
     let label = i18n::tr(lang, Key::FieldInstanceDescription);
     form_field(
@@ -68,6 +104,24 @@ fn description_field(draft: &InstanceEditDraft, p: &Palette, lang: Lang) -> El {
     )
 }
 
+/// Builds the allocated RAM section with its value chip and slider control.
+///
+/// # Arguments
+///
+/// * `draft` - Edit draft providing the currently selected RAM amount.
+/// * `p` - Palette used to theme the label, chip and slider.
+/// * `lang` - Active language used for the label and slider accessibility text.
+///
+/// # Returns
+///
+/// An `El` column with the RAM label, a value chip and a slider spanning the
+/// supported RAM range that updates the edit draft.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = ram_section(draft, &palette, lang);
+/// ```
 fn ram_section(draft: &InstanceEditDraft, p: &Palette, lang: Lang) -> El {
     let label = i18n::tr(lang, Key::FieldAllocatedRam);
     let value = format!("{} GB", draft.ram_gb);
@@ -94,6 +148,24 @@ fn ram_section(draft: &InstanceEditDraft, p: &Palette, lang: Lang) -> El {
         ))
 }
 
+/// Renders the name, description and RAM sections of the edit-instance dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the edit draft.
+/// * `p` - Palette used to theme the fields.
+/// * `lang` - Active language used for labels and placeholders.
+///
+/// # Returns
+///
+/// An `El` column containing the three basics sections, or an empty column when
+/// there is no edit draft.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = basics(&state, &palette, lang);
+/// ```
 pub(super) fn basics(s: &LessState, p: &Palette, lang: Lang) -> El {
     let Some(draft) = &s.instance_edit else {
         return col();

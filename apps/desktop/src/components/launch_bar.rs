@@ -11,6 +11,22 @@ use rune::{El, col, row, text};
 
 use crate::state::LessState;
 
+/// Builds the launch bar with the instance trigger, launch status, progress bar and play button.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the selected instance and launch phase.
+/// * `p` - Resolved theme palette used for styling.
+///
+/// # Returns
+///
+/// The assembled launch bar column element.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let bar = launch_bar(&state, &palette);
+/// ```
 pub(crate) fn launch_bar(s: &LessState, p: &Palette) -> El {
     let phase = s.launch.phase();
     let inst = s.selected_instance();

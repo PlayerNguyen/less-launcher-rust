@@ -12,6 +12,26 @@ use super::super::dialog_layout::DialogLayout;
 use super::super::form_error::error_text;
 use crate::state::{EditErrorField, LessState};
 
+/// Renders the Minecraft version and mod-loader fields for the edit-instance dialog.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state including the instance-edit draft.
+/// * `p` - Active UI palette.
+/// * `lang` - Language used for labels and warnings.
+/// * `overlays` - Overlay elements to append select dropdowns to.
+/// * `layout` - Responsive dialog layout used to decide column arrangement.
+///
+/// # Returns
+///
+/// A column element containing the version selector, loader cards, validation error and
+/// change warning when applicable.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let fields = version_loader_fields(&state, &palette, lang, &mut overlays, &layout);
+/// ```
 pub(super) fn version_loader_fields(
     s: &LessState,
     p: &Palette,

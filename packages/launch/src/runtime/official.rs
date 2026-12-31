@@ -17,6 +17,31 @@ use super::manifest::prepare_manifest;
 use super::selection::{runtime_platform_candidates, select_runtime_product};
 use super::types::{RuntimeManifest, RuntimeProduct};
 
+/// Resolves, downloads, and installs the official Mojang runtime for a required Java major.
+///
+/// # Arguments
+///
+/// * `client` - HTTP client used to fetch the runtime catalog and manifest.
+/// * `paths` - Application paths used to locate the runtime installation directory.
+/// * `request` - Launch request containing endpoints and verification settings.
+/// * `required_major` - Required Java major version.
+/// * `component` - Optional preferred runtime component name.
+/// * `verify_every_launch` - Whether to re-verify an existing installation on every launch.
+/// * `cancel` - Cancellation flag checked before downloading.
+/// * `reporter` - Reporter used to emit progress logs.
+///
+/// # Returns
+///
+/// `Ok(Some(path))` with the installed Java executable, `Ok(None)` when no official runtime is
+/// available for the platform or Java version, or an error on download or installation failure.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = install_official_runtime(
+///     &client, &paths, &request, 21, None, false, &cancel, &mut reporter,
+/// )?;
+/// ```
 #[allow(clippy::too_many_arguments)]
 pub(super) fn install_official_runtime(
     client: &HttpClient,

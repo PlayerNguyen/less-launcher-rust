@@ -18,16 +18,58 @@ pub const BUILD_ENV: &str = env!("LESS_VERSION_ENV");
 pub const DISPLAY_VERSION: &str = env!("LESS_VERSION_DISPLAY");
 
 /// Returns the core application version without a leading `v`.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The compile-time core version string, for example `0.0.1`.
+///
+/// # Examples
+///
+/// ```
+/// assert!(!less_version::version().is_empty());
+/// ```
 pub fn version() -> &'static str {
     APP_VERSION
 }
 
 /// Returns the normalized build environment label.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The compile-time environment label such as `development`, `staging` or `production`.
+///
+/// # Examples
+///
+/// ```
+/// assert!(!less_version::build_env().is_empty());
+/// ```
 pub fn build_env() -> &'static str {
     BUILD_ENV
 }
 
 /// Returns the user-facing version string shown in the UI.
+///
+/// # Arguments
+///
+/// No arguments.
+///
+/// # Returns
+///
+/// The compile-time display version, for example `v0.0.1-dev`, including any environment suffix.
+///
+/// # Examples
+///
+/// ```
+/// assert!(less_version::display().starts_with('v'));
+/// ```
 pub fn display() -> &'static str {
     DISPLAY_VERSION
 }

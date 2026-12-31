@@ -17,6 +17,27 @@ use rune::{El, Tx, col};
 use super::super::dialog::field_label;
 use crate::state::LessState;
 
+/// Builds generic fields for provider-specific wizard arguments.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing wizard values and dropdown state.
+/// * `p` - Theme palette used for field and select styling.
+/// * `lang` - Active language used to localize labels and placeholders.
+/// * `wizard` - Instance wizard definition containing argument descriptors.
+/// * `overlays` - Output list that receives open select dropdown overlays.
+/// * `menu_width` - Width in logical pixels for select dropdown menus.
+///
+/// # Returns
+///
+/// Returns a vector of Rune field elements for provider-specific arguments.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let mut overlays = Vec::new();
+/// let fields = provider_args(&state, &palette, lang, &wizard, &mut overlays, 240.0);
+/// ```
 pub(super) fn provider_args(
     s: &LessState,
     p: &Palette,

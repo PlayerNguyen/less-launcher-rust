@@ -10,10 +10,44 @@ use rune::{El, Tx, col, row, text};
 use super::super::dialog_layout::DialogLayout;
 use crate::state::LessState;
 
+/// Counts whitespace-separated arguments in a text edit buffer.
+///
+/// # Arguments
+///
+/// * `edit` - Text edit state whose text is split on whitespace.
+///
+/// # Returns
+///
+/// The number of whitespace-delimited argument tokens in the buffer.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let count = arg_count(&draft.jvm_args);
+/// ```
 fn arg_count(edit: &rune::TextEdit) -> usize {
     edit.text.split_whitespace().count()
 }
 
+/// Builds the badge summary row for the advanced section's argument overrides.
+///
+/// # Arguments
+///
+/// * `p` - Palette used to theme the badges.
+/// * `lang` - Active language used for the default-state label.
+/// * `jvm` - Number of JVM argument overrides.
+/// * `game` - Number of game argument overrides.
+///
+/// # Returns
+///
+/// An `El` row containing a default badge when both counts are zero, otherwise
+/// accent badges for each non-zero argument count.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let chips = summary(&palette, lang, 2, 0);
+/// ```
 fn summary(p: &Palette, lang: Lang, jvm: usize, game: usize) -> El {
     let mut chips = row().center_y().gap(spacing::S1_5).shrink();
     if jvm == 0 && game == 0 {
@@ -35,6 +69,25 @@ fn summary(p: &Palette, lang: Lang, jvm: usize, game: usize) -> El {
     chips
 }
 
+/// Renders the collapsible JVM and game argument override section.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing the edit draft and expansion state.
+/// * `p` - Palette used to theme the section controls.
+/// * `lang` - Active language used for labels and placeholders.
+/// * `layout` - Dialog layout metrics controlling the field arrangement.
+///
+/// # Returns
+///
+/// An `El` section with a toggle header and, when expanded, the JVM and game
+/// argument text areas; returns an empty column when there is no edit draft.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let section = advanced(&state, &palette, lang, &layout);
+/// ```
 pub(super) fn advanced(s: &LessState, p: &Palette, lang: Lang, layout: &DialogLayout) -> El {
     let Some(draft) = &s.instance_edit else {
         return col();

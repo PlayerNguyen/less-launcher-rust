@@ -6,6 +6,21 @@ pub enum LogLevel {
 }
 
 impl LogLevel {
+    /// Returns the uppercase label for this log level.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `INFO`, `WARN` or `ERROR` matching the level.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert_eq!(less_core::LogLevel::Warn.label(), "WARN");
+    /// ```
     pub const fn label(self) -> &'static str {
         match self {
             LogLevel::Info => "INFO",
@@ -26,6 +41,21 @@ pub enum LogFilter {
 impl LogFilter {
     pub const ALL: [LogFilter; 4] = [LogFilter::All, LogFilter::Info, LogFilter::Warn, LogFilter::Error];
 
+    /// Returns the uppercase label for this log filter.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// `ALL`, `INFO`, `WARN` or `ERROR` matching the filter.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert_eq!(less_core::LogFilter::All.label(), "ALL");
+    /// ```
     pub const fn label(self) -> &'static str {
         match self {
             LogFilter::All => "ALL",
@@ -35,6 +65,21 @@ impl LogFilter {
         }
     }
 
+    /// Checks whether this filter displays entries with the given level.
+    ///
+    /// # Arguments
+    ///
+    /// * `level` - Log level of the entry being filtered.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the entry should be shown; `LogFilter::All` accepts every level.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// assert!(less_core::LogFilter::All.accepts(less_core::LogLevel::Error));
+    /// ```
     pub fn accepts(self, level: LogLevel) -> bool {
         match self {
             LogFilter::All => true,

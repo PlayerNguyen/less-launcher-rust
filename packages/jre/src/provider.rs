@@ -27,6 +27,20 @@ pub enum JreOs {
 
 impl JreOs {
     /// Current build target operating system.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The [`JreOs`] matching the current build target platform.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let os = JreOs::current();
+    /// ```
     pub const fn current() -> Self {
         if cfg!(target_os = "windows") {
             JreOs::Windows
@@ -38,6 +52,20 @@ impl JreOs {
     }
 
     /// Operating system identifier used by Adoptium's API.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The lowercase operating system name accepted by Adoptium (`windows`, `linux` or `mac`).
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let name = JreOs::MacOs.adoptium_name();
+    /// ```
     pub const fn adoptium_name(self) -> &'static str {
         match self {
             JreOs::Windows => "windows",
@@ -62,6 +90,20 @@ pub enum JreArch {
 
 impl JreArch {
     /// Current build target CPU architecture.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The [`JreArch`] matching the current build target architecture.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let arch = JreArch::current();
+    /// ```
     pub const fn current() -> Self {
         if cfg!(target_arch = "x86_64") {
             JreArch::X64
@@ -75,6 +117,20 @@ impl JreArch {
     }
 
     /// Architecture identifier used by Adoptium's API.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The architecture name accepted by Adoptium (`x64`, `aarch64`, `x86` or `arm`).
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let name = JreArch::X64.adoptium_name();
+    /// ```
     pub const fn adoptium_name(self) -> &'static str {
         match self {
             JreArch::X64 => "x64",
@@ -96,11 +152,40 @@ pub struct JrePlatform {
 
 impl JrePlatform {
     /// Creates a platform pair.
+    ///
+    /// # Arguments
+    ///
+    /// * `os` - Target operating system.
+    /// * `arch` - Target CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// A [`JrePlatform`] combining `os` and `arch`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let platform = JrePlatform::new(JreOs::Linux, JreArch::X64);
+    /// ```
     pub const fn new(os: JreOs, arch: JreArch) -> Self {
         JrePlatform { os, arch }
     }
 
     /// Platform of the running machine.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// A [`JrePlatform`] for the current operating system and CPU architecture.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let platform = JrePlatform::current();
+    /// ```
     pub const fn current() -> Self {
         JrePlatform::new(JreOs::current(), JreArch::current())
     }
@@ -126,23 +211,113 @@ pub struct JreRelease {
 /// A source of downloadable JDK/JRE archives.
 pub trait JreProvider {
     /// Stable provider identifier (also used as an install directory name).
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The provider's stable identifier string.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let id = provider.id();
+    /// ```
     fn id(&self) -> &'static str;
 
     /// Human-readable provider name.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The display name of the provider.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let label = provider.label();
+    /// ```
     fn label(&self) -> &'static str;
 
     /// Builds the archive URL for `major` without performing network I/O.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// The direct download URL for the matching JRE archive.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let url = provider.download_url(21, JrePlatform::current());
+    /// ```
     fn download_url(&self, major: u32, platform: JrePlatform) -> String;
 
     /// Fetches release metadata for `major`.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// The resolved [`JreRelease`] metadata, or an error on network or parsing failures.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let release = provider.resolve(21, JrePlatform::current())?;
+    /// ```
     fn resolve(&self, major: u32, platform: JrePlatform) -> Result<JreRelease>;
 
     /// Downloads `release`'s archive to `dest`.
+    ///
+    /// # Arguments
+    ///
+    /// * `release` - Resolved release metadata describing the archive to download.
+    /// * `dest` - Destination file path for the downloaded archive.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` on success, or an error when the download or file write fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// provider.download(&release, &archive_path)?;
+    /// ```
     fn download(&self, release: &JreRelease, dest: &Path) -> Result<()> {
         download_archive(release, dest, None)
     }
 
     /// Downloads `release`'s archive while polling `cancel` so long downloads can be aborted.
+    ///
+    /// # Arguments
+    ///
+    /// * `release` - Resolved release metadata describing the archive to download.
+    /// * `dest` - Destination file path for the downloaded archive.
+    /// * `cancel` - Atomic flag polled while downloading; when set, the download aborts.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` on success, or an error when cancelled or when the download or file write fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let cancel = AtomicBool::new(false);
+    /// provider.download_with_cancel(&release, &archive_path, &cancel)?;
+    /// ```
     fn download_with_cancel(
         &self,
         release: &JreRelease,
@@ -154,6 +329,21 @@ pub trait JreProvider {
     }
 }
 
+/// Returns an error when the atomic cancellation flag is set.
+///
+/// # Arguments
+///
+/// * `cancel` - Atomic flag to inspect.
+///
+/// # Returns
+///
+/// `Ok(())` when not cancelled, otherwise an [`Error::Other`] with the cancellation message.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// check_cancelled(&cancel)?;
+/// ```
 fn check_cancelled(cancel: &AtomicBool) -> Result<()> {
     if cancel.load(Ordering::SeqCst) {
         Err(Error::Other("download cancelled".into()))
@@ -162,6 +352,24 @@ fn check_cancelled(cancel: &AtomicBool) -> Result<()> {
     }
 }
 
+/// Streams a release archive from its download URL into a destination file.
+///
+/// # Arguments
+///
+/// * `release` - Resolved release metadata containing the download URL.
+/// * `dest` - Destination file path for the downloaded archive.
+/// * `cancel` - Optional atomic cancellation flag polled before and during the download.
+///
+/// # Returns
+///
+/// `Ok(())` when the archive is fully written, or an error when cancelled or when the HTTP request
+/// or file writes fail.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// download_archive(&release, &archive_path, Some(&cancel))?;
+/// ```
 fn download_archive(
     release: &JreRelease,
     dest: &Path,
@@ -205,6 +413,21 @@ pub struct Adoptium {
 }
 
 impl Default for Adoptium {
+    /// Creates the default Adoptium provider backed by the public API.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`Adoptium`] provider configured with [`Adoptium::API_BASE_URL`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let provider = Adoptium::default();
+    /// ```
     fn default() -> Self {
         Self::new()
     }
@@ -215,11 +438,39 @@ impl Adoptium {
     pub const API_BASE_URL: &'static str = "https://api.adoptium.net/v3";
 
     /// Creates an Adoptium provider using the public API.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`Adoptium`] provider using [`Adoptium::API_BASE_URL`].
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let provider = Adoptium::new();
+    /// ```
     pub fn new() -> Self {
         Self::with_base_url(Self::API_BASE_URL)
     }
 
     /// Creates an Adoptium provider with a custom API base URL (mirrors and tests).
+    ///
+    /// # Arguments
+    ///
+    /// * `base_url` - Base URL of the Adoptium-compatible API; trailing slashes are trimmed.
+    ///
+    /// # Returns
+    ///
+    /// An [`Adoptium`] provider configured to call `base_url`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let provider = Adoptium::with_base_url("https://mirror.example/v3");
+    /// ```
     pub fn with_base_url(base_url: impl Into<String>) -> Self {
         let base_url = base_url.into().trim_end_matches('/').to_string();
         let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -230,6 +481,21 @@ impl Adoptium {
     }
 
     /// Direct binary download URL (redirects to the provider's archive link).
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// The Adoptium binary download URL for the latest GA JRE build.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let url = provider.download_url(21, JrePlatform::current());
+    /// ```
     pub fn download_url(&self, major: u32, platform: JrePlatform) -> String {
         format!(
             "{}/binary/latest/{major}/ga/{}/{}/jre/hotspot/normal/eclipse",
@@ -240,6 +506,21 @@ impl Adoptium {
     }
 
     /// Metadata endpoint listing the latest JRE asset for `major`.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// The Adoptium assets API URL that lists matching JRE packages.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let url = provider.assets_url(21, JrePlatform::current());
+    /// ```
     pub fn assets_url(&self, major: u32, platform: JrePlatform) -> String {
         format!(
             "{}/assets/latest/{major}/hotspot?architecture={}&image_type=jre&os={}&vendor=eclipse",
@@ -249,6 +530,23 @@ impl Adoptium {
         )
     }
 
+    /// Parses an Adoptium assets API response into release metadata.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    /// * `body` - Raw JSON response body from Adoptium's assets endpoint.
+    ///
+    /// # Returns
+    ///
+    /// The first matching [`JreRelease`], or an error when the body is invalid or contains no asset.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let release = provider.parse_release(21, JrePlatform::current(), &body)?;
+    /// ```
     fn parse_release(
         &self,
         major: u32,
@@ -297,18 +595,80 @@ impl Adoptium {
 }
 
 impl JreProvider for Adoptium {
+    /// Returns the stable identifier for the Adoptium provider.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The constant `adoptium` identifier.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// assert_eq!(Adoptium::new().id(), "adoptium");
+    /// ```
     fn id(&self) -> &'static str {
         "adoptium"
     }
 
+    /// Returns the human-readable Adoptium provider name.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// The provider label `Eclipse Adoptium (Temurin)`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let label = Adoptium::new().label();
+    /// ```
     fn label(&self) -> &'static str {
         "Eclipse Adoptium (Temurin)"
     }
 
+    /// Builds the Adoptium binary download URL for the requested JRE.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// The direct binary download URL for the latest GA JRE build.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let url = provider.download_url(21, JrePlatform::current());
+    /// ```
     fn download_url(&self, major: u32, platform: JrePlatform) -> String {
         Adoptium::download_url(self, major, platform)
     }
 
+    /// Resolves the latest Adoptium JRE release metadata for `major`.
+    ///
+    /// # Arguments
+    ///
+    /// * `major` - Requested major Java version.
+    /// * `platform` - Target operating system and CPU architecture.
+    ///
+    /// # Returns
+    ///
+    /// The resolved [`JreRelease`] metadata, or an error on network or parsing failures.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let release = provider.resolve(21, JrePlatform::current())?;
+    /// ```
     fn resolve(&self, major: u32, platform: JrePlatform) -> Result<JreRelease> {
         let url = self.assets_url(major, platform);
         let mut response = self
@@ -323,6 +683,24 @@ impl JreProvider for Adoptium {
         self.parse_release(major, platform, &body)
     }
 
+    /// Downloads an Adoptium archive while polling the cancellation flag.
+    ///
+    /// # Arguments
+    ///
+    /// * `release` - Resolved release metadata describing the archive to download.
+    /// * `dest` - Destination file path for the downloaded archive.
+    /// * `cancel` - Atomic flag polled while downloading; when set, the download aborts.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` on success, or an error when cancelled or when the download or file write fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let cancel = AtomicBool::new(false);
+    /// provider.download_with_cancel(&release, &archive_path, &cancel)?;
+    /// ```
     fn download_with_cancel(
         &self,
         release: &JreRelease,

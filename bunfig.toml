@@ -1,0 +1,5 @@
+# Bun configuration for the Less Launcher workspace.
+# See https://bun.com/docs/runtime/bunfig for available options.
+
+[test]
+root = "scripts"

@@ -12,6 +12,21 @@ use crate::state::{LessState, ToastKind, WizardErrorField};
 
 impl LessState {
 
+    /// Allocates the next unused instance identifier for the given provider.
+    ///
+    /// # Arguments
+    ///
+    /// * `provider_id` - Provider identifier used as the identifier prefix.
+    ///
+    /// # Returns
+    ///
+    /// A unique identifier in the form `<provider_id>-<sequence>`.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let id = state.next_wizard_instance_id("vanilla");
+    /// ```
     fn next_wizard_instance_id(&mut self, provider_id: &str) -> String {
         let mut seq = self.next_instance_seq.max(1);
         loop {
@@ -28,6 +43,21 @@ impl LessState {
         }
     }
 
+    /// Maps an instance creation error to a localized message and the wizard field to highlight.
+    ///
+    /// # Arguments
+    ///
+    /// * `error` - The error returned while building an instance specification.
+    ///
+    /// # Returns
+    ///
+    /// A tuple of the localized error message and the associated wizard error field.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let (message, field) = state.instance_creation_error(&error);
+    /// ```
     fn instance_creation_error(&self, error: &less_error::Error) -> (String, WizardErrorField) {
         match error {
             less_error::Error::MissingField(field) if field == "instance name" => (
@@ -58,6 +88,21 @@ impl LessState {
         }
     }
 
+    /// Validates the create-instance wizard and adds the new instance when successful.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - The rune transaction used to arm timers after creation.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; on success the instance is persisted, the dialog closes and a toast is shown.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.submit_create_instance(tx);
+    /// ```
     pub fn submit_create_instance(&mut self, tx: &mut Tx) {
         let Some(wizard) = self.wizard_definition() else {
             self.dialog_error =

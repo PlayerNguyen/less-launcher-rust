@@ -8,6 +8,22 @@ use rune::Tx;
 use super::super::{EditErrorField, LessState, ToastKind};
 
 impl LessState {
+    /// Checks whether a version is accepted by the provider's wizard version argument.
+    ///
+    /// # Arguments
+    ///
+    /// * `provider_id` - Instance provider id used to look up the wizard definition.
+    /// * `version` - Minecraft version string to validate.
+    ///
+    /// # Returns
+    ///
+    /// `true` when the provider has no version selection constraint or `version` is a listed option; `false` when it is not allowed.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let valid = state.edit_version_is_known("vanilla", "1.21.1");
+    /// ```
     fn edit_version_is_known(&self, provider_id: &str, version: &str) -> bool {
         let Some(wizard) = self.wizard_definition_for(provider_id) else {
             return true;
@@ -24,6 +40,20 @@ impl LessState {
     }
 
     /// Validates the edit draft and saves changes into the active profile.
+    ///
+    /// # Arguments
+    ///
+    /// * `tx` - Rune transaction used to schedule timer wake-ups after saving.
+    ///
+    /// # Returns
+    ///
+    /// Nothing is returned; on success the instance is updated, persisted, the dialog closes with a toast, and on validation errors inline error fields are set.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// state.submit_edit_instance(&mut tx);
+    /// ```
     pub fn submit_edit_instance(&mut self, tx: &mut Tx) {
         let Some(draft) = &self.instance_edit else {
             return;

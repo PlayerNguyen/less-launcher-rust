@@ -9,6 +9,25 @@ use crate::reporter::Reporter;
 use super::java::{existing_component_runtime, java_major_for_executable};
 use super::selection::component_for_major;
 
+/// Finds the preferred Java executable for `required_major`, honoring configuration and cache.
+///
+/// # Arguments
+///
+/// * `paths` - Application paths containing managed and component runtime directories.
+/// * `request` - Launch request with an optional configured Java path and verification mode.
+/// * `required_major` - Required Java feature version.
+/// * `java_component` - Optional component name hint for an installed runtime.
+/// * `reporter` - Reporter used to log the selected Java candidate.
+///
+/// # Returns
+///
+/// `Some(path)` for the selected Java executable, or `None` when no compatible Java is found.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let java = find_preferred_java(&paths, &request, 21, Some("java-runtime"), &reporter);
+/// ```
 pub(super) fn find_preferred_java(
     paths: &AppPaths,
     request: &LaunchRequest,

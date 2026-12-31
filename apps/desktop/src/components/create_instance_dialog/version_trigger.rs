@@ -9,6 +9,26 @@ use rune::{El, Tx, row, text};
 use super::version_status::manifest_status;
 use crate::state::LessState;
 
+/// Builds the custom trigger for the Minecraft version picker.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state providing dropdown open state.
+/// * `p` - Theme palette used for trigger colors and badges.
+/// * `lang` - Active language used to localize the latest badge.
+/// * `label` - Field label shown when no version is selected.
+/// * `current` - Currently selected version string, or empty when unset.
+/// * `latest` - Latest available version used to show the latest badge.
+///
+/// # Returns
+///
+/// Returns a Rune element rendering the select trigger with optional status and chevron.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let trigger = trigger(&state, &palette, lang, "Version", "1.21.4", Some("1.21.4"));
+/// ```
 pub(super) fn trigger(
     s: &LessState,
     p: &Palette,

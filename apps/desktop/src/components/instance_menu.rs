@@ -8,6 +8,22 @@ use rune::{Align, Color, El, Side, Tx, row, text};
 use super::instance_summary::instance_summary;
 use crate::state::LessState;
 
+/// Builds the overlay elements for the instance picker popup.
+///
+/// # Arguments
+///
+/// * `s` - Current launcher state with the instance list and selection.
+/// * `p` - Active UI palette.
+///
+/// # Returns
+///
+/// A vector containing the dismiss scrim and the anchored instance menu panel.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// let overlays = instance_menu(&state, &palette);
+/// ```
 pub fn instance_menu(s: &LessState, p: &Palette) -> Vec<El> {
     let lang = s.lang;
     let close_scrim = scrim("menu-scrim", |s: &mut LessState, tx: &mut Tx| {

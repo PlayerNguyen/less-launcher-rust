@@ -20,6 +20,22 @@ pub struct UpdatePrefs {
 }
 
 impl Default for UpdatePrefs {
+    /// Creates the default update-check preferences.
+    ///
+    /// # Arguments
+    ///
+    /// No arguments.
+    ///
+    /// # Returns
+    ///
+    /// An [`UpdatePrefs`] with auto-check enabled every 24 hours and no previous check recorded.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// let prefs = less_config::UpdatePrefs::default();
+    /// assert!(prefs.auto_check);
+    /// ```
     fn default() -> Self {
         UpdatePrefs {
             auto_check: true,
