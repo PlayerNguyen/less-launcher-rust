@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use less_core::LogLevel;
-use less_discovery::{ModrinthClient, ResourceProject, loader_id};
+use less_discovery::{ResourceProject, loader_id};
 use less_i18n::{self as i18n, Key};
 use less_paths::AppPaths;
 use rune::Tx;
@@ -27,7 +27,7 @@ impl LessState {
         let Some(instance) = self.selected_instance().cloned() else {
             return;
         };
-        if self.discovery_is_installed(&project.id) || self.discovery_is_installing(&project.id) {
+        if self.discovery_project_installed(project) || self.discovery_is_installing(&project.id) {
             return;
         }
         if !project.is_compatible(instance.loader) {
@@ -69,10 +69,11 @@ impl LessState {
             .flatten();
         let game_version = instance.version.clone();
         let data_root = self.launch_data_root.clone();
+        let cache_root = self.disk_cache_root();
         let instance_id = instance.id.clone();
         std::thread::spawn(move || {
             let result = (|| -> less_error::Result<PathBuf> {
-                let client = ModrinthClient::with_base_url(base);
+                let client = super::cache::modrinth_client(base, cache_root);
                 let paths = AppPaths::resolve(data_root.as_deref())?;
                 let game_dir = paths.game_dir(&instance_id)?;
                 let dest_dir = game_dir.join(resource_type.folder_name());

@@ -13,6 +13,7 @@ rune = { workspace = true }
 rune-kit = { workspace = true }
 less-config = { workspace = true }
 less-core = { workspace = true }
+less-date = { workspace = true }
 less-discovery = { workspace = true }
 less-error = { workspace = true }
 less-hasher = { workspace = true }

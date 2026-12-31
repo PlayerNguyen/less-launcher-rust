@@ -34,6 +34,7 @@ fn sample_project() -> ResourceProject {
         description: "Fast renderer".into(),
         icon_url: Some("https://cdn.example.test/icon.png".into()),
         cover_url: Some("https://cdn.example.test/cover.png".into()),
+        gallery_urls: vec!["https://cdn.example.test/cover.png".into()],
         downloads: 272_412_627,
         follows: 44_240,
         categories: vec![
@@ -159,6 +160,13 @@ fn modrinth_search_parses_hits_and_sends_user_agent() {
     assert_eq!(
         project.cover_url.as_deref(),
         Some("https://cdn.example.test/featured.png")
+    );
+    assert_eq!(
+        project.gallery_urls,
+        vec![
+            "https://cdn.example.test/featured.png".to_string(),
+            "https://cdn.example.test/one.png".to_string(),
+        ]
     );
     assert_eq!(project.downloads, 1234);
     let raw = server.requests().into_iter().next().unwrap();

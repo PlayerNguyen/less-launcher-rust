@@ -3,6 +3,7 @@
 //! Every UI piece lives in its own module under `components/`.
 
 mod about_dialog;
+mod back_navigation;
 mod account_bits;
 mod accounts;
 mod active_badge;
@@ -170,6 +171,12 @@ pub fn view(s: &LessState, cx: &mut Cx<LessState>) -> El {
     el().key("less-root")
         .w_full()
         .h_full()
+        .on_button(|s: &mut LessState, button, tx| {
+            back_navigation::handle_button(s, button, tx)
+        })
+        .on_back_gesture(|s: &mut LessState, event, tx| {
+            back_navigation::handle_gesture(s, event, tx)
+        })
         .child(screen.w_full().h_full())
         .children(overlays)
 }

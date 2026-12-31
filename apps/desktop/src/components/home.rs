@@ -13,6 +13,8 @@ use super::instance_actions;
 use super::instance_summary::instance_summary;
 use crate::state::{Dialog, LessState};
 
+mod resources;
+
 /// Renders the home view with the selected instance hero, feed and quick switcher.
 ///
 /// # Arguments
@@ -42,6 +44,11 @@ pub fn view(s: &LessState, p: &Palette) -> El {
                 .items_start()
                 .child(feed_card(s, p))
                 .child(quick_card(s, p)),
+        )
+        .children(
+            s.selected_instance()
+                .is_some()
+                .then(|| resources::resources(s, p)),
         )
 }
 

@@ -2,14 +2,15 @@
 
 use less_discovery::{ResourceProvider, ResourceSort};
 use less_i18n::{self as i18n, Key};
-use less_ui::text_style;
-use less_ui::{
-    Palette, SelectOption, SelectSpec, select_overlays, select_trigger, spacing,
-};
-use rune::{El, Tx, col, text};
+use less_ui::{Palette, SelectOption, SelectSpec, select_overlays, select_trigger};
+use rune::{El, Tx};
 
 use super::controls::sort_label;
+use super::field::field_column;
 use crate::state::LessState;
+
+/// Fixed width of the provider select trigger in points.
+pub(super) const PROVIDER_TRIGGER_WIDTH: f32 = 168.0;
 
 /// Renders the resource provider select and its dropdown overlays.
 /// # Arguments
@@ -46,11 +47,12 @@ pub(super) fn provider_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>
         Some(s.discovery_provider.code().to_string()),
         s.discovery_provider_open,
     )
-    .with_trigger_width(168.0)
+    .with_trigger_width(PROVIDER_TRIGGER_WIDTH)
     .with_menu_width(196.0);
     let trigger = select_trigger(p, &spec, |s: &mut LessState, tx: &mut Tx| {
         s.discovery_provider_open = !s.discovery_provider_open;
         s.discovery_sort_open = false;
+        s.discovery_installed_menu = None;
         s.arm_timers(tx);
     });
     overlays.extend(select_overlays(
@@ -68,7 +70,7 @@ pub(super) fn provider_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>
             }
         },
     ));
-    labeled_control(p, label, trigger)
+    field_column(p, Some(label), trigger)
 }
 
 /// Renders the sort order select and its dropdown overlays.
@@ -105,6 +107,7 @@ pub(super) fn sort_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>) ->
     let trigger = select_trigger(p, &spec, |s: &mut LessState, tx: &mut Tx| {
         s.discovery_sort_open = !s.discovery_sort_open;
         s.discovery_provider_open = false;
+        s.discovery_installed_menu = None;
         s.arm_timers(tx);
     });
     overlays.extend(select_overlays(
@@ -122,23 +125,5 @@ pub(super) fn sort_select(s: &LessState, p: &Palette, overlays: &mut Vec<El>) ->
             }
         },
     ));
-    labeled_control(p, label, trigger)
-}
-
-/// Wraps a select control with a small caption label above it.
-/// # Arguments
-/// * `p` - Palette used to theme the output.
-/// * `label` - Visible label text.
-/// * `control` - Input value.
-/// # Returns
-/// A column element containing the label and control.
-/// # Examples
-/// ```rust,ignore
-/// let _ = labeled_control(p, label, control);
-/// ```
-fn labeled_control(p: &Palette, label: &str, control: El) -> El {
-    col()
-        .gap(spacing::S1)
-        .child(text(label).font(text_style::CAPTION).color(p.faint))
-        .child(control)
+    field_column(p, Some(label), trigger)
 }

@@ -2,6 +2,7 @@
 
 mod account_menu;
 mod discovery;
+mod home_resources;
 mod instance_actions;
 mod instance_delete;
 mod instance_edit;
@@ -18,6 +19,7 @@ mod wizard;
 pub use discovery::{
     DiscoveryInstallJob, DiscoverySearchJob, DiscoveryViewMode, setup_image_cache,
 };
+pub use home_resources::InstanceResource;
 pub use instance_edit::{EditErrorField, InstanceEditDraft};
 #[cfg(test)]
 pub(crate) use scene_update::sample_release_notes;
@@ -157,6 +159,8 @@ pub struct LessState {
     pub profile_instances: HashMap<String, Vec<Instance>>,
     /// Selected instance id for each profile/account, keyed by account id.
     pub profile_selected_instances: HashMap<String, String>,
+    /// Resource category selected in the Play view's instance resource browser.
+    pub home_resources_type: ResourceType,
     /// Whether Discovery uses the real Modrinth API instead of the demo catalogue.
     pub real_discovery: bool,
     /// Optional Modrinth API base override for tests and mirrors.
@@ -171,6 +175,10 @@ pub struct LessState {
     pub discovery_page: u32,
     pub discovery_total_hits: u32,
     pub discovery_results: Vec<ResourceProject>,
+    /// Resource shown in the Discovery detail view, when open.
+    pub discovery_detail: Option<ResourceProject>,
+    /// Active gallery image index in the Discovery detail view.
+    pub discovery_detail_image: usize,
     pub discovery_loaded: bool,
     pub discovery_error: Option<String>,
     pub discovery_provider_open: bool,
@@ -179,6 +187,8 @@ pub struct LessState {
     pub discovery_install_jobs: Vec<DiscoveryInstallJob>,
     /// `instance_id:project_id` keys installed during this session.
     pub discovery_installed: Vec<String>,
+    /// Project id whose installed-resource action dropdown is open.
+    pub discovery_installed_menu: Option<String>,
     pub(crate) discovery_applied_query: String,
     pub(crate) discovery_query_pending_since: Option<f64>,
     pub(crate) discovery_context: Option<discovery::DiscoveryContext>,
@@ -360,17 +370,20 @@ impl Default for LessState {
             selected_instance: String::new(),
             profile_instances: HashMap::new(),
             profile_selected_instances: HashMap::new(),
+            home_resources_type: ResourceType::Mod,
             real_discovery: false,
             discovery_api_base: None,
             discovery_provider: ResourceProvider::Modrinth,
             discovery_type: ResourceType::Mod,
             discovery_sort: ResourceSort::Relevance,
-            discovery_view: DiscoveryViewMode::Grid,
+            discovery_view: DiscoveryViewMode::List,
             image_cache: None,
             discovery_query: TextEdit::default(),
             discovery_page: 1,
             discovery_total_hits: 0,
             discovery_results: Vec::new(),
+            discovery_detail: None,
+            discovery_detail_image: 0,
             discovery_loaded: false,
             discovery_error: None,
             discovery_provider_open: false,
@@ -378,6 +391,7 @@ impl Default for LessState {
             discovery_job: None,
             discovery_install_jobs: Vec::new(),
             discovery_installed: Vec::new(),
+            discovery_installed_menu: None,
             discovery_applied_query: String::new(),
             discovery_query_pending_since: None,
             discovery_context: None,
@@ -782,6 +796,8 @@ impl LessState {
     /// ```
     pub fn switch_view(&mut self, nav: Nav) {
         self.nav = nav;
+        self.discovery_detail = None;
+        self.discovery_installed_menu = None;
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
         self.sidebar_account_menu_open = false;
@@ -808,6 +824,8 @@ impl LessState {
             return;
         };
         self.selected_instance = inst.id.clone();
+        self.discovery_detail = None;
+        self.discovery_installed_menu = None;
         self.instance_menu_open = false;
         self.instance_actions_menu = None;
         self.sidebar_account_menu_open = false;

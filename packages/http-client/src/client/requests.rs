@@ -88,14 +88,7 @@ impl HttpClient {
     /// let body = client.get_text_with_headers(url, &[("User-Agent", "LessLauncher")])?;
     /// ```
     pub fn get_text_with_headers(&self, url: &str, headers: &[(&str, &str)]) -> Result<String> {
-        let mut request = self.metadata_agent.get(url);
-        for (name, value) in headers {
-            request = request.header(*name, *value);
-        }
-        let mut response = request
-            .call()
-            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
-        read_success_body(&mut response, url)
+        self.get_text_cached(url, headers)
     }
 
     /// Starts a streaming GET for large downloads using the long download timeout.

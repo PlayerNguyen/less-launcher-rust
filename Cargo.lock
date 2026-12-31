@@ -388,6 +388,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "less-date"
+version = "0.0.1"
+
+[[package]]
 name = "less-discovery"
 version = "0.0.1"
 dependencies = [
@@ -482,6 +486,7 @@ version = "0.0.1"
 dependencies = [
  "less-config",
  "less-core",
+ "less-date",
  "less-discovery",
  "less-error",
  "less-hasher",

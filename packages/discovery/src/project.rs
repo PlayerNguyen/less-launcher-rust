@@ -22,6 +22,8 @@ pub struct ResourceProject {
     pub icon_url: Option<String>,
     /// Optional cover/gallery image URL from the provider.
     pub cover_url: Option<String>,
+    /// Gallery image URLs returned by the provider, featured image first.
+    pub gallery_urls: Vec<String>,
     /// Total downloads.
     pub downloads: u64,
     /// Total followers.

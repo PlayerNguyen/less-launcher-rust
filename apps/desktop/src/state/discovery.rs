@@ -1,7 +1,12 @@
 //! Discovery tab state, search jobs and resource installation.
 
+mod cache;
 mod demo;
+mod detail;
 mod install;
+mod installed;
+mod installed_files;
+mod installed_menu;
 mod search;
 
 use std::path::PathBuf;
@@ -15,10 +20,10 @@ use super::LessState;
 /// Layout used to render Discovery results.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DiscoveryViewMode {
-    /// Responsive card grid (3 or 4 columns).
-    #[default]
+    /// Responsive card grid (1 to 4 columns).
     Grid,
     /// Compact single-column rows.
+    #[default]
     List,
 }
 
@@ -51,7 +56,18 @@ impl DiscoveryViewMode {
 /// let _ = setup_image_cache(state, waker);
 /// ```
 pub fn setup_image_cache(state: &mut LessState, waker: rune::Waker) {
-    state.image_cache = Some(rune::ImageCache::new(waker));
+    let mut cache = rune::ImageCache::new(waker);
+    if let Some(root) = state.disk_cache_root() {
+        let config = rune::image::PersistentCacheConfig::new()
+            .with_max_bytes(256 * 1024 * 1024)
+            .with_max_entries(4096)
+            .with_default_ttl(Some(std::time::Duration::from_secs(7 * 24 * 60 * 60)));
+        if let Ok(persistent) = rune::image::PersistentCache::open_dir(root.join("images"), config)
+        {
+            cache = cache.with_persistent_cache(persistent);
+        }
+    }
+    state.image_cache = Some(cache);
 }
 
 /// Background Modrinth search request tracked by the UI state.

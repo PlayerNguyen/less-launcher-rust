@@ -86,6 +86,18 @@ impl LessState {
 /// let _ = value.discovery_is_installed(/* value */);
 /// ```
     pub fn discovery_is_installed(&self, project_id: &str) -> bool {
+        let project = self
+            .discovery_results
+            .iter()
+            .find(|project| project.id == project_id)
+            .or_else(|| {
+                self.discovery_detail
+                    .as_ref()
+                    .filter(|project| project.id == project_id)
+            });
+        if let Some(project) = project {
+            return self.discovery_project_installed(project);
+        }
         let Some(instance) = self.selected_instance() else {
             return false;
         };

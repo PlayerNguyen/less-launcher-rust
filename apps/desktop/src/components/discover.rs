@@ -3,15 +3,23 @@
 mod body;
 mod cards;
 mod controls;
+mod detail;
+mod field;
 mod footer;
+mod installed_group;
+mod installed_menu;
 mod list;
 mod media;
 mod meta;
 mod pagination;
+mod relative_date;
 mod selects;
 mod skeleton;
 mod tags;
 mod visual;
+
+#[cfg(test)]
+mod test_relative_date;
 
 use less_i18n::{self as i18n, Key};
 use less_ui::{Palette, section_header, spacing};
@@ -19,7 +27,7 @@ use rune::{El, col, row};
 
 use crate::state::LessState;
 
-const COMPACT_HEADER_BREAKPOINT: f32 = 1200.0;
+const COMPACT_HEADER_BREAKPOINT: f32 = 900.0;
 
 /// Renders the Discovery view with header controls, filters and results.
 /// # Arguments
@@ -35,6 +43,12 @@ const COMPACT_HEADER_BREAKPOINT: f32 = 1200.0;
 /// ```
 pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El>) -> El {
     let lang = s.lang;
+    let sidebar = super::sidebar::sidebar_width(s.sidebar_compact);
+    let content_width = (window_width - sidebar - 2.0 * spacing::S7).max(0.0);
+    overlays.extend(installed_menu::overlay(s, p));
+    if let Some(project) = s.discovery_detail.as_ref() {
+        return detail::view(s, p, project, content_width);
+    }
     let subtitle = match s.selected_instance() {
         Some(instance) => {
             let loader = i18n::loader_label(lang, instance.loader);
@@ -51,7 +65,9 @@ pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El
         None => i18n::tr(lang, Key::DiscoverNoInstance).to_string(),
     };
     let title = section_header(p, i18n::tr(lang, Key::DiscoverTitle), &subtitle);
-    let header = if window_width < COMPACT_HEADER_BREAKPOINT {
+    let header = if content_width < COMPACT_HEADER_BREAKPOINT {
+        let search_width = (content_width - selects::PROVIDER_TRIGGER_WIDTH - spacing::S3)
+            .clamp(160.0, 380.0);
         col()
             .w_full()
             .gap(spacing::S4)
@@ -62,7 +78,8 @@ pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El
                     .items_end()
                     .justify_between()
                     .gap(spacing::S3)
-                    .child(controls::search(s, p, 380.0))
+                    .flex_wrap()
+                    .child(controls::search(s, p, search_width))
                     .child(selects::provider_select(s, p, overlays)),
             )
     } else {
@@ -76,6 +93,7 @@ pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El
                 row()
                     .center_y()
                     .gap(spacing::S3)
+                    .flex_wrap()
                     .child(controls::search(s, p, 290.0))
                     .child(selects::provider_select(s, p, overlays)),
             )
@@ -83,8 +101,9 @@ pub fn view(s: &LessState, p: &Palette, window_width: f32, overlays: &mut Vec<El
     col()
         .key("view-discover")
         .w_full()
+        .min_w(0.0)
         .gap(spacing::S5)
         .child(header)
         .child(controls::toolbar(s, p, overlays))
-        .child(body::body(s, p, window_width))
+        .child(body::body(s, p, content_width))
 }

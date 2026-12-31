@@ -10,22 +10,28 @@ mod skeletons;
 use super::{cards, list, pagination};
 use crate::state::{DiscoveryViewMode, LessState};
 
-const WIDE_GRID_BREAKPOINT: f32 = 1320.0;
+const WIDE_GRID_BREAKPOINT: f32 = 1030.0;
+const MEDIUM_GRID_BREAKPOINT: f32 = 720.0;
+const NARROW_GRID_BREAKPOINT: f32 = 470.0;
 
-/// Chooses the responsive grid column count for a window width.
+/// Chooses the responsive grid column count for the available content width.
 /// # Arguments
-/// * `window_width` - Window width in points.
+/// * `content_width` - Available content width in points.
 /// # Returns
-/// Three columns below the breakpoint, otherwise four.
+/// One to four columns depending on the available width.
 /// # Examples
 /// ```rust,ignore
-/// let _ = grid_columns(window_width);
+/// let _ = grid_columns(content_width);
 /// ```
-fn grid_columns(window_width: f32) -> usize {
-    if window_width < WIDE_GRID_BREAKPOINT {
-        3
-    } else {
+fn grid_columns(content_width: f32) -> usize {
+    if content_width >= WIDE_GRID_BREAKPOINT {
         4
+    } else if content_width >= MEDIUM_GRID_BREAKPOINT {
+        3
+    } else if content_width >= NARROW_GRID_BREAKPOINT {
+        2
+    } else {
+        1
     }
 }
 
@@ -33,14 +39,14 @@ fn grid_columns(window_width: f32) -> usize {
 /// # Arguments
 /// * `s` - Current launcher state.
 /// * `p` - Palette used to theme the output.
-/// * `window_width` - Window width in points.
+/// * `content_width` - Available content width in points.
 /// # Returns
 /// An empty state, skeleton, error panel, or resource grid/list.
 /// # Examples
 /// ```rust,ignore
-/// let _ = body(s, p, window_width);
+/// let _ = body(s, p, content_width);
 /// ```
-pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
+pub(super) fn body(s: &LessState, p: &Palette, content_width: f32) -> El {
     let lang = s.lang;
     if s.selected_instance().is_none() {
         return placeholder_text(p, i18n::tr(lang, Key::DiscoverNoInstance));
@@ -53,6 +59,7 @@ pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
         return col()
             .key("discover-error")
             .w_full()
+            .min_w(0.0)
             .gap(spacing::S3)
             .child(placeholder_text(p, &message))
             .child(row().justify_center().child(action_button(
@@ -66,16 +73,17 @@ pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
             )));
     }
     if s.discovery_job.is_some() || !s.discovery_loaded {
-        return skeletons::skeleton_body(s, p, window_width);
+        return skeletons::skeleton_body(s, p, content_width);
     }
     if s.discovery_results.is_empty() {
         return placeholder_text(p, i18n::tr(lang, Key::DiscoverEmpty));
     }
     match s.discovery_view {
-        DiscoveryViewMode::Grid => grid_results(s, p, window_width),
+        DiscoveryViewMode::Grid => grid_results(s, p, content_width),
         DiscoveryViewMode::List => col()
             .key("discover-results")
             .w_full()
+            .min_w(0.0)
             .gap(spacing::S4)
             .child(list::list(s, p))
             .child(pagination::pagination(s, p)),
@@ -86,25 +94,26 @@ pub(super) fn body(s: &LessState, p: &Palette, window_width: f32) -> El {
 /// # Arguments
 /// * `s` - Current launcher state.
 /// * `p` - Palette used to theme the output.
-/// * `window_width` - Window width in points.
+/// * `content_width` - Available content width in points.
 /// # Returns
 /// A grid column element containing all rows and pagination.
 /// # Examples
 /// ```rust,ignore
-/// let _ = grid_results(s, p, window_width);
+/// let _ = grid_results(s, p, content_width);
 /// ```
-fn grid_results(s: &LessState, p: &Palette, window_width: f32) -> El {
+fn grid_results(s: &LessState, p: &Palette, content_width: f32) -> El {
     let items: Vec<&less_discovery::ResourceProject> = s.discovery_results.iter().collect();
     let cells = grid_rows_stretch(
         &items,
-        grid_columns(window_width),
+        grid_columns(content_width),
         spacing::S4,
         |_, project| cards::resource_card(s, p, project),
     );
     col()
         .key("discover-results")
         .w_full()
+        .min_w(0.0)
         .gap(spacing::S4)
-        .child(col().w_full().gap(spacing::S4).children(cells))
+        .child(col().w_full().min_w(0.0).gap(spacing::S4).children(cells))
         .child(pagination::pagination(s, p))
 }

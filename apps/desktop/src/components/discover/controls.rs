@@ -2,12 +2,17 @@
 
 use less_discovery::ResourceType;
 use less_i18n::{self as i18n, Key};
-use less_ui::text_style;
-use less_ui::{Palette, search_field, segment, segmented_bar, spacing};
-use rune::{El, Tx, row, text};
+use less_ui::{Palette, search_field, segmented_bar, spacing};
+use rune::{El, Tx, row};
 
+use super::field::field_column;
 use super::selects;
-use crate::state::{DiscoveryViewMode, LessState};
+use crate::state::LessState;
+use toggle::{option_segment, view_toggle};
+
+mod labels;
+mod toggle;
+pub(super) use labels::{sort_label, type_label};
 
 /// Renders the Discovery search input for the current query.
 /// # Arguments
@@ -22,7 +27,7 @@ use crate::state::{DiscoveryViewMode, LessState};
 /// ```
 pub(super) fn search(s: &LessState, p: &Palette, width: f32) -> El {
     let lang = s.lang;
-    search_field(
+    let input = search_field(
         p,
         &s.discovery_query,
         "discover-search",
@@ -30,7 +35,8 @@ pub(super) fn search(s: &LessState, p: &Palette, width: f32) -> El {
         i18n::tr(lang, Key::DiscoverSearchPlaceholder),
         width,
         |s: &mut LessState| &mut s.discovery_query,
-    )
+    );
+    field_column(p, None, input)
 }
 
 /// Renders the resource type filters, view toggle and sort selector.
@@ -54,6 +60,7 @@ pub(super) fn toolbar(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El 
             p,
             format!("discover-type-{}", resource_type.code()),
             label,
+            None,
             active,
             move |s: &mut LessState, tx: &mut Tx| s.set_discovery_type(resource_type, tx),
         ));
@@ -61,84 +68,18 @@ pub(super) fn toolbar(s: &LessState, p: &Palette, overlays: &mut Vec<El>) -> El 
     row()
         .key("discover-toolbar")
         .w_full()
+        .min_w(0.0)
         .center_y()
         .justify_between()
         .gap(spacing::S4)
-        .child(segmented)
+        .flex_wrap()
+        .child(field_column(p, None, segmented))
         .child(
             row()
                 .center_y()
                 .gap(spacing::S3)
-                .child(view_toggle(s, p))
+                .flex_wrap()
+                .child(field_column(p, None, view_toggle(s, p)))
                 .child(selects::sort_select(s, p, overlays)),
         )
 }
-
-/// Renders the Grid/List view mode segmented toggle.
-/// # Arguments
-/// * `s` - Current launcher state.
-/// * `p` - Palette used to theme the output.
-/// # Returns
-/// A segmented control bar for switching view modes.
-/// # Examples
-/// ```rust,ignore
-/// let _ = view_toggle(s, p);
-/// ```
-fn view_toggle(s: &LessState, p: &Palette) -> El {
-    let lang = s.lang;
-    let mut bar = segmented_bar(p);
-    for mode in [DiscoveryViewMode::Grid, DiscoveryViewMode::List] {
-        let active = s.discovery_view == mode;
-        let label = match mode {
-            DiscoveryViewMode::Grid => i18n::tr(lang, Key::DiscoverViewGrid),
-            DiscoveryViewMode::List => i18n::tr(lang, Key::DiscoverViewList),
-        };
-        bar = bar.child(option_segment(
-            p,
-            format!("discover-view-{}", mode.code()),
-            label,
-            active,
-            move |s: &mut LessState, tx: &mut Tx| {
-                s.set_discovery_view(mode);
-                s.arm_timers(tx);
-            },
-        ));
-    }
-    bar
-}
-
-/// Builds one segmented option button with shared label styling.
-/// # Arguments
-/// * `p` - Palette used to theme the output.
-/// * `key` - Stable element key.
-/// * `label` - Visible label text.
-/// * `active` - Whether the control is selected.
-/// * `on_press` - Press callback invoked with the launcher state and transaction.
-/// # Returns
-/// A clickable segment element.
-/// # Examples
-/// ```rust,ignore
-/// let _ = option_segment(p, key, label, active, on_press);
-/// ```
-fn option_segment(
-    p: &Palette,
-    key: String,
-    label: &'static str,
-    active: bool,
-    on_press: impl Fn(&mut LessState, &mut Tx) + 'static,
-) -> El {
-    segment(
-        p,
-        key,
-        label,
-        active,
-        text(label)
-            .font(text_style::SM_MED)
-            .color(if active { p.text_strong } else { p.muted })
-            .a11y_hidden(),
-        on_press,
-    )
-}
-
-mod labels;
-pub(super) use labels::{sort_label, type_label};

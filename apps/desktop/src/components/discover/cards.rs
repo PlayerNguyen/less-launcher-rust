@@ -1,9 +1,10 @@
 //! Resource cards with cover art, icon, provider metadata and loader compatibility pills.
 
 use less_discovery::ResourceProject;
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{Palette, card, control, motion, radius, spacing};
-use rune::{El, col, row, text};
+use rune::{El, Tx, col, row, text};
 
 use super::{footer, meta, tags, visual};
 use crate::state::LessState;
@@ -22,13 +23,24 @@ use crate::state::LessState;
 pub(super) fn resource_card(s: &LessState, p: &Palette, project: &ResourceProject) -> El {
     let (lang, compatible, hue) = meta::card_context(s, p, project);
     let header = meta::header(s, p, project, lang, hue, 38.0);
+    let detail_project = project.clone();
     card(p)
         .key(format!("resource-{}", project.id))
+        .role("button")
+        .label(i18n::tf(
+            lang,
+            Key::DiscoverOpenDetail,
+            &[("name", &project.title)],
+        ))
+        .focusable(true)
         .w_full()
         .h_full()
         .min_h(304.0)
         .hover(p.card_hover)
         .motion(motion::SNAPPY)
+        .on_press(move |s: &mut LessState, tx: &mut Tx| {
+            s.open_discovery_detail(&detail_project, tx);
+        })
         .child(
             visual::cover(s, p, project, hue, 104.0)
                 .corners([radius::R2XL, radius::R2XL, 0.0, 0.0])

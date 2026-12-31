@@ -1,9 +1,10 @@
 //! Compact list layout for Discovery resources.
 
 use less_discovery::ResourceProject;
+use less_i18n::{self as i18n, Key};
 use less_ui::text_style;
 use less_ui::{Palette, card, motion, radius, spacing};
-use rune::{El, col, el, row, text};
+use rune::{El, Tx, col, el, row, text};
 
 use super::{footer, meta, tags, visual};
 use crate::state::LessState;
@@ -50,11 +51,22 @@ fn list_row(s: &LessState, p: &Palette, project: &ResourceProject) -> El {
         .shrink()
         .clip_rounded(radius::LG)
         .child(visual::cover(s, p, project, hue, 84.0));
+    let detail_project = project.clone();
     card(p)
         .key(format!("resource-{}", project.id))
+        .role("button")
+        .label(i18n::tf(
+            lang,
+            Key::DiscoverOpenDetail,
+            &[("name", &project.title)],
+        ))
+        .focusable(true)
         .w_full()
         .hover(p.card_hover)
         .motion(motion::SNAPPY)
+        .on_press(move |s: &mut LessState, tx: &mut Tx| {
+            s.open_discovery_detail(&detail_project, tx);
+        })
         .padding(spacing::S3)
         .child(
             row()

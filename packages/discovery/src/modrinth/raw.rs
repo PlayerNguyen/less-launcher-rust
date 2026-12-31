@@ -57,14 +57,14 @@ pub(super) struct RawHit {
 /// let _ = parse_hit(hit, resource_type);
 /// ```
 pub(super) fn parse_hit(hit: RawHit, resource_type: ResourceType) -> ResourceProject {
-    let cover_url = hit
-        .featured_gallery
-        .filter(|url| !url.trim().is_empty())
-        .or_else(|| {
-            hit.gallery
-                .into_iter()
-                .find(|url| !url.trim().is_empty())
-        });
+    let mut gallery_urls = Vec::new();
+    for url in hit.featured_gallery.into_iter().chain(hit.gallery) {
+        let url = url.trim().to_string();
+        if !url.is_empty() && !gallery_urls.contains(&url) {
+            gallery_urls.push(url);
+        }
+    }
+    let cover_url = gallery_urls.first().cloned();
     ResourceProject {
         id: hit.project_id,
         slug: hit.slug,
@@ -73,6 +73,7 @@ pub(super) fn parse_hit(hit: RawHit, resource_type: ResourceType) -> ResourcePro
         description: hit.description,
         icon_url: hit.icon_url,
         cover_url,
+        gallery_urls,
         downloads: hit.downloads,
         follows: hit.follows,
         categories: hit.categories,

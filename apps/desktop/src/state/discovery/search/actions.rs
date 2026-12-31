@@ -80,6 +80,7 @@ impl LessState {
         }
         self.discovery_page = page;
         self.reload_discovery(false, tx);
+        tx.scroll_to_y("content-scroll", 0.0);
     }
 
 /// Retries the last Discovery search against the current filters.

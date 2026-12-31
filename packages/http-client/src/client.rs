@@ -8,13 +8,21 @@ const METADATA_TIMEOUT: Duration = Duration::from_secs(60);
 /// Overall timeout for large downloads.
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
+mod cache;
+mod cache_get;
+mod cache_meta;
+mod conditional;
 mod requests;
+
+use cache::ResponseCache;
+pub use conditional::ConditionalResponse;
 
 /// Blocking HTTP client shared by launch workers. Never use from the UI thread.
 #[derive(Clone)]
 pub struct HttpClient {
     metadata_agent: ureq::Agent,
     download_agent: ureq::Agent,
+    cache: ResponseCache,
 }
 
 impl Default for HttpClient {
@@ -69,7 +77,29 @@ impl HttpClient {
         HttpClient {
             metadata_agent,
             download_agent,
+            cache: ResponseCache::new(None),
         }
+    }
+
+    /// Creates a blocking HTTP client backed by a persistent disk metadata cache.
+    ///
+    /// # Arguments
+    ///
+    /// * `cache_dir` - Directory used to store cached GET metadata responses.
+    ///
+    /// # Returns
+    ///
+    /// A configured [`HttpClient`] that caches GET metadata requests across sessions.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,ignore
+    /// let client = HttpClient::with_cache_dir("/tmp/less-http-cache");
+    /// ```
+    pub fn with_cache_dir(cache_dir: impl Into<std::path::PathBuf>) -> Self {
+        let mut client = Self::new();
+        client.cache = ResponseCache::new(Some(cache_dir.into()));
+        client
     }
 
     /// Fetches a small text/JSON document, failing on non-2xx status.
@@ -88,12 +118,7 @@ impl HttpClient {
     /// let body = client.get_text("https://example.com/data.json")?;
     /// ```
     pub fn get_text(&self, url: &str) -> Result<String> {
-        let mut response = self
-            .metadata_agent
-            .get(url)
-            .call()
-            .map_err(|err| Error::Http(format!("GET {url}: {err}")))?;
-        read_success_body(&mut response, url)
+        self.get_text_cached(url, &[])
     }
 
     /// Fetches JSON and verifies an optional SHA1/size against the raw body bytes.

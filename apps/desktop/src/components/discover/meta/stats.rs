@@ -6,6 +6,8 @@ use less_ui::text_style;
 use less_ui::{Palette, spacing};
 use rune::{El, col, text};
 
+use super::super::relative_date::relative_updated;
+
 /// Builds the localized download count text.
 /// # Arguments
 /// * `p` - Palette used to theme the output.
@@ -54,10 +56,11 @@ pub(crate) fn follows(p: &Palette, lang: Lang, project: &ResourceProject) -> El 
 /// let _ = updated(p, lang, project);
 /// ```
 pub(crate) fn updated(p: &Palette, lang: Lang, project: &ResourceProject) -> El {
+    let relative = relative_updated(lang, project);
     text(i18n::tf(
         lang,
         Key::DiscoverUpdated,
-        &[("date", project.updated_date())],
+        &[("date", &relative)],
     ))
     .font(text_style::CAPTION)
     .color(p.faint)

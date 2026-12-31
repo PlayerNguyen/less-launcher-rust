@@ -41,6 +41,11 @@ pub(super) fn project(
         description: description.into(),
         icon_url: Some(format!("demo://icon/{id}")),
         cover_url: Some(format!("demo://cover/{id}")),
+        gallery_urls: vec![
+            format!("demo://cover/{id}"),
+            format!("demo://cover/{id}-b"),
+            format!("demo://cover/{id}-c"),
+        ],
         downloads,
         follows,
         categories: categories.iter().map(|value| (*value).to_string()).collect(),

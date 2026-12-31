@@ -6,8 +6,9 @@ use less_ui::{
     ButtonKind, ButtonSize, Icon, Palette, action_button, control, icon, radius, spacing,
     text_style,
 };
-use rune::{El, Tx, row, text};
+use rune::{El, LoopSpec, Tx, row, text};
 
+use super::installed_group::render as installed_action_group;
 use crate::state::LessState;
 
 /// Renders the card footer action for install state or availability.
@@ -28,15 +29,8 @@ pub(super) fn footer_action(
     project: &ResourceProject,
     compatible: bool,
 ) -> El {
-    if s.discovery_is_installed(&project.id) {
-        return status_pill(
-            Icon::Check,
-            i18n::tr(s.lang, Key::DiscoverInstalled),
-            p.accent_soft,
-            p.accent_line,
-            p.accent_bright,
-            text_style::SM_SEMIBOLD,
-        );
+    if s.discovery_project_installed(project) {
+        return installed_action_group(s, p, project);
     }
     if s.discovery_is_installing(&project.id) {
         return status_pill(
@@ -46,6 +40,7 @@ pub(super) fn footer_action(
             p.line_soft,
             p.muted,
             text_style::SM_MED,
+            true,
         );
     }
     if !compatible {
@@ -71,12 +66,13 @@ pub(super) fn footer_action(
 /// * `fill` - Input value.
 /// * `border` - Input value.
 /// * `fg` - Input value.
-/// * `style` - Input value.
+/// * `style` - Text style applied to the label.
+/// * `spinning` - Whether the leading icon loops with rotation.
 /// # Returns
 /// A styled pill row element.
 /// # Examples
 /// ```rust,ignore
-/// let _ = status_pill(glyph, label, fill, border, fg, style);
+/// let _ = status_pill(glyph, label, fill, border, fg, style, true);
 /// ```
 fn status_pill(
     glyph: Icon,
@@ -85,7 +81,14 @@ fn status_pill(
     border: rune::Color,
     fg: rune::Color,
     style: rune::tok::TextStyle,
+    spinning: bool,
 ) -> El {
+    let mut glyph_el = icon(glyph, 13.0, fg);
+    if spinning {
+        glyph_el = glyph_el
+            .looping(LoopSpec::rotation(1.2).essential(true))
+            .a11y_hidden();
+    }
     row()
         .px(spacing::S2_5)
         .h(control::BUTTON_SM)
@@ -95,6 +98,6 @@ fn status_pill(
         .fill(fill)
         .border(control::BORDER, border)
         .shrink()
-        .child(icon(glyph, 13.0, fg))
+        .child(glyph_el)
         .child(text(label.to_string()).font(style).color(fg))
 }

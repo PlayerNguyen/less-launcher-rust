@@ -13,21 +13,21 @@ use crate::state::{DISCOVERY_PAGE_SIZE, DiscoveryViewMode, LessState};
 /// # Arguments
 /// * `s` - Current launcher state.
 /// * `p` - Palette used to theme the output.
-/// * `window_width` - Window width in points.
+/// * `content_width` - Available content width in points.
 /// # Returns
 /// A skeleton container element for the active view mode.
 /// # Examples
 /// ```rust,ignore
-/// let _ = skeleton_body(s, p, window_width);
+/// let _ = skeleton_body(s, p, content_width);
 /// ```
-pub(super) fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El {
+pub(super) fn skeleton_body(s: &LessState, p: &Palette, content_width: f32) -> El {
     let label = i18n::tr(s.lang, Key::DiscoverLoading);
     match s.discovery_view {
         DiscoveryViewMode::Grid => {
             let indices: Vec<usize> = (0..DISCOVERY_PAGE_SIZE as usize).collect();
             let cells = grid_rows_stretch(
                 &indices,
-                grid_columns(window_width),
+                grid_columns(content_width),
                 spacing::S4,
                 |_, index| skeleton::grid_card(p, *index),
             );
@@ -36,6 +36,7 @@ pub(super) fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El
                 .role("status")
                 .label(label)
                 .w_full()
+                .min_w(0.0)
                 .child(
                     col()
                         .w_full()
@@ -54,6 +55,7 @@ pub(super) fn skeleton_body(s: &LessState, p: &Palette, window_width: f32) -> El
                 .role("status")
                 .label(label)
                 .w_full()
+                .min_w(0.0)
                 .child(
                     col()
                         .w_full()

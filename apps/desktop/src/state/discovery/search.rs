@@ -5,7 +5,7 @@ mod poll;
 
 use std::sync::{Arc, Mutex};
 
-use less_discovery::{MODRINTH_API_BASE, ModrinthClient, ResourcePage};
+use less_discovery::{MODRINTH_API_BASE, ResourcePage};
 use rune::Tx;
 
 use super::DiscoverySearchJob;
@@ -31,6 +31,8 @@ impl LessState {
         }
         self.discovery_query_pending_since = None;
         self.discovery_error = None;
+        self.discovery_detail = None;
+        self.discovery_installed_menu = None;
         self.discovery_results.clear();
         self.discovery_total_hits = 0;
         self.discovery_loaded = false;
@@ -72,8 +74,9 @@ impl LessState {
             .discovery_api_base
             .clone()
             .unwrap_or_else(|| MODRINTH_API_BASE.to_string());
+        let cache_root = self.disk_cache_root();
         std::thread::spawn(move || {
-            let client = ModrinthClient::with_base_url(base);
+            let client = super::cache::modrinth_client(base, cache_root);
             let result = client.search(&query).map_err(|error| error.to_string());
             if let Ok(mut guard) = worker_slot.lock() {
                 *guard = Some(result);
