@@ -102,6 +102,19 @@ pub(crate) fn sidebar(s: &LessState, p: &Palette) -> El {
     let account_card = account::account_card(s, p, compact);
     let header = header::header(s, p);
 
+    let footer = col()
+        .key("sidebar-footer")
+        .w_full()
+        .h(SIDEBAR_FOOTER_HEIGHT)
+        .px(spacing::S3)
+        .border_sides([control::BORDER, 0.0, 0.0, 0.0], p.line_soft)
+        .child(account_card);
+    let footer = if compact {
+        footer.items_start().justify_center()
+    } else {
+        footer.center()
+    };
+
     col()
         .key("sidebar")
         .w(sidebar_width(compact))
@@ -160,14 +173,5 @@ pub(crate) fn sidebar(s: &LessState, p: &Palette) -> El {
                     None,
                 )),
         )
-        .child(
-            col()
-                .key("sidebar-footer")
-                .w_full()
-                .h(SIDEBAR_FOOTER_HEIGHT)
-                .px(spacing::S3)
-                .center()
-                .border_sides([control::BORDER, 0.0, 0.0, 0.0], p.line_soft)
-                .child(account_card),
-        )
+        .child(footer)
 }

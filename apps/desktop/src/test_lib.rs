@@ -842,6 +842,22 @@ fn sidebar_toggle_compacts_and_expands_the_navigation() {
 }
 
 #[test]
+fn compact_sidebar_controls_align_with_nav_items() {
+    let mut rt = runtime();
+    click(&mut rt, "sidebar-toggle");
+    assert!(rt.state.sidebar_compact);
+
+    let center_x = |rt: &rune::Runtime<LessState>, key: &str| {
+        let bounds = rt.presented(key).unwrap().0;
+        bounds[0] + bounds[2] / 2.0
+    };
+    let toggle = center_x(&rt, "sidebar-toggle");
+    assert_eq!(toggle, center_x(&rt, "nav-instances"));
+    assert_eq!(toggle, center_x(&rt, "nav-home"));
+    assert_eq!(toggle, center_x(&rt, "sidebar-account"));
+}
+
+#[test]
 fn sidebar_compact_state_persists_in_launcher_config() {
     let root = temp_dir("less-config-sidebar");
     let store = less_config::ConfigStore::new(root.join("launcher.json"));
