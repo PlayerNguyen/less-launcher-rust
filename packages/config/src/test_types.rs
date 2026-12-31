@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn update_prefs_defaults_and_legacy_config_fall_back() {
     let legacy: LauncherConfig = serde_json::from_str("{}").unwrap();
+    assert!(!legacy.sidebar_compact);
     assert_eq!(legacy.updates, UpdatePrefs::default());
     assert!(legacy.updates.auto_check);
     assert_eq!(legacy.updates.check_interval_hours, 24);

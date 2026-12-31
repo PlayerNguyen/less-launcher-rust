@@ -45,7 +45,7 @@ pub(super) fn header(s: &LessState, p: &Palette) -> El {
         .fill(Color::TRANSPARENT)
         .hover(p.card_hover)
         .press(p.raised)
-        .on_press(|s: &mut LessState, _tx: &mut Tx| s.sidebar_compact = !s.sidebar_compact)
+        .on_press(|s: &mut LessState, _tx: &mut Tx| s.toggle_sidebar_compact())
         .child(icon(
             if compact {
                 Icon::PanelLeftOpen

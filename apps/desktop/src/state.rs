@@ -11,6 +11,7 @@ mod scene_edit;
 mod scene_update;
 mod scenes;
 mod settings;
+mod sidebar;
 mod update;
 mod wizard;
 
