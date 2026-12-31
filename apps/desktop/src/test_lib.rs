@@ -851,7 +851,10 @@ fn compact_sidebar_controls_align_with_nav_items() {
         let bounds = rt.presented(key).unwrap().0;
         bounds[0] + bounds[2] / 2.0
     };
+    let sidebar = rt.presented("sidebar").unwrap().0;
+    let sidebar_center = sidebar[0] + sidebar[2] / 2.0;
     let toggle = center_x(&rt, "sidebar-toggle");
+    assert_eq!(toggle, sidebar_center);
     assert_eq!(toggle, center_x(&rt, "nav-instances"));
     assert_eq!(toggle, center_x(&rt, "nav-home"));
     assert_eq!(toggle, center_x(&rt, "sidebar-account"));

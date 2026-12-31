@@ -57,7 +57,7 @@ pub(super) fn header(s: &LessState, p: &Palette) -> El {
         ));
 
     let header = if compact {
-        row().w(40.0).h(28.0).center().child(toggle)
+        row().w_full().h(28.0).center().child(toggle)
     } else {
         row()
             .w_full()
