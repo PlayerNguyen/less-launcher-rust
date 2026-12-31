@@ -396,6 +396,7 @@ dependencies = [
  "less-hasher",
  "less-http-client",
  "less-update",
+ "less-version",
  "serde",
  "serde_json",
 ]

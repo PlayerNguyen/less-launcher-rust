@@ -8,7 +8,7 @@ use crate::ProjectVersion;
 
 use super::encode::encode_component;
 use super::raw::RawVersion;
-use super::{ModrinthClient, USER_AGENT};
+use super::{ModrinthClient, user_agent};
 
 impl ModrinthClient {
 /// Fetches project versions optionally filtered by loader and game version.
@@ -31,7 +31,7 @@ impl ModrinthClient {
         let url = self.versions_url(project_id, loader, game_version)?;
         let body = self.client().get_text_with_headers(
             &url,
-            &[("User-Agent", USER_AGENT), ("Accept", "application/json")],
+            &[("User-Agent", user_agent()), ("Accept", "application/json")],
         )?;
         let raw: Vec<RawVersion> = serde_json::from_str(&body)?;
         let mut versions: Vec<ProjectVersion> = raw.into_iter().map(Into::into).collect();

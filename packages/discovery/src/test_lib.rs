@@ -162,7 +162,11 @@ fn modrinth_search_parses_hits_and_sends_user_agent() {
     );
     assert_eq!(project.downloads, 1234);
     let raw = server.requests().into_iter().next().unwrap();
-    assert!(raw.contains("user-agent: less-launcher/0.0.1"), "{raw}");
+    assert!(
+        raw.to_lowercase()
+            .contains(&format!("user-agent: less-launcher/{}", less_version::version())),
+        "{raw}"
+    );
     assert!(raw.contains("/search?query=sodium"), "{raw}");
 }
 

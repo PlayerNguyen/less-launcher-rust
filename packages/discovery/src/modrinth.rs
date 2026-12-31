@@ -5,20 +5,18 @@ use less_http_client::HttpClient;
 
 use crate::{ResourcePage, ResourceQuery};
 
+mod agent;
 mod encode;
 mod raw;
 mod search_url;
 mod versions;
 
 use raw::{RawSearchResponse, parse_hit};
+pub use agent::user_agent;
 pub use search_url::modrinth_search_url;
 
 /// Base URL of Modrinth's public v2 API.
 pub const MODRINTH_API_BASE: &str = "https://api.modrinth.com/v2";
-/// Descriptive User-Agent required by Modrinth's API.
-pub const USER_AGENT: &str =
-    "less-launcher/0.0.1 (https://github.com/PlayerNguyen/less-launcher-rust)";
-
 /// Blocking client for the Modrinth API. Run calls from a worker thread.
 #[derive(Clone)]
 pub struct ModrinthClient {
@@ -83,7 +81,7 @@ impl ModrinthClient {
         let url = modrinth_search_url(&self.base_url, query);
         let body = self.client.get_text_with_headers(
             &url,
-            &[("User-Agent", USER_AGENT), ("Accept", "application/json")],
+            &[("User-Agent", user_agent()), ("Accept", "application/json")],
         )?;
         let raw: RawSearchResponse = serde_json::from_str(&body)?;
         let projects = raw
