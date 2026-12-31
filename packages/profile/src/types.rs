@@ -56,6 +56,16 @@ pub struct Profile {
     ///
     /// Missing `settings` in older `profile.json` files fall back to [`AppSettings::default`].
     pub settings: AppSettings,
+    /// Minecraft services access token for Microsoft profiles.
+    pub access_token: String,
+    /// Microsoft OAuth refresh token for Microsoft profiles.
+    pub refresh_token: String,
+    /// Xbox user id for Microsoft profiles, when known.
+    pub xuid: String,
+    /// OAuth client id used to obtain the persisted tokens.
+    pub client_id: String,
+    /// Unix timestamp (seconds) when the Minecraft access token expires; `0` if unknown.
+    pub token_expires_at: u64,
 }
 
 impl Default for Profile {
@@ -69,6 +79,11 @@ impl Default for Profile {
             instances: Vec::new(),
             selected_instance: None,
             settings: AppSettings::default(),
+            access_token: String::new(),
+            refresh_token: String::new(),
+            xuid: String::new(),
+            client_id: String::new(),
+            token_expires_at: 0,
         }
     }
 }

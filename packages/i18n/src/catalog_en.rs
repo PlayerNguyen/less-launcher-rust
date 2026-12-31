@@ -344,10 +344,21 @@ pub fn get(key: Key) -> &'static str {
         Key::PlaceholderUsername => "e.g. Steve_VN",
         Key::AddAccountNoteOffline => "Offline profiles are stored on this device only.",
         Key::AddAccountNoteMicrosoft => {
-            "Microsoft sign-in uses the device-code flow; launching shows a code and verification link in Logs."
+            "Sign in with your Microsoft account using a verification code. Your Minecraft profile is added automatically."
         }
         Key::AccountKindSwitchHint => "{kind} · click to switch",
         Key::FieldAccountKind => "Account type",
+        Key::MicrosoftSignInSubmit => "Sign in with Microsoft",
+        Key::MicrosoftSignInRequesting => "Requesting Microsoft sign-in code...",
+        Key::MicrosoftSignInWaiting => "Waiting for sign-in in your browser...",
+        Key::MicrosoftSignInCodeLabel => "Verification code",
+        Key::MicrosoftSignInHelp => {
+            "Open the Microsoft verification page below and enter this code. The account is added automatically when you finish."
+        }
+        Key::MicrosoftSignInOpen => "Open sign-in page",
+        Key::MicrosoftSignInCopy => "Copy code",
+        Key::MicrosoftSignInCopied => "Code copied",
+        Key::MicrosoftSignInCancel => "Cancel sign-in",
 
         Key::ErrUsernameEmpty => "Please enter a username.",
         Key::ErrUsernameLength => "Username must be 3 to 16 characters long.",
@@ -360,6 +371,11 @@ pub fn get(key: Key) -> &'static str {
         Key::ErrInstanceProviderUnsupported => "This instance provider isn't available.",
         Key::ErrInstanceWizardArgument => "Please fill in {field}.",
         Key::ErrAccountNameEmpty => "Account name cannot be empty.",
+        Key::ErrMicrosoftClientIdMissing => {
+            "Microsoft sign-in is not configured. Set LESS_LAUNCHER_MS_CLIENT_ID to your Azure application client ID and restart the launcher."
+        }
+        Key::ErrMicrosoftLoginFailed => "Microsoft sign-in failed: {error}",
+        Key::ErrMicrosoftLoginExpired => "Microsoft sign-in expired. Please try again.",
         Key::ToastWelcome => "Welcome {name}!",
         Key::ToastSelected => "Selected: {name}",
         Key::ToastSettingsSaved => "Settings saved",

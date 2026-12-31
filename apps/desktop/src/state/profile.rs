@@ -5,6 +5,8 @@ mod cleanup;
 mod delete;
 mod delete_scope;
 mod ids;
+mod microsoft_login;
+mod microsoft_login_finish;
 mod onboarding;
 mod persistence;
 mod picker;

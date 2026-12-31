@@ -57,8 +57,10 @@ impl LessState {
                 }
             }
             Dialog::AddAccount => {
+                self.stop_microsoft_login();
                 self.draft_username.replace_text("");
                 self.draft_account_kind = AccountKind::Offline;
+                self.microsoft_login_code = None;
             }
             Dialog::About => {}
             Dialog::LogoutConfirm => {}
@@ -77,6 +79,8 @@ impl LessState {
         self.instance_edit = None;
         self.edit_error_field = None;
         self.delete_instance_remove_files = false;
+        self.stop_microsoft_login();
+        self.microsoft_login_code = None;
         self.close_instance_actions_menu();
         self.close_sidebar_account_menu();
         self.close_onboarding_profile_menu();

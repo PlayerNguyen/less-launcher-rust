@@ -120,10 +120,6 @@ pub(crate) fn field_label(p: &Palette, label: &str) -> El {
     text(label).font(text_style::SM_MED).color(p.text)
 }
 
-pub(crate) fn caption_label(p: &Palette, label: &str) -> El {
-    text(label).font(text_style::CAPTION).color(p.muted)
-}
-
 pub(crate) fn finish_dialog(
     p: &Palette,
     lang: Lang,

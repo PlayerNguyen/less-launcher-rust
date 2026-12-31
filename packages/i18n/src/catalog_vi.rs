@@ -334,10 +334,21 @@ pub fn get(key: Key) -> &'static str {
         Key::PlaceholderUsername => "Ví dụ: Steve_VN",
         Key::AddAccountNoteOffline => "Hồ sơ Offline chỉ lưu trên thiết bị này.",
         Key::AddAccountNoteMicrosoft => {
-            "Đăng nhập Microsoft dùng luồng device-code; khi khởi chạy, mã và liên kết xác minh sẽ hiện trong Nhật ký."
+            "Đăng nhập bằng tài khoản Microsoft qua mã xác minh. Hồ sơ Minecraft sẽ được thêm tự động."
         }
         Key::AccountKindSwitchHint => "{kind} · nhấn để chuyển",
         Key::FieldAccountKind => "Loại tài khoản",
+        Key::MicrosoftSignInSubmit => "Đăng nhập Microsoft",
+        Key::MicrosoftSignInRequesting => "Đang yêu cầu mã đăng nhập Microsoft...",
+        Key::MicrosoftSignInWaiting => "Đang chờ bạn đăng nhập trên trình duyệt...",
+        Key::MicrosoftSignInCodeLabel => "Mã xác minh",
+        Key::MicrosoftSignInHelp => {
+            "Mở trang xác minh Microsoft bên dưới và nhập mã này. Tài khoản sẽ được thêm tự động sau khi hoàn tất."
+        }
+        Key::MicrosoftSignInOpen => "Mở trang đăng nhập",
+        Key::MicrosoftSignInCopy => "Sao chép mã",
+        Key::MicrosoftSignInCopied => "Đã sao chép mã",
+        Key::MicrosoftSignInCancel => "Hủy đăng nhập",
 
         Key::ErrUsernameEmpty => "Vui lòng nhập username.",
         Key::ErrUsernameLength => "Username phải có từ 3 đến 16 ký tự.",
@@ -350,6 +361,11 @@ pub fn get(key: Key) -> &'static str {
         Key::ErrInstanceProviderUnsupported => "Nhà cung cấp phiên bản này không khả dụng.",
         Key::ErrInstanceWizardArgument => "Vui lòng nhập {field}.",
         Key::ErrAccountNameEmpty => "Tên tài khoản không được để trống.",
+        Key::ErrMicrosoftClientIdMissing => {
+            "Chưa cấu hình đăng nhập Microsoft. Hãy đặt LESS_LAUNCHER_MS_CLIENT_ID bằng client ID ứng dụng Azure của bạn rồi khởi động lại launcher."
+        }
+        Key::ErrMicrosoftLoginFailed => "Đăng nhập Microsoft thất bại: {error}",
+        Key::ErrMicrosoftLoginExpired => "Mã đăng nhập Microsoft đã hết hạn. Vui lòng thử lại.",
         Key::ToastWelcome => "Chào mừng {name}!",
         Key::ToastSelected => "Đã chọn: {name}",
         Key::ToastSettingsSaved => "Đã lưu cài đặt",

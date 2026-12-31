@@ -49,8 +49,13 @@ impl MicrosoftAuthenticator {
             uuid: profile.id,
             access_token: minecraft.access_token,
             refresh_token: token.refresh_token,
-            xuid: String::new(),
+            xuid: xsts
+                .xuid()
+                .or_else(|| xbox.xuid())
+                .unwrap_or_default()
+                .to_string(),
             user_type: "msa".into(),
+            expires_in: minecraft.expires_in,
         })
     }
 

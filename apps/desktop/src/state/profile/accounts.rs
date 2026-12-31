@@ -8,20 +8,34 @@ use crate::state::{LessState, ToastKind};
 
 impl LessState {
     pub fn submit_add_account(&mut self, tx: &mut Tx) {
+        if self.draft_account_kind == less_core::AccountKind::Microsoft {
+            self.start_microsoft_login(tx);
+            return;
+        }
         let username = self.draft_username.text.trim().to_string();
         if username.is_empty() {
             self.dialog_error = Some(i18n::tr(self.lang, Key::ErrAccountNameEmpty).into());
             return;
         }
         let id = self.allocate_account_seq();
-        let kind = self.draft_account_kind;
         let mut account = Account::offline(id, &username);
         account.id = format!("acc-custom-{id}");
-        account.kind = kind;
-        if kind == less_core::AccountKind::Microsoft {
-            account.uuid = format!("{id:08x}-0000-4000-8000-{id:012x}");
-        }
         let username = account.username.clone();
+        self.install_account(account);
+        self.add_log(
+            LogLevel::Info,
+            format!("[Auth] Added offline account {username}"),
+        );
+        self.toast(
+            i18n::tf(self.lang, Key::ToastAccountAdded, &[("name", &username)]),
+            ToastKind::Success,
+        );
+        self.arm_timers(tx);
+    }
+
+
+    /// Activates and persists `account` after the caller has validated it.
+    pub(super) fn install_account(&mut self, account: Account) {
         self.sync_general_config();
         self.sync_active_settings();
         self.sync_active_instances();
@@ -32,22 +46,6 @@ impl LessState {
         self.sync_active_settings();
         self.persist_profiles();
         self.close_dialog();
-        if kind == less_core::AccountKind::Microsoft {
-            self.add_log(
-                LogLevel::Info,
-                format!("[Auth] Added Microsoft account {username} (device-code sign-in at launch)"),
-            );
-        } else {
-            self.add_log(
-                LogLevel::Info,
-                format!("[Auth] Added offline account {username}"),
-            );
-        }
-        self.toast(
-            i18n::tf(self.lang, Key::ToastAccountAdded, &[("name", &username)]),
-            ToastKind::Success,
-        );
-        self.arm_timers(tx);
     }
 
     /// Logs out the current account, showing the onboarding profile picker.

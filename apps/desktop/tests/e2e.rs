@@ -39,6 +39,7 @@ const SCENES: &[&str] = &[
     "create-dialog-offline",
     "create-dialog-error",
     "add-account-dialog",
+    "add-account-microsoft",
     "launching",
     "running",
     "menu-open",

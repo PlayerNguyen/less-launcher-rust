@@ -121,12 +121,22 @@ pub fn seed_accounts() -> Vec<Account> {
             username: "Steve_VN".into(),
             kind: AccountKind::Microsoft,
             uuid: "8667ba71-b85a-4004-af54-457a9734eed7".into(),
+            access_token: String::new(),
+            refresh_token: String::new(),
+            xuid: String::new(),
+            client_id: String::new(),
+            token_expires_at: 0,
         },
         Account {
             id: "acc-2".into(),
             username: "Alex_Builder".into(),
             kind: AccountKind::Offline,
             uuid: "offline-0000-0000-0000-000000000001".into(),
+            access_token: String::new(),
+            refresh_token: String::new(),
+            xuid: String::new(),
+            client_id: String::new(),
+            token_expires_at: 0,
         },
     ]
 }
