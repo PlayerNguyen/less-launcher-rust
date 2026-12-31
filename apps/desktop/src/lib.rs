@@ -82,6 +82,9 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
     ("add-account-dialog", |s| {
         apply_scene(s, Scene::AddAccountDialog)
     }),
+    ("add-account-microsoft", |s| {
+        apply_scene(s, Scene::AddAccountMicrosoft)
+    }),
     ("launching", |s| apply_scene(s, Scene::Launching)),
     ("running", |s| apply_scene(s, Scene::Running)),
     ("menu-open", |s| apply_scene(s, Scene::MenuOpen)),

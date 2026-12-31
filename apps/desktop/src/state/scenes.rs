@@ -87,6 +87,25 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.nav = Nav::Accounts;
             s.open_dialog(Dialog::AddAccount);
         }
+        Scene::AddAccountMicrosoft => {
+            s.ensure_demo_profile();
+            s.nav = Nav::Accounts;
+            s.open_dialog(Dialog::AddAccount);
+            s.draft_account_kind = less_core::AccountKind::Microsoft;
+            s.microsoft_login_code = Some(less_launch::DeviceCodeResponse {
+                device_code: String::new(),
+                user_code: "ABCD-EFGH".into(),
+                verification_uri: "https://microsoft.com/link".into(),
+                expires_in: 900,
+                interval: 5,
+                message: String::new(),
+            });
+            s.microsoft_login = Some(crate::state::MicrosoftLoginJob {
+                result: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                code: std::sync::Arc::new(std::sync::Mutex::new(None)),
+                cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            });
+        }
         Scene::Launching => {
             s.ensure_demo_profile();
             if let Some(inst) = s.selected_instance().cloned()

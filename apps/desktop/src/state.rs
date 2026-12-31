@@ -95,6 +95,7 @@ pub enum Scene {
     CreateDialogOffline,
     CreateDialogError,
     AddAccountDialog,
+    AddAccountMicrosoft,
     Launching,
     Running,
     MenuOpen,
