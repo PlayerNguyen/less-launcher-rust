@@ -42,5 +42,13 @@ pub fn themed_kit(p: &Palette) -> Kit {
         width: control::FOCUS_RING,
         offset: 1.0,
     });
+    if !p.is_dark {
+        kit.metrics.switch_look = Some(rune_kit::SwitchLook {
+            track_border: 1.0,
+            track_border_off: p.line_strong,
+            track_border_on: p.accent_hover,
+            ..rune_kit::SwitchLook::kit(&kit)
+        });
+    }
     kit
 }

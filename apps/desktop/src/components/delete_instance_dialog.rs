@@ -100,7 +100,7 @@ pub(crate) fn delete_instance_dialog(s: &LessState, p: &Palette) -> El {
                         .child(
                             text(i18n::tr(lang, Key::DeleteInstanceFolderHint))
                                 .font(text_style::CAPTION)
-                                .color(p.muted)
+                                .color(p.text)
                                 .grow(1.0)
                                 .min_w(0.0)
                                 .wrap(),

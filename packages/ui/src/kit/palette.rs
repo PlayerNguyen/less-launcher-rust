@@ -21,6 +21,8 @@ use crate::Palette;
 /// ```
 pub(super) fn kit_palette(p: &Palette) -> KitPalette {
     let accent = p.accent;
+    let knob = if p.is_dark { p.text_strong } else { p.panel };
+    let switch_off_track = if p.is_dark { p.field } else { p.raised_2 };
     let state = |bg: rune::Color, fg: rune::Color, border: rune::Color| rune_kit::StateColors {
         bg,
         fg,
@@ -34,7 +36,7 @@ pub(super) fn kit_palette(p: &Palette) -> KitPalette {
         layer_01: p.panel,
         layer_02: p.raised,
         layer_03: p.raised_2,
-        layer_04: p.field,
+        layer_04: switch_off_track,
         bg_inverse: p.text_strong,
         bg_contrast: p.text_strong,
         bg_button_neutral: p.raised,
@@ -69,8 +71,8 @@ pub(super) fn kit_palette(p: &Palette) -> KitPalette {
         depth_bottom: rune::Color::WHITE.alpha(0.0),
         white: rune::Color::WHITE,
         black: rune::Color::BLACK,
-        knob: p.text_strong,
-        knob_on: p.accent_bright,
+        knob,
+        knob_on: p.accent_ink,
         success: state(p.accent_soft, p.accent_bright, p.accent_line),
         warning: state(p.amber.alpha(0.14), p.amber, p.amber.alpha(0.30)),
         danger: state(p.red.alpha(0.14), p.red_soft, p.red.alpha(0.30)),

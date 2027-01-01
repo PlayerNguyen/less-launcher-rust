@@ -53,6 +53,7 @@ impl Palette {
             amber: amber(),
             red: red(),
             red_soft: red_soft(),
+            danger_ink: neutral_950(),
             cyan: cyan(),
             purple: purple(),
             portal_top: color::portal_top(),

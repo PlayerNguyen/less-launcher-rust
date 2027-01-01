@@ -35,6 +35,26 @@ fn for_theme_matches_each_constructor() {
 }
 
 #[test]
+fn danger_buttons_and_switch_knobs_stay_contrasting_on_every_theme() {
+    for theme in ThemeId::ALL {
+        let p = Palette::for_theme(theme);
+        assert!(
+            contrast_ratio(p.danger_ink, p.red) >= 4.5,
+            "{theme:?} danger button contrast too low"
+        );
+        assert!(
+            contrast_ratio(p.danger_ink, p.red_soft) >= 4.5,
+            "{theme:?} danger hover contrast too low"
+        );
+        let kit = crate::themed_kit(&p);
+        assert!(
+            contrast_ratio(kit.c.knob_on, kit.c.bg_accent) >= 3.0,
+            "{theme:?} switch knob contrast too low"
+        );
+    }
+}
+
+#[test]
 fn primary_text_is_readable_on_every_theme() {
     for theme in ThemeId::ALL {
         let p = Palette::for_theme(theme);

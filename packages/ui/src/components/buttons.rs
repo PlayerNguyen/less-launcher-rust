@@ -172,7 +172,7 @@ fn build_button<S: 'static>(
             p.muted,
             Color::TRANSPARENT,
         ),
-        ButtonKind::Danger => (p.red, p.red_soft, p.red, p.text_strong, Color::TRANSPARENT),
+        ButtonKind::Danger => (p.red, p.red_soft, p.red, p.danger_ink, Color::TRANSPARENT),
     };
     let (h, px) = match size {
         ButtonSize::Small => (control::BUTTON_SM, spacing::S3),
