@@ -381,6 +381,7 @@ dependencies = [
 name = "less-core"
 version = "0.0.1"
 dependencies = [
+ "less-date",
  "less-error",
  "less-jre",
  "serde",
@@ -437,6 +438,7 @@ name = "less-i18n"
 version = "0.0.1"
 dependencies = [
  "less-core",
+ "less-date",
  "less-launch",
 ]
 

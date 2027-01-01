@@ -44,6 +44,7 @@ impl LessState {
         };
         if self.launch.is_active() {
             self.launch.stop();
+            self.finish_playtime();
         }
         self.sync_active_instances();
         self.sync_active_settings();

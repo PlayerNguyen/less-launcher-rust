@@ -144,6 +144,7 @@ fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
     let lang = s.lang;
     let selected = inst.id == s.selected_instance;
     let hue = p.loader_color(inst.loader);
+    let last_played = i18n::last_played_label(lang, &inst.last_played);
     let id = inst.id.clone();
     let border = if selected {
         p.accent_bright.alpha(0.45)
@@ -236,7 +237,7 @@ fn instance_card(s: &LessState, p: &Palette, inst: &&Instance) -> El {
                             text(i18n::tf(
                                 lang,
                                 Key::HomeLastPlayed,
-                                &[("when", &inst.last_played)],
+                                &[("when", &last_played)],
                             ))
                             .font(text_style::CAPTION)
                             .color(p.faint)

@@ -113,6 +113,7 @@ fn hero(s: &LessState, p: &Palette) -> El {
     };
     let lang = s.lang;
     let loader_color = p.loader_color(inst.loader);
+    let last_played = i18n::last_played_label(lang, &inst.last_played);
 
     let meta = row()
         .center_y()
@@ -134,7 +135,7 @@ fn hero(s: &LessState, p: &Palette) -> El {
             text(i18n::tf(
                 lang,
                 Key::HomeLastPlayed,
-                &[("when", &inst.last_played)],
+                &[("when", &last_played)],
             ))
             .font(text_style::SM)
             .color(p.faint),

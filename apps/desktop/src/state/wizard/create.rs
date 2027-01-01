@@ -154,7 +154,7 @@ impl LessState {
             provider: spec.provider.clone(),
             ram_gb: self.default_ram_gb(),
             playtime_hours: 0.0,
-            last_played: i18n::tr(self.lang, Key::InstanceNeverPlayed).into(),
+            last_played: String::new(),
             description: i18n::tr(self.lang, Key::InstanceNewDescription).into(),
             jvm_args: String::new(),
             game_args: String::new(),

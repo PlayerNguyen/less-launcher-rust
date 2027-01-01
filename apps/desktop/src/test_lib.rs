@@ -453,6 +453,67 @@ fn launch_runs_steps_and_stops_back_to_idle() {
 }
 
 #[test]
+fn running_a_launch_accumulates_playtime_and_persists_last_played() {
+    let dir = temp_dir("less-launcher-playtime");
+    let store = less_profile::ProfileStore::new(dir.join("profile.json"));
+    let mut rt = runtime();
+    rt.update(|s, _| {
+        s.profile_store = Some(store.clone());
+        let inst = s.selected_instance_mut().unwrap();
+        inst.playtime_hours = 0.0;
+        inst.last_played.clear();
+    });
+    rt.frame(0.0);
+    assert_eq!(
+        less_i18n::last_played_label(rt.state.lang, &rt.state.selected_instance().unwrap().last_played),
+        "Never played"
+    );
+
+    click(&mut rt, "play-btn");
+    for _ in 0..30 {
+        rt.frame(0.1);
+    }
+    assert_eq!(rt.state.launch.phase(), LaunchPhase::Running);
+    let id = rt.state.selected_instance.clone();
+    let started_at = rt
+        .state
+        .instances
+        .iter()
+        .find(|inst| inst.id == id)
+        .unwrap()
+        .last_played
+        .clone();
+    assert!(less_date::parse_unix(&started_at).is_some());
+    assert_eq!(
+        less_i18n::last_played_label(rt.state.lang, &started_at),
+        "just now"
+    );
+
+    // One simulated hour of running adds one hour to the selected instance.
+    rt.update(|s, _| {
+        s.clock += 3600.0;
+        s.tick_playtime(s.clock);
+    });
+    rt.frame(0.0);
+    let inst = rt.state.instances.iter().find(|inst| inst.id == id).unwrap();
+    assert!((inst.playtime_hours - 1.0).abs() < 0.01, "played {}", inst.playtime_hours);
+
+    click(&mut rt, "play-btn");
+    assert_eq!(rt.state.launch.phase(), LaunchPhase::Idle);
+    let saved = store.load().unwrap();
+    let saved_inst = saved
+        .find("acc-1")
+        .unwrap()
+        .instances
+        .iter()
+        .find(|inst| inst.id == id)
+        .unwrap();
+    assert!((saved_inst.playtime_hours - 1.0).abs() < 0.01);
+    assert_eq!(saved_inst.last_played, started_at);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn create_instance_wizard_validates_and_adds_a_vanilla_instance() {
     let mut rt = runtime();
     rt.update(|s, _| s.open_dialog(crate::state::Dialog::CreateInstance));
@@ -1533,12 +1594,25 @@ fn switching_language_updates_ui_and_seed_content() {
     let mut rt = runtime();
     assert_eq!(rt.state.lang, less_i18n::Lang::En);
     assert!(rt.state.news().iter().any(|n| n.tag == "NEW"));
-    assert_eq!(rt.state.selected_instance().unwrap().last_played, "Today");
+    let seeded_last_played = rt.state.selected_instance().unwrap().last_played.clone();
+    assert!(less_date::parse_unix(&seeded_last_played).is_some());
+    assert_eq!(
+        less_i18n::last_played_label(less_i18n::Lang::En, &seeded_last_played),
+        "just now"
+    );
 
     rt.update(|s, tx| s.set_lang(less_i18n::Lang::Vi, tx));
     rt.frame(0.0);
     assert_eq!(rt.state.lang, less_i18n::Lang::Vi);
-    assert_eq!(rt.state.selected_instance().unwrap().last_played, "Hôm nay");
+    assert_eq!(
+        rt.state.selected_instance().unwrap().last_played,
+        seeded_last_played,
+        "switching language must not overwrite the last-played timestamp"
+    );
+    assert_eq!(
+        less_i18n::last_played_label(less_i18n::Lang::Vi, &seeded_last_played),
+        "vừa xong"
+    );
 
     rt.update(|s, _| s.nav = Nav::Discover);
     rt.frame(0.0);

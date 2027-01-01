@@ -8,6 +8,7 @@ mod instance_delete;
 mod instance_edit;
 mod java;
 mod launch;
+mod playtime;
 mod profile;
 mod scene_edit;
 mod scene_update;
@@ -265,6 +266,18 @@ pub struct LessState {
     /// Whether cached game files are re-hashed on every launch (profile setting, default off).
     pub verify_every_launch: bool,
     pub launch: LaunchSession,
+    /// Instance id whose playtime is currently being accumulated, if any.
+    pub playing_instance: Option<String>,
+    /// Instance id associated with the current or most recent launch attempt.
+    pub launch_instance_id: Option<String>,
+    /// Playtime in hours at the start of the active play session.
+    pub play_start_hours: f64,
+    /// Elapsed seconds accumulated during the active play session.
+    pub play_elapsed_secs: f64,
+    /// Seconds accumulated since the last periodic playtime profile save.
+    pub play_unsaved_secs: f64,
+    /// Launcher clock value at the previous playtime sample.
+    pub play_last_tick: f64,
     /// When true the play button uses the real manifest-driven launch worker.
     /// Demo/test states keep the deterministic simulated flow unless explicitly enabled.
     pub real_launch: bool,
@@ -438,6 +451,12 @@ impl Default for LessState {
             auto_console: defaults.auto_open_console,
             verify_every_launch: defaults.verify_every_launch,
             launch: LaunchSession::new(),
+            playing_instance: None,
+            launch_instance_id: None,
+            play_start_hours: 0.0,
+            play_elapsed_secs: 0.0,
+            play_unsaved_secs: 0.0,
+            play_last_tick: 0.0,
             real_launch: false,
             launch_endpoints: LaunchEndpoints::default(),
             launch_microsoft: MicrosoftAuthConfig::default(),
@@ -948,7 +967,7 @@ impl LessState {
 ///
 /// # Arguments
 ///
-/// * `instances` - Mutable instances whose name, description, and last-played fields are updated.
+/// * `instances` - Mutable instances whose name and description fields are updated.
 /// * `localized` - Localized seed instances matched by id.
 ///
 /// # Returns
@@ -965,7 +984,6 @@ fn refresh_seed_instances(instances: &mut [Instance], localized: &[Instance]) {
         if let Some(seed) = localized.iter().find(|seed| seed.id == instance.id) {
             instance.name = seed.name.clone();
             instance.description = seed.description.clone();
-            instance.last_played = seed.last_played.clone();
         }
     }
 }
@@ -1037,6 +1055,9 @@ pub fn poll(s: &mut LessState, t: f64, tx: &mut Tx) -> bool {
         for update in updates {
             s.apply_update(update);
         }
+        dirty = true;
+    }
+    if s.tick_playtime(t) {
         dirty = true;
     }
     let before = s.toasts.len();

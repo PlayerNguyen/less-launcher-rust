@@ -4,11 +4,13 @@ mod catalog_en;
 mod catalog_vi;
 mod key;
 mod lang;
+mod relative;
 mod seed;
 mod seed_en;
 
 pub use key::Key;
 pub use lang::Lang;
+pub use relative::{last_played_label, relative_time_label, relative_timestamp_label};
 pub use seed::{seed_instances, seed_modpacks, seed_news};
 
 use less_core::{AccountKind, Loader, LogLevel, ModpackFilter, ThemeId, UsernameError};
