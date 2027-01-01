@@ -82,8 +82,34 @@ pub fn relative_timestamp_label(lang: Lang, timestamp: &str) -> Option<String> {
 /// ```
 pub fn last_played_label(lang: Lang, last_played: &str) -> String {
     let raw = last_played.trim();
-    if raw.is_empty() {
+    if raw.is_empty() || is_legacy_never_played(raw) {
         return tr(lang, Key::InstanceNeverPlayed).to_string();
     }
     relative_timestamp_label(lang, raw).unwrap_or_else(|| raw.to_string())
 }
+
+/// Checks whether persisted text is a legacy localized never-played label.
+///
+/// # Arguments
+///
+/// * `raw` - Trimmed persisted `last_played` value from older profiles.
+///
+/// # Returns
+///
+/// `true` when `raw` matches the never-played label of any supported locale.
+///
+/// # Examples
+///
+/// ```rust,ignore
+/// assert!(is_legacy_never_played("Never played"));
+/// ```
+fn is_legacy_never_played(raw: &str) -> bool {
+    Lang::ALL.iter().any(|&locale| {
+        raw.eq_ignore_ascii_case(tr(locale, Key::InstanceNeverPlayed))
+            || raw.to_lowercase() == tr(locale, Key::InstanceNeverPlayed).to_lowercase()
+    })
+}
+
+#[cfg(test)]
+#[path = "test_relative.rs"]
+mod tests;
