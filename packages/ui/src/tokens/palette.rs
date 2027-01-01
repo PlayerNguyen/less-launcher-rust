@@ -49,6 +49,7 @@ pub struct Palette {
     pub amber: Color,
     pub red: Color,
     pub red_soft: Color,
+    pub danger_ink: Color,
     pub cyan: Color,
     pub purple: Color,
     pub portal_top: Color,

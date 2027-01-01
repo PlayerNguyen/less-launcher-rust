@@ -3,6 +3,7 @@
 mod content;
 mod frame;
 mod pixels;
+mod ring;
 mod style;
 
 #[cfg(test)]

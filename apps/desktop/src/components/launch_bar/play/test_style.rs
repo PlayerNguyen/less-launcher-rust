@@ -1,12 +1,14 @@
 use less_i18n::Lang;
 use less_launch::LaunchPhase;
 use less_ui::{Icon, Palette};
+use rune::Color;
 
 use super::PlayTone;
 
 fn tone(has_instance: bool, phase: LaunchPhase) -> PlayTone {
     PlayTone::for_state(&Palette::dark(), has_instance, phase)
 }
+
 
 #[test]
 fn unavailable_button_stays_static_and_muted() {
@@ -49,6 +51,34 @@ fn running_button_keeps_danger_stop_semantics() {
     let t = tone(true, LaunchPhase::Running);
     assert!(t.ring.is_some());
     assert_eq!(t.icon, Icon::Stop);
+}
+
+#[test]
+fn light_theme_button_text_contrasts_with_its_surface() {
+    let contrast = |a: Color, b: Color| {
+        let (hi, lo) = if a.luminance() > b.luminance() {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        (hi.luminance() + 0.05) / (lo.luminance() + 0.05)
+    };
+    let p = Palette::light();
+    for phase in [
+        LaunchPhase::Idle,
+        LaunchPhase::Preparing,
+        LaunchPhase::Running,
+    ] {
+        let t = PlayTone::for_state(&p, true, phase);
+        assert!(
+            contrast(t.fg, t.surface_top) >= 4.5,
+            "{phase:?} light button contrast too low"
+        );
+        assert!(
+            contrast(t.fg, t.surface_bottom) >= 4.5,
+            "{phase:?} light button contrast too low"
+        );
+    }
 }
 
 #[test]

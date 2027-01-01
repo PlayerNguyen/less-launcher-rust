@@ -25,13 +25,27 @@ const INNER_HEIGHT: f32 = BAR_HEIGHT - 2.0;
 /// ```
 pub(super) fn launch_progress(p: &Palette, percent: u8) -> El {
     let frac = f32::from(percent.min(100)) / 100.0;
-    let border = p.portal_top;
-    let track = p.portal_violet.alpha(if p.is_dark { 0.34 } else { 0.38 });
-    let notch = p.portal_top.alpha(0.80);
-    let fill = p.portal_violet;
-    let highlight = p.portal_amethyst;
-    let shadow = p.portal_top.alpha(0.32);
-    let fill_notch = p.portal_top;
+    let (border, track, notch, fill, highlight, shadow, fill_notch) = if p.is_dark {
+        (
+            p.portal_top,
+            p.portal_violet.alpha(0.34),
+            p.portal_top.alpha(0.80),
+            p.portal_violet,
+            p.portal_amethyst,
+            p.portal_top.alpha(0.32),
+            p.portal_top,
+        )
+    } else {
+        (
+            p.accent_bright,
+            p.bg_deep,
+            p.accent_bright.alpha(0.35),
+            p.portal_violet,
+            p.portal_amethyst,
+            p.accent_bright.alpha(0.30),
+            p.bg_deep,
+        )
+    };
 
     let fill_el = el()
         .key("launch-progress-fill")

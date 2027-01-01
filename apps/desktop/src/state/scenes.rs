@@ -141,7 +141,10 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.nav = Nav::Accounts;
             s.open_dialog(Dialog::AddAccount);
         }
-        Scene::Launching => {
+        Scene::Launching | Scene::LaunchingLight => {
+            if scene == Scene::LaunchingLight {
+                s.theme = ThemeId::Light;
+            }
             s.ensure_demo_profile();
             if let Some(inst) = s.selected_instance().cloned()
                 && let Some(update) = s.launch.begin(0.0, &inst)
@@ -149,7 +152,10 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
                 s.apply_update(update);
             }
         }
-        Scene::Running => {
+        Scene::Running | Scene::RunningLight => {
+            if scene == Scene::RunningLight {
+                s.theme = ThemeId::Light;
+            }
             s.ensure_demo_profile();
             if let Some(inst) = s.selected_instance().cloned() {
                 if let Some(update) = s.launch.begin(0.0, &inst) {
@@ -175,7 +181,10 @@ pub fn apply_scene(s: &mut LessState, scene: Scene) {
             s.sidebar_compact = true;
         }
         Scene::EditDialog | Scene::EditDialogAdvanced | Scene::EditDialogError => {}
-        Scene::DeleteDialog => {
+        Scene::DeleteDialog | Scene::DeleteDialogLight => {
+            if scene == Scene::DeleteDialogLight {
+                s.theme = ThemeId::Light;
+            }
             s.ensure_demo_profile();
             s.nav = Nav::Instances;
             let id = s.selected_instance.clone();

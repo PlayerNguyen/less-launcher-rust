@@ -119,7 +119,11 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
         apply_scene(s, Scene::AddAccountDialog)
     }),
     ("launching", |s| apply_scene(s, Scene::Launching)),
+    ("launching-light", |s| {
+        apply_scene(s, Scene::LaunchingLight)
+    }),
     ("running", |s| apply_scene(s, Scene::Running)),
+    ("running-light", |s| apply_scene(s, Scene::RunningLight)),
     ("menu-open", |s| apply_scene(s, Scene::MenuOpen)),
     ("empty-console", |s| apply_scene(s, Scene::EmptyConsole)),
     ("compact-sidebar", |s| apply_scene(s, Scene::CompactSidebar)),
@@ -131,6 +135,9 @@ pub const SCENES: &[(&str, fn(&mut LessState))] = &[
         apply_scene(s, Scene::EditDialogError)
     }),
     ("delete-dialog", |s| apply_scene(s, Scene::DeleteDialog)),
+    ("delete-dialog-light", |s| {
+        apply_scene(s, Scene::DeleteDialogLight)
+    }),
     ("instance-actions-menu", |s| {
         apply_scene(s, Scene::InstanceActionsMenu)
     }),
